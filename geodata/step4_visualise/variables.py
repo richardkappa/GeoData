@@ -106,6 +106,34 @@ def _groups(rows: list[dict], render, sec: str, notes: dict | None = None, order
     return "".join(out), toc
 
 
+def _extra_sources(start: int) -> tuple[str, list, int]:
+    """Section 1 extras from config/sources.yaml: parts the maps use (map_assets) and candidate sources."""
+    from ..dictionary import _catalogue
+    cat = _catalogue()
+    lic = cat.get("licences") or {}
+    assets = [{"source": k, "description": a.get("description", ""), "website": a.get("website", ""),
+               "licence": (lic.get(a.get("licence")) or {}).get("name", a.get("licence", "")),
+               "commercial_use": "yes" if a.get("commercial", True) else "needs a licence",
+               "licence_note": a.get("note", "")}
+              for k, a in (cat.get("map_assets") or {}).items()]
+    cands = list(cat.get("candidates") or [])
+    out, toc = [], []
+    if assets:
+        a = f"s1-{start}"
+        out.append(f'<details class="grp" id="{a}"><summary>Used by the maps (step 4) <span class="n">{len(assets)}</span>'
+                   f'</summary>' + _cards(assets, "source", "description",
+                                          ["website", "licence", "commercial_use", "licence_note"]) + "</details>")
+        toc.append((a, "Used by the maps (step 4)", len(assets)))
+    if cands:
+        a = f"s1-{start + len(toc)}"
+        items = "".join(f"<li>{_cell(c, 'note')}</li>" for c in cands)
+        out.append(f'<details class="grp" id="{a}"><summary>Candidates for a later build <span class="n">{len(cands)}'
+                   f'</span></summary><p class="how">Open sources considered but not built yet.</p>'
+                   f'<ul class="cands">{items}</ul></details>')
+        toc.append((a, "Candidates for a later build", len(cands)))
+    return "".join(out), toc, len(assets)
+
+
 def _section(num: str, title: str, intro: str, inner: str, count: int, cls: str = "sec") -> str:
     return (f'<details class="{cls}" id="sec-{num}" data-sec="{num}"><summary><b>{num}</b> {html.escape(title)} '
             f'<span class="n">{count:,}</span></summary><p class="intro">{intro}</p>{inner}</details>')
@@ -147,14 +175,23 @@ def build_variables(data_dir: Path, out_dir: Path, vcfg: dict | None = None) -> 
     g3c, t3c = _groups([{**r, "theme": "Calculated files: " + r["theme"].lower()} for r in calc],
                        lambda rs, d: _cards(rs, "file", "description", ["kind", "geometry", "rows", "size_mb", "source"],
                                             ["how_to_use", "crs", "columns"]), "3c")
+    ga, ta, n_extra = _extra_sources(len(t1))
+    g1, t1 = g1 + ga, t1 + ta
     s1 = _section("1", "Sources", "Every source the pipeline downloads (step 1): publisher, licence, what it covers, how "
                   "much of the postcode lookup it fills, anything the pipeline fills in (imputation), the key it joins "
                   "on, and links to the exact dataset and its guide; <i>more</i> shows the files it writes. "
-                  "File: <code>1_extract/sources_dictionary.csv</code>.", g1, len(srcs))
+                  "<b>OGL</b> = Open Government Licence v3: free for any use, commercial included, with attribution. "
+                  "<span class=\"flag\">commercial use needs a licence</span> marks anything that cannot be used "
+                  "commercially without a separate (paid) licence. Then the other parts the maps use, and sources "
+                  "considered for a later build. File: <code>1_extract/sources_dictionary.csv</code>.",
+                  g1, len(srcs) + n_extra)
     s2a = _section("2a", "Postcode lookup: columns taken from the sources",
                    "One row per UK postcode (<code>2_collate/postcode_lookup.parquet</code>, step 2): each source's values "
                    "joined to the postcode at the level shown (its own postcode, an area it is in, or the polygon its "
-                   "point falls in). Known gaps shared by a whole theme are shown once under its heading. File: "
+                   "point falls in), or as a summary of records (counts, medians, shares; 0 where a postcode has none). Joins are "
+                   "set in <code>config/2_collate.yaml</code>. <code>postcode_ns</code> is unique, never null and sorted: "
+                   "the run stops rather than write a bad key. Coverage is the share of postcodes with a value. "
+                   "Known gaps shared by a whole theme are shown once under its heading. File: "
                    "<code>2_collate/postcode_lookup_dictionary.csv</code>.", g2a, len(lookup), "sub")
     s2b = _section("2b", "Plottable data: points, polygons, lines, grids and the road network",
                    "The geocoded files in <code>&lt;data_dir&gt;/1_extract/</code> that can go on a map, all on the British "
@@ -208,7 +245,7 @@ table{{border-collapse:collapse;width:100%;font-size:12.5px;margin:4px 0 12px}}
 th,td{{border-bottom:1px solid #e8e8e8;padding:4px 7px;text-align:left;vertical-align:top}} th{{background:#eef1f3}}
 td.c-coverage,td.c-rows,td.c-size_mb{{text-align:right;white-space:nowrap}} td.c-columns{{font-size:11px;color:#555;max-width:340px}}
 td.c-how_to_use{{font-size:11.5px;max-width:360px}} code{{font-size:12px}} td a{{word-break:break-all}}
-mark{{background:#ffe48a;padding:0}}
+mark{{background:#ffe48a;padding:0}} ul.cands{{font-size:13px;margin:4px 0 10px}} ul.cands li{{margin:2px 0}}
 </style></head><body><header><h1>Data dictionary</h1><p>Every source, file and column the pipeline produces, in
 pipeline order: <b>1</b> the sources; <b>2</b> the outputs - the postcode lookup's columns and the plottable files;
 <b>3</b> calculated variables - postcode features and plottable features. Click a heading to open it, or search.
@@ -233,7 +270,7 @@ function filt() {{
   document.querySelectorAll('details.grp').forEach(g => {{
     const inSec = g.closest('details[data-sec]');
     let n = 0;
-    g.querySelectorAll('tbody tr, .card').forEach(tr => {{
+    g.querySelectorAll('tbody tr, .card, ul.cands li').forEach(tr => {{
       const t = tr.textContent.toLowerCase(), on = words.every(w => t.includes(w));
       tr.style.display = on ? '' : 'none'; n += on; }});
     const visible = n > 0 && inSec.style.display !== 'none';

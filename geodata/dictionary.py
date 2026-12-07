@@ -238,7 +238,7 @@ def _postcode_share(data_dir) -> dict:
 
 
 def sources_table(data_dir) -> pa.Table:
-    """Section 1: every source - the README's details (publisher, licence), then where exactly it comes from, its
+    """Section 1: every source: publisher, licence, then where exactly it comes from, its
     guide, merge key, output files, coverage and what is imputed."""
     cat = _catalogue()
     lic = cat.get("licences") or {}

@@ -1,9 +1,10 @@
 # =============================================================================
 # Source catalogue: who publishes each source, where exactly it comes from, the guide to it, and its licence
 # -----------------------------------------------------------------------------
-# Read by the data dictionary (section 1 of 4_visualise/variables.html and 1_extract/sources_dictionary.csv).
+# Read by the data dictionary (section 1 of 4_visualise/variables.html and 1_extract/sources_dictionary.csv),
+# which the README links to instead of listing the sources.
 # Keys match config/1_extract.yaml. The merge key and output files are added from the code and the last run.
-#   website     the publisher's site (as in the README)
+#   website     the publisher's site
 #   dataset     the specific dataset page or download the source reads
 #   guide       user guide, methodology or field definitions
 #   commercial  true = free for commercial use; false = needs a separate (paid) licence; note explains
@@ -13,6 +14,9 @@
 licences:
   OGL: {name: Open Government Licence v3, url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/'}
   CC-BY-4.0: {name: Creative Commons Attribution 4.0, url: 'https://creativecommons.org/licenses/by/4.0/'}
+  MIT: {name: MIT licence, url: 'https://opensource.org/license/mit'}
+  BSD-2: {name: BSD 2-Clause licence, url: 'https://opensource.org/license/bsd-2-clause'}
+  terms: {name: "Provider's terms of use (not open data)"}
 
 sources:
   # --- postcodes, addresses and boundaries ----------------------------------------------------------------
@@ -350,3 +354,40 @@ sources:
     commercial: true
     coverage: 'England'
     imputation: 'none'
+
+# Not downloaded by step 1, but used by the maps (step 4). Shown in section 1 of the data dictionary.
+map_assets:
+  hexmap:
+    description: 'Hex cartogram layouts: constituencies, local authorities, MSOAs and Primary Care Networks'
+    website: 'https://hexmap.uk'
+    licence: MIT
+    commercial: true
+  os_cartogram:
+    description: 'Ordnance Survey equal-area square cartogram of 2019 local authorities'
+    website: 'https://www.ordnancesurvey.co.uk/'
+    licence: OGL
+    commercial: true
+  leaflet:
+    description: 'Leaflet web map library'
+    website: 'https://leafletjs.com/'
+    licence: BSD-2
+    commercial: true
+  basemap_tiles:
+    description: 'Background map tiles: Esri World Street Map / Light Grey Canvas, or CARTO when CARTO_API_KEY is set'
+    website: 'https://www.esri.com/; https://carto.com/basemaps'
+    licence: terms
+    commercial: false
+    note: 'Not open data: both are free for low-volume, non-commercial use under their providers'' terms; commercial or high-traffic use needs a paid plan'
+
+# Open sources considered but not built yet. Shown at the end of section 1 of the data dictionary.
+candidates:
+  - 'VOA council tax stock by band (LSOA)'
+  - 'EPC energy performance certificates (postcode / UPRN; free registration)'
+  - 'Ofsted inspection ratings (join to schools)'
+  - 'Bus frequency from the Bus Open Data Service timetables (free API key): buses per hour near each postcode'
+  - 'planning.data.gov.uk (England): green belt, tree preservation orders, brownfield land, Article 4 areas'
+  - 'Renewable Energy Planning Database (DESNZ): wind and solar sites'
+  - 'Noise round 4 (2022): newer maps, currently only offered through an interactive download'
+  - 'Deprivation for the other nations: SIMD (Scotland), WIMD (Wales), NIMDM (Northern Ireland), and Scotland''s Census 2022'
+  - 'A vehicle value proxy per postcode (planned in step 3; the MOT and vehicle inputs are already extracted)'
+  - 'OpenStreetMap amenities (left until the government sources are done; ODbL licence)'
