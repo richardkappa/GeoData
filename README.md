@@ -4,7 +4,7 @@ Builds a UK geographic feature set from open data. Every source is downloaded by
 publisher, so nothing needs fetching by hand. Everything ends up joined to the **postcode** (`postcode_ns`),
 and can also be linked through a UPRN or any ONS area code the postcode lookup carries.
 
-The pipeline runs in four steps, in order. Each step reads the previous step's outputs from the data folder:
+The pipeline runs in five steps, in order. Each step reads the previous step's outputs from the data folder:
 
 | # | Step | Script and config | What it does | Writes to `<data_dir>/` |
 |---|---|---|---|---|
@@ -12,8 +12,9 @@ The pipeline runs in four steps, in order. Each step reads the previous step's o
 | 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, vehicles, Scottish crime, names), tables keyed on the postcode (energy, flood risk, broadband), the polygon the postcode falls in (designations, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
 | 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, land cover and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
 | 4 | **Visualise** | `04_visualise.py`, `config/4_visualise.yaml` | Self-contained HTML maps from steps 2 and 3: mini maps, the map explorer, cartograms (fixed and dynamic), choropleths, heat maps, small multiples and the data dictionary (`variables.html`). `--profile web` writes a lighter copy for publishing | `4_visualise/` (`4_visualise_web/` for the web copy) |
+| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices from the sale details and the postcode features, scores saved models on sales published later (champion v challenger), and writes a typical price per postcode and property type. `05b_model_lab.py` runs research around it, with a results website | `5_models/` |
 
-All four are plain `.py` batch scripts, so they are easy to rerun, schedule and log.
+All five are plain `.py` batch scripts, so they are easy to rerun, schedule and log.
 
 ---
 
@@ -43,16 +44,18 @@ conda activate GeoData
 | `CEDA_USERNAME`, `CEDA_PASSWORD` | Met Office HadUK-Grid 1 km climate grids (`metoffice_haduk`) | Free account at [services.ceda.ac.uk](https://services.ceda.ac.uk). A short-lived access token is then made automatically. (`CEDA_TOKEN` can be used instead, with a token made by hand on the CEDA site.) Without these, that one source is skipped |
 | `CARTO_API_KEY` (optional) | Street-map tiles in step 4 | Free key at [carto.com/basemaps](https://carto.com/basemaps/apikey). Without it the pages use Esri tiles |
 
-**4. Run** the four steps:
+**4. Run** the steps:
 
 ```bash
-python 01_extract.py      # first run: about 45 GB of downloads, so an hour or more depending on your connection
-python 02_collate.py      # about 2 minutes
-python 03_features.py     # about 25 minutes
-python 04_visualise.py    # about 10 minutes; open <data_dir>/4_visualise/index.html
+python 01_extract.py              # first run: about 45 GB of downloads, so an hour or more depending on your connection
+python 02_collate.py              # about 2 minutes
+python 03_features.py             # about 25 minutes
+python 04_visualise.py            # about 10 minutes; open <data_dir>/4_visualise/index.html
+python 05_house_prices.py --train # optional: house price model (England and Wales)
+python 05_house_prices.py --predict
 ```
 
-On Windows, `scripts/setup_and_run_windows.ps1` does the clone, environment and all four steps in one go.
+On Windows, `scripts/setup_and_run_windows.ps1` does the clone, environment and steps 1-4 in one go.
 
 Reruns are cheap: downloads are cached in `<data_dir>/1_raw/`, finished outputs are skipped, and interrupted
 downloads resume. `python 01_extract.py --list` shows the sources and which are enabled; `--only <source>`
@@ -299,7 +302,9 @@ Writes self-contained HTML pages to `<data_dir>/4_visualise/`; open `index.html`
   index has links straight to featured views.
 
 Locations can be given as BNG coordinates or as a postcode. The layers, styles,
-areas, layouts and variables are all set in `config/4_visualise.yaml`.
+areas, layouts and variables are all set in `config/4_visualise.yaml`. The shared page look (fonts, colours,
+header menu) is set under `global.site` and applied by `geodata/step4_visualise/site.py`. `--profile web`
+writes a lighter copy for publishing to `4_visualise_web/`; `--only <page>` rebuilds single pages.
 
 Section 3's LSOA neighbourhood averages use the same network: areas that touch,
 plus areas joined by a road that crosses a gap between them (a bridge or tunnel
@@ -403,12 +408,18 @@ models on sales published later. Settings in `config/5_house_prices.yaml`; outpu
 - Each model predicts how far a sale sits from a **local reference**: the geometric mean price of same-type
   sales in its postcode sector over the previous 12 months (district, then region, if too few). Only earlier
   months are used, so nothing leaks.
+- Uses standard residential sales (category A) of detached, semi-detached, terraced homes and flats, from
+  `config/1_extract.yaml`'s Land Registry period. The first 12 months only feed the local reference.
 - `--train` compares a baseline (the reference alone), ridge regression and gradient boosting on the latest
-  3 months (`comparison.csv`), then saves the best, fitted on everything.
+  3 months (`comparison.csv`), then saves the best, fitted on everything. The first model saved is the
+  champion; later ones are challengers.
 - `--score` scores the champion and challenger on sales they have never seen (`score_history.csv`). A
-  challenger that beats the champion head to head is promoted.
-- `--predict` writes a typical price per live postcode and property type (`postcode_predictions.parquet`).
+  challenger that beats the champion head to head is promoted. Retired models are kept (`keep_models`).
+- `--predict` writes a typical price per live England and Wales postcode and property type, for the month
+  after the data (`postcode_predictions.parquet`). No map page uses it yet.
 - `--monthly` runs score, train, predict. The monthly update check runs it when Land Registry data is new.
+- Never add `hp_*`, `property_sales_*`, `sales_per_100_*` or `lr_*` columns as features: they are built from
+  every sale, including the ones being predicted.
 
 ### Model lab (`05b_model_lab.py`)
 
@@ -420,7 +431,26 @@ Research runs around the step 5 model, with a results website. Never changes the
   writes `results/<stage>.json`; finished stages are skipped, so a rerun resumes (`--force <stage>` reruns one).
 - Time split: train, then 3 validation months for every choice, then 3 test months scored once.
 - `time_features: none | seasonal | all` switches the time variables; the `time` stage compares all three.
-- Charts use Plotly's JS file, copied from any local `plotly` install (no CDN).
+- `--site` rebuilds the website from the saved results. Charts use Plotly's JS file, copied from any local
+  `plotly` install (no CDN).
+
+Results of the first run (`lab1`), on the 3 test months Jul-Sep 2026 (109,701 sales), median absolute error:
+
+| Model | Error | Within 10% |
+|---|---|---|
+| Baseline (local reference only) | 16.6% | 32% |
+| Current step 5 settings | 15.5% | 34% |
+| Tuned ridge | 13.8% | 38% |
+| Tuned scikit-learn gradient boosting | 11.0% | 47% |
+| LightGBM tuned with Optuna | 10.9% | 47% |
+| LightGBM without the previous sale of the same address | 12.1% | 43% |
+
+- Most of the gain comes from features: extra step 2/3 columns (energy use, occupations, qualifications),
+  time-safe target encoding and, above all, the previous sale of the same address (repeat sales).
+  A postcode has no particular property, so the postcode map can only use the model without repeat sales.
+- Time variables made no difference (none 11.43%, seasonal 11.45%, all 11.49%); the local reference already
+  carries the price level.
+- Machine: every run fitted on all 4.4m training rows (peak 6.6 GB of RAM); the limit is fit time, not memory.
 
 ---
 
@@ -434,8 +464,11 @@ Research runs around the step 5 model, with a results website. Never changes the
 - The first run records a baseline and doesn't rebuild.
 - `--check-only` reports without downloading.
 
-On Windows, `scripts/monthly_update.ps1` runs it in the conda env. Register it as a monthly scheduled task with
-`powershell -ExecutionPolicy Bypass -File scripts\monthly_update.ps1 -Register` (day 2, 02:00 by default).
+- New Land Registry data also runs `05_house_prices.py --monthly`.
+- Sources whose files carry no version details (snapshots such as NaPTAN or schools) look new every month.
+
+On Windows, `scripts/monthly_update.ps1` runs it in the conda env (`-CheckOnly` reports only). It can be
+registered as a monthly scheduled task with `-Register` (day 2, 02:00 by default), or run by hand.
 
 ---
 
@@ -448,11 +481,15 @@ Files and folders are numbered by the pipeline step they belong to; the rest is 
 02_collate.py                    step 2 runner: the flat postcode lookup
 03_features.py                   step 3 runner: calculated postcode features
 04_visualise.py                  step 4 runner: the HTML maps and the data dictionary page
+05_house_prices.py               step 5 runner: house price model (train, score, predict)
+05b_model_lab.py                 step 5 research runs and their results website
 config/
   1_extract.yaml                 step 1: which sources, and their parameters
   2_collate.yaml                 step 2: the joins and columns of the postcode lookup
   3_features.yaml                step 3: feature groups and their settings
   4_visualise.yaml               step 4: pages, locations, map layers and variables
+  5_house_prices.yaml            step 5: filters, reference settings, model families and features
+  5_model_lab.yaml               model lab: splits, capacity grid, tuning budgets, candidate features
   sources.yaml                   source catalogue: publisher, dataset, guide, licence, coverage, gaps
   column_descriptions.yaml       column descriptions for the data dictionary
 geodata/
@@ -460,6 +497,7 @@ geodata/
   step2_collate/                 the join engine (postcode / area / polygon / summary)
   step3_features/                feature groups: densities, distances, network travel and reach, land cover...
   step4_visualise/               mini maps, map explorer, area maps, dynamic cartograms, data dictionary page
+  step5_models/                  house price model; lab/ holds the model lab stages and website
   config.py                      loads the YAML, resolves the data folder
   download.py                    cached, resumable, retrying HTTP downloads
   io.py                          Arrow CSV reader, column cleaning, BNG conversion, Parquet writers
@@ -468,7 +506,10 @@ geodata/
   dictionary.py                  the data dictionary tables (sources, columns, plottable files)
   descriptions.py                fills column descriptions from config/column_descriptions.yaml
   arcgis.py, govuk.py, vector.py ArcGIS paging, GOV.UK attachment resolver, streaming GDAL -> GeoParquet
-scripts/                         Windows set-up and run script
+scripts/
+  setup_and_run_windows.ps1      Windows set-up and run of steps 1-4
+  check_updates.py               monthly check for new source releases, then rebuild
+  monthly_update.ps1             runs check_updates.py in the conda env (Windows)
 ```
 
 ### Adding a source
