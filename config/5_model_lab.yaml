@@ -77,6 +77,17 @@ extra_features:
   - air_pm25_ugm3
   - climate_sunshine_hours_avg
   - imd_index_of_multiple_deprivation_imd_score_nbhd_5step
+  # added Dec 2026: school quality, energy sites, planning
+  - nearest_primary_ofsted_score
+  - nearest_secondary_ofsted_score
+  - nearest_primary_ks2_expected_pct
+  - nearest_secondary_attainment8
+  - dist_brownfield_land_m
+  - brownfield_land_within_1km
+  - dist_green_belt_m
+  - dist_wind_farms_m
+  - dist_solar_farms_m
+  - dist_energy_from_waste_m
 extra_lookup:
   - gas_mean_cons_kwh
   - gas_median_cons_kwh
@@ -94,6 +105,17 @@ extra_lookup:
   - imd_education_skills_and_training_score
   - imd_barriers_to_housing_and_services_score
   - lsoa_cars_per_household
+  # added Dec 2026: Council Tax stock (VOA) and planning designations
+  - voa_band_mean
+  - voa_band_a_pct
+  - voa_band_e_pct
+  - voa_band_g_pct
+  - voa_band_h_pct
+  - voa_built_pre_1919_pct
+  - voa_built_2009_on_pct
+  - in_green_belt
+  - in_article_4_area
+  - in_tree_preservation_zone
 census_shares:            # Census 2021 counts turned into shares of their total
   ts044_total_all_households: [ts044_detached, ts044_semi_detached, ts044_terraced,
                                ts044_in_a_purpose_built_block_of_flats_or_tenement]
@@ -102,3 +124,5 @@ census_shares:            # Census 2021 counts turned into shares of their total
   ts067_total_all_usual_residents_aged_16_years_and_over: [ts067_level_4_qualifications_and_above]
   ts045_total_all_households: [ts045_no_cars_or_vans_in_household]
   ts003_total: [ts003_one_person_household]
+  ts050_total_all_households: [ts050_1_bedroom, ts050_4_or_more_bedrooms]
+  ts052_total_all_households: [ts052_occupancy_rating_of_bedrooms_minus_1, ts052_occupancy_rating_of_bedrooms_plus_2_or_more]

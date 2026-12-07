@@ -99,10 +99,15 @@ sources:
       - TS066   # economic activity
       - TS067   # highest qualification
       - TS046   # central heating
+      - TS050   # number of bedrooms
+      - TS052   # occupancy rating (bedrooms)
 
   imd_england:
     enabled: true
     years: [2025]                 # add 2019 for comparison (LSOA 2011 codes)
+
+  voa_ctsop:              # VOA Council Tax stock of properties by band and build period (LSOA, E&W)
+    enabled: true
 
   # --- Crime & safety ---------------------------------------------------------
   police:                 # data.police.uk monthly archives (~1.7 GB each, 36 months, all forces)
@@ -142,7 +147,13 @@ sources:
     columns: [establishmentname, typeofestablishment_name, establishmenttypegroup_name,
               phaseofeducation_name, statutorylowage, statutoryhighage, gender_name,
               religiouscharacter_name, admissionspolicy_name, schoolcapacity, numberofpupils,
-              percentagefsm, ofstedrating_name, ofstedlastinsp, urbanrural_name, la_name]
+              percentagefsm, urbanrural_name, la_name]
+
+  ofsted:                 # Ofsted latest inspection outcomes (state-funded schools, England), by URN
+    enabled: true
+
+  school_results:         # DfE KS2 and KS4 results by URN (Explore Education Statistics API)
+    enabled: true
 
   energy_postcode:        # DESNZ postcode-level domestic electricity & gas
     enabled: true
@@ -278,3 +289,9 @@ sources:
   mot:                    # DVSA anonymised MOT results, aggregated (cars): input to the vehicle value proxy
     enabled: true
     year: 2025                    # results file year (about 4.8 GB download)
+
+  repd:                   # DESNZ Renewable Energy Planning Database (UK, quarterly)
+    enabled: true
+
+  planning_data:          # planning.data.gov.uk (England): green belt, brownfield, Article 4, TPO zones
+    enabled: true

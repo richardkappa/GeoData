@@ -95,6 +95,17 @@ sources:
     coverage: 'England and Wales'
     imputation: 'none (the source is itself a modelled estimate)'
     gaps: 'England and Wales only; MSOA averages, so every postcode in an MSOA shares one value'
+  voa_ctsop:
+    theme: 'People, deprivation, income, energy, vehicles'
+    description: 'VOA Council Tax stock of properties: dwellings by Council Tax band and build period (CTSOP1.1 and 4.1)'
+    website: 'https://www.gov.uk/government/organisations/valuation-office-agency'
+    dataset: 'https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026'
+    guide: 'https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026/background-information'
+    licence: OGL
+    commercial: true
+    coverage: 'England and Wales'
+    imputation: 'suppressed counts (fewer than 5 dwellings) taken as 0'
+    gaps: 'LSOA shares, so every postcode in an LSOA shares one value; Welsh bands (A-I, 2003 values) are not on the English scale (A-H, 1991 values); counts are rounded to 10'
   energy_postcode:
     theme: 'People, deprivation, income, energy, vehicles'
     description: 'DESNZ domestic electricity and gas use by postcode'
@@ -216,6 +227,28 @@ sources:
     commercial: true
     coverage: 'England (and some Welsh establishments)'
     imputation: 'coordinates from the postcode''s centre where missing'
+  ofsted:
+    theme: 'Property, services, health, food, sport'
+    description: 'Ofsted management information: latest inspection outcomes of state-funded schools, as one score from 1 (best) to 4'
+    website: 'https://www.gov.uk/government/organisations/ofsted'
+    dataset: 'https://www.gov.uk/government/statistical-data-sets/monthly-management-information-ofsteds-school-inspections-outcomes'
+    guide: 'Notes on the dataset page'
+    licence: OGL
+    commercial: true
+    coverage: 'England (state-funded schools)'
+    imputation: 'report card grades (from November 2025) mapped onto the old 1-4 scale and averaged; where the last graded inspection gave no overall grade (September 2024 to November 2025), its quality of education grade is used'
+    gaps: 'No score for new schools or independent schools; grades can be several years old; postcodes take the nearest school that has a score'
+  school_results:
+    theme: 'Property, services, health, food, sport'
+    description: 'DfE school performance tables: KS2 reading, writing and maths, and KS4 Attainment 8, by school'
+    website: 'https://explore-education-statistics.service.gov.uk/'
+    dataset: 'https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment and https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance'
+    guide: 'https://api.education.gov.uk/statistics/docs/'
+    licence: OGL
+    commercial: true
+    coverage: 'England (state-funded schools)'
+    imputation: 'none; postcodes take the nearest school that has results'
+    gaps: 'Small schools have suppressed results; no Progress 8 for 2024/25 and 2025/26 (no KS2 tests in 2020 and 2021)'
   nhs_ods:
     theme: 'Property, services, health, food, sport'
     description: 'NHS Organisation Data Service: GP practices, pharmacies, dentists, NHS sites, Primary Care Networks'
@@ -344,6 +377,28 @@ sources:
     coverage: 'England (major roads, railways and large urban areas)'
     imputation: 'none; places outside every noise band are below 55 dB or not modelled'
     gaps: 'Only major roads, railways and large urban areas were modelled; blank means below 55 dB or not modelled'
+  repd:
+    theme: 'Environment, heritage, climate'
+    description: 'DESNZ Renewable Energy Planning Database: wind, solar, battery and energy-from-waste sites with their planning status'
+    website: 'https://www.gov.uk/government/organisations/department-for-energy-security-and-net-zero'
+    dataset: 'https://www.gov.uk/government/publications/renewable-energy-planning-database-quarterly-extract'
+    guide: 'User guide on the dataset page'
+    licence: OGL
+    commercial: true
+    coverage: 'UK'
+    imputation: 'Northern Ireland grid references converted to the British grid'
+    gaps: 'Sites of 150 kW and over (1 MW before 2021); the maps use sites that are built or consented'
+  planning_data:
+    theme: 'Environment, heritage, climate'
+    description: 'planning.data.gov.uk: green belt, brownfield land registers, Article 4 direction areas, tree preservation zones'
+    website: 'https://www.planning.data.gov.uk/'
+    dataset: 'https://www.planning.data.gov.uk/dataset/'
+    guide: 'https://www.planning.data.gov.uk/guidance/'
+    licence: OGL
+    commercial: true
+    coverage: 'England'
+    imputation: 'none; entries with an end date are left out'
+    gaps: 'Green belt and brownfield land cover (nearly) every council; Article 4 areas and tree preservation zones only cover the councils that have sent data, so false there can mean unknown'
   trees:
     theme: 'Environment, heritage, climate'
     description: 'Forest Research trees outside woodland (England)'
@@ -381,12 +436,8 @@ map_assets:
 
 # Open sources considered but not built yet. Shown at the end of section 1 of the data dictionary.
 candidates:
-  - 'VOA council tax stock by band (LSOA)'
   - 'EPC energy performance certificates (postcode / UPRN; free registration)'
-  - 'Ofsted inspection ratings (join to schools)'
   - 'Bus frequency from the Bus Open Data Service timetables (free API key): buses per hour near each postcode'
-  - 'planning.data.gov.uk (England): green belt, tree preservation orders, brownfield land, Article 4 areas'
-  - 'Renewable Energy Planning Database (DESNZ): wind and solar sites'
   - 'Noise round 4 (2022): newer maps, currently only offered through an interactive download'
   - 'Deprivation for the other nations: SIMD (Scotland), WIMD (Wales), NIMDM (Northern Ireland), and Scotland''s Census 2022'
   - 'A vehicle value proxy per postcode (planned in step 3; the MOT and vehicle inputs are already extracted)'

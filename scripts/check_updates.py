@@ -270,6 +270,35 @@ def p_mot(p):
     return None, (f"MOT results {y} are out (config year is {y - 1})" if hit else None)
 
 
+def p_voa_ctsop(p):
+    from geodata.step1_extract import housing_stock
+    this = dt.date.today().year
+    y, att = govuk.latest_in_series(housing_stock.PAGE, range(this - 3, this + 1), r"^CTSOP1\.1")
+    return f"{y}: {att['url'].rsplit('/', 1)[-1]}", None
+
+
+def p_ofsted(p):
+    from geodata.step1_extract import education
+    as_at, _ = education.latest_ofsted_csv()
+    return f"as at {as_at}", None
+
+
+def p_school_results(p):
+    from geodata.step1_extract import education
+    v = [dl.get_json(f"{education.EES}/data-sets/{i}").get("latestVersion", {}).get("version")
+         for i in (education.KS2_SET, education.KS4_SET)]
+    return f"KS2 v{v[0]}, KS4 v{v[1]}", None
+
+
+def p_repd(p):
+    from geodata.step1_extract import planning
+    return govuk.find_attachment(planning.REPD_PAGE, r"\(CSV\)")["url"].rsplit("/", 1)[-1], None
+
+
+def p_planning_data(p):
+    return f"snapshot {dt.date.today():%Y-%m}", None      # updated continuously, no release dates
+
+
 PROBES = {k[2:]: v for k, v in globals().items() if k.startswith("p_")}
 
 

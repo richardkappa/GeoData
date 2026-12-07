@@ -104,6 +104,8 @@ joins:
   # licensed vehicles of the postcode's LSOA / data zone (DfT, latest quarter)
   - {name: vehicles, type: area, spine_col: lsoa21cd, file: vehicles/lsoa_vehicles.parquet,
      columns: [cars_per_household, plugin_share_pct, bev_share_pct, company_car_share_pct], prefix: lsoa_}
+  # Council Tax bands and build period of the LSOA's dwellings (VOA stock of properties, E&W)
+  - {name: council_tax_stock, type: area, spine_col: lsoa21cd, file: voa_ctsop/ctsop_lsoa.parquet, prefix: voa_}
   # Scotland has no street-level crime (police.uk covers England, Wales and NI): council-area rates instead
   - {name: scotland_crime, type: area, spine_col: lad26cd, key: lad_code, file: scotland_crime/council_crime.parquet,
      columns: [all_crimes, violence, dishonesty, housebreaking, vehicle_crime, shoplifting, vandalism, fire_raising, drugs],
@@ -126,6 +128,10 @@ joins:
   - {name: local_nature_reserve, type: polygon, how: flag, file: natural_england/local_nature_reserves.parquet}
   - {name: country_park, type: polygon, how: flag, file: natural_england/country_parks.parquet}
   - {name: heritage_coast, type: polygon, how: flag, file: natural_england/heritage_coasts.parquet}
+  # planning.data.gov.uk (England). Article 4 and TPO zones only cover councils that have sent data
+  - {name: green_belt, type: polygon, how: flag, file: planning_data/green_belt.parquet}
+  - {name: article_4_area, type: polygon, how: flag, file: planning_data/article_4_areas.parquet}
+  - {name: tree_preservation_zone, type: polygon, how: flag, file: planning_data/tree_preservation_zones.parquet}
   - {name: national_park, type: polygon, file: ons_boundaries/national_parks.parquet, columns: [npark22nm],
      rename: {npark22nm: national_park_name}}
   - {name: conservation_area, type: polygon, file: historic_england/conservation_areas.parquet, columns: [name],
