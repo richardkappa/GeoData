@@ -430,8 +430,10 @@ def stage_test(run: Run):
     pool = np.concatenate([F.tr, F.va])                       # everything before the test months
     rows, preds = [], {}
     preds["baseline"] = np.zeros(len(F.te))
-    champ = run.base.get("models", {}).get("hgb", {})
-    _, preds["champion (current settings)"], _, _ = fit_predict(F, F.champion_cols(), pool[sample_idx(len(pool), run.cfg.get("base_max_train_rows", run.base.get("max_train_rows")), 0)], F.te, **champ)
+    ref = run.cfg.get("champion_reference") or {}     # the pre-lab champion, frozen so reruns compare like for like
+    champ = ref.get("hgb") or run.base.get("models", {}).get("hgb", {})
+    rows = ref.get("max_train_rows", run.cfg.get("base_max_train_rows", run.base.get("max_train_rows")))
+    _, preds["champion (current settings)"], _, _ = fit_predict(F, F.champion_cols(), pool[sample_idx(len(pool), rows, 0)], F.te, **champ)
     cols = tun["features"]
     idx = pool[sample_idx(len(pool), None if tun["best_rows"] >= len(F.tr) else tun["best_rows"], 0)]
     _, preds["ridge (tuned)"], _, _ = fit_predict(F, cols, pool[sample_idx(len(pool), run.cfg.get("study_rows"), 0)], F.te,

@@ -12,17 +12,12 @@ The pipeline runs in five steps, in order. Each step reads the previous step's o
 | 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, vehicles, Scottish crime, names), tables keyed on the postcode (energy, flood risk, broadband), the polygon the postcode falls in (designations, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
 | 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, land cover and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
 | 4 | **Visualise** | `04_visualise.py`, `config/4_visualise.yaml` | Self-contained HTML maps from steps 2 and 3: mini maps, the map explorer, cartograms (fixed and dynamic), choropleths, heat maps, small multiples and the data dictionary (`variables.html`). `--profile web` writes a lighter copy for publishing | `4_visualise/` (`4_visualise_web/` for the web copy) |
-| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices from the sale details and the postcode features, scores saved models on sales published later (champion v challenger), and writes a typical price per postcode and property type. `05b_model_lab.py` runs research around it, with a results website | `5_models/` |
-
-All five are plain `.py` batch scripts, so they are easy to rerun, schedule and log.
-
----
-
-## Quick start
-
-**1. Folders.** Clone the repo, and choose a folder for the data. By default the data goes in `data/` inside
-the repo, but you may want to keep it somewhere separate (for example a larger drive), as the full run needs
-about **55 GB**, most of it cached downloads. Point the scripts at it with the `GEODATA_DIR` environment variable:
+| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
+earlier same-type sales nearby. The model is LightGBM on the 50 features the lab chose; its map variant leaves out
+the previous sale of each address. Saved models are scored on sales published later, and a challenger that beats
+the champion is promoted. `05b_model_lab.py` runs research around the model (feature selection, tuning, PDP/ICE
+and SHAP plots) and writes an offline results website. Settings are in `config/5_house_prices.yaml` and
+`config/5_model_lab.yaml`; outputs go to `<data_dir>/5_models/`.
 
 ```bash
 git clone https://github.com/richardkappa/GeoData.git
@@ -190,7 +185,7 @@ makes. It is built from `config/sources.yaml` by `04_visualise.py` (`<data_dir>/
 
 Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
 earlier same-type sales nearby. Saved models are scored on sales published later, and a challenger that beats the
-champion is promoted. `05b_model_lab.py` runs research around the model (feature selection, tuning, LightGBM,
+champion is promoted. The model is LightGBM on the 50 features the lab chose; its map variant leaves out the previous sale of each address. `05b_model_lab.py` runs research around the model (feature selection, tuning, LightGBM,
 PDP/ICE and SHAP plots) and writes an offline results website. Settings are in `config/5_house_prices.yaml` and
 `config/5_model_lab.yaml`; outputs go to `<data_dir>/5_models/`.
 

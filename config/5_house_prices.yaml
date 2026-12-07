@@ -20,13 +20,28 @@ window_months: 12         # local reference: sales in the 12 months before each 
 min_sales: 5              # fewest sales for a local reference; otherwise the next wider area
 warmup_months: 12         # the first months only feed the local reference
 holdout_months: 3         # --train compares models on the latest 3 months
-max_train_rows: 1000000   # random sample, to keep memory down on small machines
+max_train_rows: null      # null = every sale (~4.6m rows, ~3 GB for LightGBM); set e.g. 1000000 on a small machine
 min_compare: 1000         # fewest new sales for a champion v challenger head to head
 keep_models: 6            # retired models kept on disk
 
-models:                   # families compared (the baseline is always included)
+# Families and settings. --train compares train_families (the baseline is always included) on the holdout
+# months, picks the best on select_on, and refits it on everything. Settings from the model lab (lab1).
+train_families: [lgbm]    # add hgb / ridge to compare them too (hgb adds ~1 hour on all rows)
+select_on: map            # variant that picks the best family in --train
+promote_on: map           # variant used in the champion v challenger head to head (--score)
+models:
   ridge: {alpha: 1.0}
-  hgb: {max_iter: 400, learning_rate: 0.08, max_leaf_nodes: 63, min_samples_leaf: 100}
+  hgb: {max_iter: 3000, n_iter_no_change: 30, learning_rate: 0.0497, max_leaf_nodes: 511, min_samples_leaf: 100,
+        l2_regularization: 0.059, max_features: 0.959, loss: absolute_error}
+  lgbm: {objective: l1, learning_rate: 0.0706, num_leaves: 260, min_child_samples: 201,
+         feature_fraction: 0.694, bagging_fraction: 0.998, lambda_l2: 6.81,
+         num_boost_round: 8399}   # rounds for ~4.6m rows; use ~6500 for 1m rows
+
+# Model variants: "sale" uses every column in model_features (for scoring real sales); "map" leaves out
+# map_drop (the previous sale of the same address, which a postcode has not got) and makes
+# postcode_predictions.parquet. Remove model_features to go back to every column, as before.
+map_drop: [prev_gap, months_since_prev]
+target_encoding_smoothing: 20
 
 # Postcode features from step 3. Never add hp_*, property_sales_* or sales_per_100_*: they are built
 # from every sale, including the ones being predicted.
@@ -82,3 +97,105 @@ lookup_features:
   - imd25ind
   - ts006_persons_per_square_kilometre
   - flood_high_cnt
+
+# ---- Feature set chosen by the model lab (lab1: 50 of 126 candidates) ----
+# Extra step 3 / step 2 columns and Census shares the model may use. Never add hp_*, property_sales_*,
+# sales_per_100_* or lr_*.
+extra_features:
+  - dist_metro_tram_m
+  - dist_public_park_m
+  - dist_a_road_m
+  - dist_hospitals_ae_m
+  - dist_airports_m
+  - dist_canal_m
+  - dist_lake_m
+  - dist_ancient_woodland_m
+  - walk_park_entrances_min
+  - walk_bus_stops_min
+  - relative_height_2000m
+  - share_public_park_500m
+  - share_built_up_500m
+  - major_roads_km_per_km2_500m
+  - bus_stops_within_10min_walk
+  - gp_practices_within_1km
+  - air_pm25_ugm3
+  - climate_sunshine_hours_avg
+  - imd_index_of_multiple_deprivation_imd_score_nbhd_5step
+extra_lookup:
+  - gas_mean_cons_kwh
+  - gas_median_cons_kwh
+  - electricity_mean_cons_kwh
+  - income_net_ahc
+  - noise_road_lden_db
+  - noise_rail_lden_db
+  - in_conservation_area
+  - in_aonb
+  - in_national_park
+  - bb_gigabit_availability_premises
+  - uprn_count
+  - radon_class
+  - bua_hectares
+  - imd_education_skills_and_training_score
+  - imd_barriers_to_housing_and_services_score
+  - lsoa_cars_per_household
+census_shares:            # Census 2021 counts turned into shares of their total
+  ts044_total_all_households: [ts044_detached, ts044_semi_detached, ts044_terraced,
+                               ts044_in_a_purpose_built_block_of_flats_or_tenement]
+  ts054_total_all_households: [ts054_owned_owns_outright, ts054_social_rented, ts054_private_rented]
+  ts062_total_all_usual_residents_aged_16_years_and_over: [ts062_l1_l2_and_l3_higher_managerial_administrative_and_professional_occupations]
+  ts067_total_all_usual_residents_aged_16_years_and_over: [ts067_level_4_qualifications_and_above]
+  ts045_total_all_households: [ts045_no_cars_or_vans_in_household]
+  ts003_total: [ts003_one_person_household]
+
+# Columns the model is fitted on (engineered ones are built by geodata/step5_models/features.py)
+model_features:
+  - ref
+  - duration
+  - prev_gap
+  - region_type_mean
+  - gas_mean_cons_kwh
+  - share_l1_l2_and_l3_higher_managerial_administr
+  - property_type
+  - electricity_mean_cons_kwh
+  - gas_median_cons_kwh
+  - district_type_mean
+  - share_detached
+  - share_no_cars_or_vans_in_household
+  - share_owned_owns_outright
+  - district_mean
+  - share_private_rented
+  - share_one_person_household
+  - share_level_4_qualifications_and_above
+  - region
+  - share_in_a_purpose_built_block_of_flats_or_ten
+  - te_sector_type_gap
+  - share_terraced
+  - uprn_count
+  - dist_coast_m
+  - population_within_30min_drive
+  - ts006_persons_per_square_kilometre
+  - roads_km_per_km2_500m
+  - share_social_rented
+  - flood_high_cnt
+  - sector_mean
+  - months_since_prev
+  - type_premium_district
+  - imd_barriers_to_housing_and_services_score
+  - sector_type_mean
+  - dist_a_road_m
+  - residents_within_5km
+  - restaurants_cafes_within_1km
+  - share_same_type
+  - violent_crime_per_1000_residents_1km
+  - climate_temp_mean_c_avg
+  - walk_bus_stops_min
+  - share_semi_detached
+  - region_type_n
+  - bua_hectares
+  - in_conservation_area
+  - pubs_bars_within_1km
+  - dist_metro_tram_m
+  - listed_buildings_within_1km
+  - old_new
+  - rot60_x
+  - imd_index_of_multiple_deprivation_imd_score_nbhd_5step

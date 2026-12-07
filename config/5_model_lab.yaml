@@ -31,6 +31,11 @@ capacity:
 #   all      = seasonal + trend (time index, age of the local reference) + market momentum (3 v 12 month references)
 time_features: seasonal
 
+# The step 5 champion before the lab, used as "champion (current settings)" in the test stage
+champion_reference:
+  hgb: {max_iter: 400, learning_rate: 0.08, max_leaf_nodes: 63, min_samples_leaf: 100}
+  max_train_rows: 1000000
+
 study_rows: 1000000       # training rows for the feature, selection and tuning stages
 
 tuning:
