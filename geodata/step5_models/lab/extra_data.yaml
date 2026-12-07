@@ -1,0 +1,96 @@
+# Datasets that could improve the house price model, best first. Research only (December 2026): nothing here is
+# downloaded by the lab. source_key = the entry in config/sources.yaml, if the source is already there.
+- rank: 1
+  name: EPC certificates (domestic)
+  adds: Floor area, number of rooms, build age band, energy rating, wall/heating type for most homes sold since 2008
+  benefit: high
+  why: Size is the biggest thing the model cannot see; floor area alone explains much of the gap from the local reference. Matching by address (UPRN where given) works for sales of the same property.
+  effort: medium (address matching to Price Paid; monthly refresh)
+  licence: OGL for the data; address fields carry Royal Mail / OS terms
+  access: sign-up (GOV.UK One Login) on the new MHCLG service
+  url: https://get-energy-performance-data.communities.gov.uk/
+- rank: 2
+  name: Repeat sales (Price Paid addresses)
+  adds: The previous price of the same address, relative to its local reference at the time
+  benefit: high (for sales of a property seen before)
+  why: Already built and tested in this lab as prev_gap from the raw Price Paid files. It only helps sale-level valuation, not the postcode-level map.
+  effort: done in the lab; the step 5 model would need the raw address columns kept in step 1
+  licence: OGL (address data from PAF; personal / non-commercial or price information only)
+  access: open download (already on this PC)
+  source_key: land_registry
+  url: https://www.gov.uk/government/statistical-data-sets/price-paid-data-downloads
+- rank: 3
+  name: Census 2021 bedrooms and occupancy (TS050, TS052)
+  adds: Share of homes with 1, 2, 3, 4+ bedrooms in each output area; over/under occupancy
+  benefit: medium
+  why: Local size mix, a proxy where the EPC is missing; same Nomis bulk files already used for other Census tables.
+  effort: low (add two tables to the existing census_2021 extract)
+  licence: OGL
+  access: open download
+  source_key: census_2021
+  url: https://www.nomisweb.co.uk/census/2021/bulk
+- rank: 4
+  name: VOA Council Tax stock of properties (CTSOP 3.1 and 4.1)
+  adds: Homes by council tax band, property type and build period for each LSOA
+  benefit: medium
+  why: Band mix is a long-standing value ranking of the local stock; build period gives age, which the model lacks.
+  effort: low (CSV by LSOA, join on lsoa21cd)
+  licence: OGL
+  access: open download
+  url: https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026
+- rank: 5
+  name: Ofsted inspection outcomes and DfE school performance
+  adds: Rating and KS2/KS4 results of the nearest primary and secondary schools
+  benefit: medium (higher for family houses)
+  why: School quality is priced in; the model only has distance to schools now.
+  effort: low to medium (school points are in the schools source; add ratings and join by URN)
+  licence: OGL
+  access: open download
+  source_key: schools
+  url: https://www.gov.uk/government/statistical-data-sets/monthly-management-information-ofsteds-school-inspections-outcomes
+- rank: 6
+  name: HMLR Registered Leases
+  adds: Lease start and term, so remaining lease length for leasehold flats and houses
+  benefit: medium (flats are the worst segment, 18.8% error)
+  why: Short leases sell at a large discount and nothing in the data shows it.
+  effort: medium (match on address / title)
+  licence: HMLR licence; free for non-commercial use, fee for commercial use
+  access: sign-up and licence agreement
+  url: https://use-land-property-data.service.gov.uk/datasets/leases
+- rank: 7
+  name: Planning data (planning.data.gov.uk)
+  adds: Article 4 areas, tree preservation zones, brownfield sites, local plan housing sites
+  benefit: low to medium
+  why: New-build pressure and protected areas; conservation areas are already in.
+  effort: medium
+  licence: OGL
+  access: open download / API without a key
+  url: https://www.planning.data.gov.uk/
+- rank: 8
+  name: Travel time to big employment centres
+  adds: Drive and public transport time to the nearest city centre / large job area
+  benefit: low to medium
+  why: Commuter premium; can be built from the existing OS road network and NaPTAN data, no new download needed.
+  effort: medium (routing already exists in step 3)
+  licence: OGL
+  access: data already on this PC
+  source_key: os_open
+- rank: 9
+  name: UK House Price Index (HMLR / ONS)
+  adds: Monthly local authority index by property type
+  benefit: low
+  why: A smoother momentum signal than the lab's own 3 v 12 month references, but it is built from the same sales.
+  effort: low
+  licence: OGL
+  access: open download
+  url: https://www.gov.uk/government/collections/uk-house-price-index-reports
+- rank: 10
+  name: Environment Agency LIDAR (surface minus terrain)
+  adds: Building heights and footprint size; garden size from INSPIRE polygons
+  benefit: low to medium
+  why: Plot and building size proxies, but heavy to process on this PC.
+  effort: high (tens of GB of rasters)
+  licence: OGL
+  access: open download
+  source_key: environment_agency
+  url: https://environment.data.gov.uk/survey

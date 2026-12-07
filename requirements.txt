@@ -13,9 +13,16 @@ netCDF4
 h5netcdf
 openpyxl
 odfpy
+python-calamine        # fast ODS/XLSX reader (CQC files)
 scipy
+rasterio
 scikit-learn
+psutil
+lightgbm
+optuna
+shap
 matplotlib
 libpysal
 networkx
+h3>=4                  # Uber H3 hexagons for the choropleths
 ipykernel

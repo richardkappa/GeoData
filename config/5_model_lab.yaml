@@ -1,0 +1,99 @@
+# =============================================================================
+# Section 5b - house price model lab (research only; never touches the champion in 5_models/)
+# -----------------------------------------------------------------------------
+#   python 05b_model_lab.py                      run every stage (resumes: finished stages are skipped)
+#   python 05b_model_lab.py --stages capacity    run one stage (comma separated list)
+#   python 05b_model_lab.py --force tuning       rerun a stage
+#   python 05b_model_lab.py --site               rebuild the website only
+# Uses config/5_house_prices.yaml for the data, filters and the champion's settings.
+# Outputs: <data_dir>/5_models/lab/<run_id>/ (cache/, results/, lab.log, site/index.html)
+# =============================================================================
+run_id: lab1
+base_config: 5_house_prices.yaml
+seed: 0
+
+split:                    # time split; 2020 only warms up the local reference
+  test_months: 3          # latest months, scored once in the final stage
+  valid_months: 3         # months before the test months, used to choose features and settings
+  other_holdout: 0.2      # share held out by the random and the district (spatial) splits
+
+capacity:
+  rows: [50000, 100000, 250000, 500000, 1000000, 2000000, all]
+  max_leaf_nodes: [15, 63, 255]
+  max_iter: 1000
+  learning_rate: 0.1
+  eval_iters: [25, 50, 100, 200, 300, 500, 750, 1000]
+  max_memory_pct: 80      # stop a run that pushes the PC's memory use past this
+
+# Time variables (all three settings are compared on the test months in the "time" stage):
+#   none     = no time variables
+#   seasonal = month of year (what the champion uses)
+#   all      = seasonal + trend (time index, age of the local reference) + market momentum (3 v 12 month references)
+time_features: seasonal
+
+study_rows: 1000000       # training rows for the feature, selection and tuning stages
+
+tuning:
+  budget_minutes: 120
+  max_trials: 60
+  scale_rows: [2000000, all]   # best settings refitted on more rows
+  ridge_alphas: [0.01, 0.1, 1, 10, 100, 1000, 10000]
+
+lgbm:                     # LightGBM tuned with Optuna (TPE), resumable via results/optuna_lgbm.db
+  budget_minutes: 90
+  max_trials: 80
+  max_rounds: 4000        # early stopping on the validation months picks the number of trees
+shap_sample: 2000       # TreeSHAP on ~8,000 trees costs ~0.2 s per sale on this PC
+
+target_encoding_smoothing: 20   # prior sales weight when shrinking district/sector gap means
+near_duplicate_rho: 0.95        # |Spearman| above this = near duplicate
+pdp_sample: 2000
+ice_lines: 150
+
+# Extra columns already in the step 3 features / step 2 lookup that the champion does not use.
+# Never add hp_*, property_sales_*, sales_per_100_* or lr_* (built from the sales being predicted).
+extra_features:
+  - dist_metro_tram_m
+  - dist_public_park_m
+  - dist_a_road_m
+  - dist_hospitals_ae_m
+  - dist_airports_m
+  - dist_canal_m
+  - dist_lake_m
+  - dist_ancient_woodland_m
+  - walk_park_entrances_min
+  - walk_bus_stops_min
+  - relative_height_2000m
+  - share_public_park_500m
+  - share_built_up_500m
+  - major_roads_km_per_km2_500m
+  - bus_stops_within_10min_walk
+  - gp_practices_within_1km
+  - air_pm25_ugm3
+  - climate_sunshine_hours_avg
+  - imd_index_of_multiple_deprivation_imd_score_nbhd_5step
+extra_lookup:
+  - gas_mean_cons_kwh
+  - gas_median_cons_kwh
+  - electricity_mean_cons_kwh
+  - income_net_ahc
+  - noise_road_lden_db
+  - noise_rail_lden_db
+  - in_conservation_area
+  - in_aonb
+  - in_national_park
+  - bb_gigabit_availability_premises
+  - uprn_count
+  - radon_class
+  - bua_hectares
+  - imd_education_skills_and_training_score
+  - imd_barriers_to_housing_and_services_score
+  - lsoa_cars_per_household
+census_shares:            # Census 2021 counts turned into shares of their total
+  ts044_total_all_households: [ts044_detached, ts044_semi_detached, ts044_terraced,
+                               ts044_in_a_purpose_built_block_of_flats_or_tenement]
+  ts054_total_all_households: [ts054_owned_owns_outright, ts054_social_rented, ts054_private_rented]
+  ts062_total_all_usual_residents_aged_16_years_and_over: [ts062_l1_l2_and_l3_higher_managerial_administrative_and_professional_occupations]
+  ts067_total_all_usual_residents_aged_16_years_and_over: [ts067_level_4_qualifications_and_above]
+  ts045_total_all_households: [ts045_no_cars_or_vans_in_household]
+  ts003_total: [ts003_one_person_household]

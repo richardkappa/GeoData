@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Section 1 - data extraction.
 
-Downloads every enabled source in ``config/extract.yaml`` and writes
-standardised Parquet/GeoParquet files to ``<data_dir>/extract/``.
+Downloads every enabled source in ``config/1_extract.yaml`` and writes
+standardised Parquet/GeoParquet files to ``<data_dir>/1_extract/``.
 
 Examples
 --------
@@ -24,18 +24,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from geodata.config import load_settings
-from geodata.sources import load_all
+from geodata.step1_extract import load_all
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", help="YAML config (default config/extract.yaml)")
+    ap.add_argument("--config", help="YAML config (default config/1_extract.yaml)")
     ap.add_argument("--data-dir", help="override global.data_dir")
     ap.add_argument("--only", nargs="+", help="run just these sources (ignores 'enabled')")
     ap.add_argument("--skip", nargs="+", default=[], help="skip these sources")
     ap.add_argument("--force", action="store_true", help="re-download cached files")
     ap.add_argument("--reprocess", action="store_true", help="rebuild outputs from cached downloads")
     ap.add_argument("--list", action="store_true", help="list sources and exit")
+    ap.add_argument("--geocode-only", action="store_true",
+                    help="only add / fill easting-northing in the tables already extracted (no downloads)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
 
@@ -68,6 +70,22 @@ def main(argv=None) -> int:
     todo = [n for n in todo if n not in a.skip]
     log.info("data_dir=%s  sources=%s", settings.data_dir, ", ".join(todo))
 
+    from geodata.geocode import geocode_files
+    gcfg = settings.geocode or {}
+    nspl = settings.out_dir / "ons_nspl" / "nspl.parquet"
+
+    def geocode(name, paths):
+        if gcfg.get("enabled", True) and name not in (gcfg.get("skip") or []):
+            geocode_files([Path(p) for p in paths], nspl)
+
+    if a.geocode_only:
+        for name in todo:
+            d = settings.out_dir / name
+            if d.is_dir():
+                geocode(name, sorted(d.rglob("*.parquet")))
+        log.info("geocoding done")
+        return 0
+
     manifest_path = settings.out_dir / "_manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     failed = []
@@ -77,6 +95,7 @@ def main(argv=None) -> int:
         log.info("=== %s ===", name)
         try:
             outs = sources[name].func(settings, params) or []
+            geocode(name, outs)   # easting/northing for point tables (own, lat/long, or postcode centre)
             dt = time.perf_counter() - t0
             log.info("=== %s done in %.0fs: %d file(s)", name, dt, len(outs))
             manifest[name] = {
@@ -94,6 +113,8 @@ def main(argv=None) -> int:
         settings.out_dir.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(manifest, indent=2))
 
+    from geodata.dictionary import write_extract_dictionaries
+    write_extract_dictionaries(settings.data_dir)   # data dictionary sections 1 (sources) and 2b (plottable files)
     if failed:
         log.error("failed: %s (see %s)", ", ".join(failed), log_file)
         return 1

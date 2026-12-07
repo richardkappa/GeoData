@@ -20,10 +20,17 @@ dependencies:
   - h5netcdf
   - openpyxl
   - odfpy
+  - python-calamine
   # later sections (collation, feature creation, visualisation)
   - scipy
+  - rasterio
   - scikit-learn
+  - psutil              # 05b_model_lab.py: memory watch in the capacity stage
+  - lightgbm            # 05b_model_lab.py: lgbm stage (optional)
+  - optuna              # 05b_model_lab.py: lgbm tuning (optional)
+  - shap                # 05b_model_lab.py: shap stage (optional)
   - matplotlib
   - libpysal
   - networkx
+  - h3-py                # Uber H3 hexagons for the choropleths
   - ipykernel
