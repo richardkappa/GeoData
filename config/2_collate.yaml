@@ -106,6 +106,9 @@ joins:
      columns: [cars_per_household, plugin_share_pct, bev_share_pct, company_car_share_pct], prefix: lsoa_}
   # Council Tax bands and build period of the LSOA's dwellings (VOA stock of properties, E&W)
   - {name: council_tax_stock, type: area, spine_col: lsoa21cd, file: voa_ctsop/ctsop_lsoa.parquet, prefix: voa_}
+  # energy certificates (latest per home, England and Wales): the postcode (3+ homes) and its LSOA
+  - {name: epc_postcode, type: postcode, file: epc/epc_postcode.parquet, prefix: epc_, optional: true}
+  - {name: epc_lsoa, type: area, spine_col: lsoa21cd, file: epc/epc_lsoa.parquet, prefix: epc_lsoa_, optional: true}
   # Scotland has no street-level crime (police.uk covers England, Wales and NI): council-area rates instead
   - {name: scotland_crime, type: area, spine_col: lad26cd, key: lad_code, file: scotland_crime/council_crime.parquet,
      columns: [all_crimes, violence, dishonesty, housebreaking, vehicle_crime, shoplifting, vandalism, fire_raising, drugs],

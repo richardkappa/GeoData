@@ -249,6 +249,18 @@ sources:
     coverage: 'England (state-funded schools)'
     imputation: 'none; postcodes take the nearest school that has results'
     gaps: 'Small schools have suppressed results; no Progress 8 for 2024/25 and 2025/26 (no KS2 tests in 2020 and 2021)'
+  epc:
+    theme: 'Property, services, health, food, sport'
+    description: 'Domestic Energy Performance Certificates: the latest certificate of each home (floor area, rooms, energy rating, age band, tenure), summarised by postcode and LSOA'
+    website: 'https://get-energy-performance-data.communities.gov.uk/'
+    dataset: 'https://get-energy-performance-data.communities.gov.uk/ (bulk "domestic-csv.zip"; free GOV.UK One Login)'
+    guide: 'Field definitions on the download pages of the same service'
+    licence: OGL
+    commercial: true
+    note: 'The certificate data is under the OGL, but the addresses in it carry Royal Mail and OS rights; the pipeline keeps addresses only in its local files and publishes postcode and area summaries only'
+    coverage: 'England and Wales'
+    imputation: 'none; floor areas outside 10-2,000 m² and rooms outside 1-50 are blanked as typos'
+    gaps: 'Only homes that have had a certificate (sold, let or built since 2008); old certificates can be out of date; postcode summaries need 3 or more homes'
   nhs_ods:
     theme: 'Property, services, health, food, sport'
     description: 'NHS Organisation Data Service: GP practices, pharmacies, dentists, NHS sites, Primary Care Networks'
@@ -436,7 +448,6 @@ map_assets:
 
 # Open sources considered but not built yet. Shown at the end of section 1 of the data dictionary.
 candidates:
-  - 'EPC energy performance certificates (postcode / UPRN; free registration)'
   - 'Bus frequency from the Bus Open Data Service timetables (free API key): buses per hour near each postcode'
   - 'Noise round 4 (2022): newer maps, currently only offered through an interactive download'
   - 'Deprivation for the other nations: SIMD (Scotland), WIMD (Wales), NIMDM (Northern Ireland), and Scotland''s Census 2022'

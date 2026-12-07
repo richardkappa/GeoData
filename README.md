@@ -1,7 +1,7 @@
 # GeoData
 
-Builds a UK geographic feature set from open data. Every source is downloaded by Python straight from the
-publisher, so nothing needs fetching by hand. Everything ends up joined to the **postcode** (`postcode_ns`),
+Builds a UK geographic feature set from open data. Every source but one is downloaded by Python straight from
+the publisher; the energy certificates (EPC) need a manual download (see Keys). Everything ends up joined to the **postcode** (`postcode_ns`),
 and can also be linked through a UPRN or any ONS area code the postcode lookup carries.
 
 The pipeline runs in five steps, in order. Each step reads the previous step's outputs from the data folder:
@@ -9,15 +9,14 @@ The pipeline runs in five steps, in order. Each step reads the previous step's o
 | # | Step | Script and config | What it does | Writes to `<data_dir>/` |
 |---|---|---|---|---|
 | 1 | **Extract** | `01_extract.py`, `config/1_extract.yaml` | Downloads each enabled source (cached, resumable), standardises it to Parquet / GeoParquet on the British National Grid, and gives every point table coordinates: its own, converted from latitude / longitude, or its postcode's centre | `1_raw/<source>/` downloads, `1_extract/<source>/*.parquet` |
-| 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, vehicles, Scottish crime, names), tables keyed on the postcode (energy, flood risk, broadband), the polygon the postcode falls in (designations, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
-| 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, land cover and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
+| 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, Council Tax bands, vehicles, Scottish crime, names), tables keyed on the postcode (energy use, energy certificates, flood risk, broadband), the polygon the postcode falls in (designations, green belt, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
+| 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, the nearest school's Ofsted score and results, land cover and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
 | 4 | **Visualise** | `04_visualise.py`, `config/4_visualise.yaml` | Self-contained HTML maps from steps 2 and 3: mini maps, the map explorer, cartograms (fixed and dynamic), choropleths, heat maps, small multiples and the data dictionary (`variables.html`). `--profile web` writes a lighter copy for publishing | `4_visualise/` (`4_visualise_web/` for the web copy) |
-| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
-earlier same-type sales nearby. The model is LightGBM on the 50 features the lab chose; its map variant leaves out
-the previous sale of each address. Saved models are scored on sales published later, and a challenger that beats
-the champion is promoted. `05b_model_lab.py` runs research around the model (feature selection, tuning, PDP/ICE
-and SHAP plots) and writes an offline results website. Settings are in `config/5_house_prices.yaml` and
-`config/5_model_lab.yaml`; outputs go to `<data_dir>/5_models/`.
+| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales (LightGBM), scores saved models on later sales and promotes a better challenger. `05b_model_lab.py` is the research lab | `5_models/` |
+
+## Quick start
+
+**1. Code and data folder.** Clone the repo and choose a folder for the data:
 
 ```bash
 git clone https://github.com/richardkappa/GeoData.git
@@ -32,17 +31,18 @@ conda env create -f environment.yml
 conda activate GeoData
 ```
 
-**3. Keys.** Only one source needs a login; set these as environment variables, never in a repo file:
+**3. Keys.** Two sources need a free login. Set keys as environment variables, never in a repo file:
 
 | Variable | Needed for | How to get it |
 |---|---|---|
 | `CEDA_USERNAME`, `CEDA_PASSWORD` | Met Office HadUK-Grid 1 km climate grids (`metoffice_haduk`) | Free account at [services.ceda.ac.uk](https://services.ceda.ac.uk). A short-lived access token is then made automatically. (`CEDA_TOKEN` can be used instead, with a token made by hand on the CEDA site.) Without these, that one source is skipped |
+| (manual download) | Energy certificates (`epc`) | Sign in with a free GOV.UK One Login at [get-energy-performance-data.communities.gov.uk](https://get-energy-performance-data.communities.gov.uk/), download all domestic certificates (`domestic-csv.zip`, about 8 GB) and put it in `<data_dir>/1_raw/epc/`. Without it, that source is skipped |
 | `CARTO_API_KEY` (optional) | Street-map tiles in step 4 | Free key at [carto.com/basemaps](https://carto.com/basemaps/apikey). Without it the pages use Esri tiles |
 
 **4. Run** the steps:
 
 ```bash
-python 01_extract.py              # first run: about 45 GB of downloads, so an hour or more depending on your connection
+python 01_extract.py              # first run: about 55 GB of downloads, so an hour or more depending on your connection
 python 02_collate.py              # about 2 minutes
 python 03_features.py             # about 25 minutes
 python 04_visualise.py            # about 10 minutes; open <data_dir>/4_visualise/index.html
@@ -147,7 +147,9 @@ Calculated features for every live postcode, set in `config/3_features.yaml`, wr
 `3_features/postcode_features.parquet`. Each column is described in the
 [data dictionary](https://richardkappa.co.uk/geodata/variables.html).
 
-- Counts and rates within set distances, and distance to the nearest
+- Counts and rates within set distances, and distance to the nearest (including brownfield sites, green belt,
+  wind and solar farms)
+- The Ofsted score and test results of the nearest primary and secondary school
 - Walking and driving times over OS Open Roads, and what can be reached within N minutes
 - Land cover, trees, height, slope, climate and air quality
 - House price and crime trends
@@ -208,6 +210,7 @@ python 05b_model_lab.py               # lab stages (resumable); open 5_models/la
 
 - New Land Registry data also runs `05_house_prices.py --monthly`.
 - Sources whose files carry no version details (snapshots such as NaPTAN or schools) look new every month.
+- EPC needs a manual download, so it is not checked: refresh `domestic-csv.zip` by hand.
 
 On Windows, `scripts/monthly_update.ps1` runs it in the conda env (`-CheckOnly` reports only). It can be
 registered as a monthly scheduled task with `-Register` (day 2, 02:00 by default), or run by hand.

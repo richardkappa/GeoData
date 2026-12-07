@@ -113,6 +113,16 @@ extra_lookup:
   - voa_band_h_pct
   - voa_built_pre_1919_pct
   - voa_built_2009_on_pct
+  # EPC summaries (certificates are often made at sale, so they can postdate a sale)
+  - epc_floor_area_median
+  - epc_rooms_median
+  - epc_efficiency_median
+  - epc_rating_abc_pct
+  - epc_built_pre_1930_pct
+  - epc_flat_pct
+  - epc_detached_pct
+  - epc_lsoa_floor_area_median
+  - epc_lsoa_private_rented_pct
   - in_green_belt
   - in_article_4_area
   - in_tree_preservation_zone

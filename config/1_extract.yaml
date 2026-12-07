@@ -155,6 +155,10 @@ sources:
   school_results:         # DfE KS2 and KS4 results by URN (Explore Education Statistics API)
     enabled: true
 
+  epc:                    # domestic EPCs (E&W); needs a GOV.UK One Login, so put domestic-csv.zip in data/1_raw/epc/
+    enabled: true
+    min_certificates: 3           # postcode summaries need this many homes
+
   energy_postcode:        # DESNZ postcode-level domestic electricity & gas
     enabled: true
     year: latest

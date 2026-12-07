@@ -35,7 +35,8 @@ from geodata.config import load_settings               # noqa: E402
 
 NO_FORCE = {"police", "land_registry"}   # these fetch new months themselves; --force would re-download everything
 NOT_CHECKED = {"census_2021": "Census 2021, fixed", "imd_england": "IMD 2025, next edition years away",
-               "noise": "noise round 3, fixed", "metoffice_cdp": "1991-2020 averages, fixed"}
+               "noise": "noise round 3, fixed", "metoffice_cdp": "1991-2020 averages, fixed",
+               "epc": "manual download (GOV.UK One Login): refresh domestic-csv.zip by hand"}
 
 
 # ----------------------------------------------------------------------------- probe helpers

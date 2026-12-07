@@ -40,6 +40,7 @@ LOOKUP_THEMES = [
     ("Vehicles (DfT, LSOA)", r"^vehicles"),
     ("Council Tax bands and build period (VOA, LSOA)", r"^voa_ctsop"),
     ("Planning designations (planning.data.gov.uk)", r"^planning_data"),
+    ("Energy certificates (EPC, postcode and LSOA)", r"^epc"),
     ("Flood risk (Environment Agency)", r"^environment_agency"),
     ("Road and rail noise (Defra)", r"^noise"),
     ("Broadband and mobile (Ofcom)", r"^ofcom"),
