@@ -395,6 +395,50 @@ Open sources considered but not built yet:
 
 ---
 
+## Section 5: house price model (`05_house_prices.py`)
+
+Predicts each Land Registry sale's price from the sale details and the postcode features, then tests saved
+models on sales published later. Settings in `config/5_house_prices.yaml`; outputs in `<data_dir>/5_models/`.
+
+- Each model predicts how far a sale sits from a **local reference**: the geometric mean price of same-type
+  sales in its postcode sector over the previous 12 months (district, then region, if too few). Only earlier
+  months are used, so nothing leaks.
+- `--train` compares a baseline (the reference alone), ridge regression and gradient boosting on the latest
+  3 months (`comparison.csv`), then saves the best, fitted on everything.
+- `--score` scores the champion and challenger on sales they have never seen (`score_history.csv`). A
+  challenger that beats the champion head to head is promoted.
+- `--predict` writes a typical price per live postcode and property type (`postcode_predictions.parquet`).
+- `--monthly` runs score, train, predict. The monthly update check runs it when Land Registry data is new.
+
+### Model lab (`05b_model_lab.py`)
+
+Research runs around the step 5 model, with a results website. Never changes the champion. Settings in
+`config/5_model_lab.yaml`; outputs in `<data_dir>/5_models/lab/<run_id>/` (`site/index.html` opens offline).
+
+- Stages: data, splits, capacity, features, correlation, selection, tuning, test, time, ave, pdp, extra, plus
+  lgbm (LightGBM tuned with Optuna) and shap, which need the optional packages in `environment.yml`. Each
+  writes `results/<stage>.json`; finished stages are skipped, so a rerun resumes (`--force <stage>` reruns one).
+- Time split: train, then 3 validation months for every choice, then 3 test months scored once.
+- `time_features: none | seasonal | all` switches the time variables; the `time` stage compares all three.
+- Charts use Plotly's JS file, copied from any local `plotly` install (no CDN).
+
+---
+
+## Monthly update check
+
+`scripts/check_updates.py` checks every enabled source for a new release and writes a report to
+`<data_dir>/updates/report.md`. If anything changed, it re-downloads those sources and reruns steps 2-4 once
+(local and `--profile web`). It never uploads to a website.
+
+- Sources pinned to a year (MOT, air quality, Ofcom, HadUK years) are only reported when a newer year is out.
+- The first run records a baseline and doesn't rebuild.
+- `--check-only` reports without downloading.
+
+On Windows, `scripts/monthly_update.ps1` runs it in the conda env. Register it as a monthly scheduled task with
+`powershell -ExecutionPolicy Bypass -File scripts\monthly_update.ps1 -Register` (day 2, 02:00 by default).
+
+---
+
 ## Repository layout
 
 Files and folders are numbered by the pipeline step they belong to; the rest is shared.
