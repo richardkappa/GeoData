@@ -25,6 +25,10 @@ dependencies:
   - scipy
   - rasterio
   - scikit-learn
+  - psutil              # 05b_model_lab.py: memory watch in the capacity stage
+  - lightgbm            # 05b_model_lab.py: lgbm stage (optional)
+  - optuna              # 05b_model_lab.py: lgbm tuning (optional)
+  - shap                # 05b_model_lab.py: shap stage (optional)
   - matplotlib
   - libpysal
   - networkx

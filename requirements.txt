@@ -17,6 +17,10 @@ python-calamine        # fast ODS/XLSX reader (CQC files)
 scipy
 rasterio
 scikit-learn
+psutil
+lightgbm
+optuna
+shap
 matplotlib
 libpysal
 networkx
