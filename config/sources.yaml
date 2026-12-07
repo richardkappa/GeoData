@@ -96,7 +96,7 @@ sources:
     description: 'DESNZ domestic electricity and gas use by postcode'
     website: 'https://www.gov.uk/'
     dataset: 'https://www.gov.uk/government/collections/sub-national-electricity-consumption-data'
-    guide: 'https://www.gov.uk/government/publications/sub-national-methodology-and-guidance-booklet'
+    guide: 'https://www.gov.uk/government/publications/postcode-level-domestic-gas-and-electricity-consumption-about-the-data'
     licence: OGL
     commercial: true
     coverage: 'Great Britain (postcodes with enough meters to publish)'
