@@ -10,7 +10,7 @@ The pipeline runs in five steps, in order. Each step reads the previous step's o
 | # | Step | Script and config | What it does | Writes to `<data_dir>/` |
 |---|---|---|---|---|
 | 1 | **Extract** | `01_extract.py`, `config/1_extract.yaml` | Downloads each enabled source (cached, resumable), standardises it to Parquet / GeoParquet on the British National Grid, and gives every point table coordinates: its own, converted from latitude / longitude, or its postcode's centre | `1_raw/<source>/` downloads, `1_extract/<source>/*.parquet` |
-| 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, Council Tax bands, vehicles, Scottish crime, names), tables keyed on the postcode (energy use, energy certificates, flood risk, broadband), the polygon the postcode falls in (designations, green belt, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
+| 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, Council Tax bands, private rents, workplaces and jobs, vehicles, Scottish crime, names), tables keyed on the postcode (energy use, energy certificates, flood risk, broadband), the polygon the postcode falls in (designations, green belt, radon, ground stability, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
 | 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, the nearest school's Ofsted score and results, land cover and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
 | 4 | **Visualise** | `04_visualise.py`, `config/4_visualise.yaml` | Self-contained HTML maps from steps 2 and 3: mini maps, the map explorer, cartograms (fixed and dynamic), choropleths, heat maps, small multiples and the data dictionary (`variables.html`). `--profile web` writes a lighter copy for publishing | `4_visualise/` (`4_visualise_web/` for the web copy) |
 | 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales (LightGBM), scores saved models on later sales and promotes a better challenger. `05b_model_lab.py` is the research lab | `5_models/` |
@@ -190,7 +190,11 @@ makes. It is built from `config/sources.yaml` by `04_visualise.py` (`<data_dir>/
 
 Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
 earlier same-type sales nearby. Saved models are scored on sales published later, and a challenger that beats the
-champion is promoted. The model is LightGBM on the 50 features the lab chose; its map variant leaves out the previous sale of each address. `05b_model_lab.py` runs research around the model (feature selection, tuning, LightGBM,
+champion is promoted. The model is LightGBM on the 50 features the lab chose, plus the home's own EPC (floor area, rooms, energy
+efficiency, age). Each sale is matched to its home by postcode and house or flat number, then takes the latest certificate lodged
+by the month of the sale (`geodata/step5_models/epc_match.py`, about 93% of sales); only a hashed sale id and the
+home details are kept, never addresses. The map variant leaves out
+the previous sale and the EPC of each address, which a postcode has not got. `05b_model_lab.py` runs research around the model (feature selection, tuning, LightGBM,
 PDP/ICE and SHAP plots) and writes an offline results website. Settings are in `config/5_house_prices.yaml` and
 `config/5_model_lab.yaml`; outputs go to `<data_dir>/5_models/`.
 
@@ -210,6 +214,9 @@ python 05b_model_lab.py               # lab stages (resumable); open 5_models/la
 - Sources pinned to a year (MOT, air quality, Ofcom, HadUK years) are only reported when a newer year is out.
 - The first run records a baseline and doesn't rebuild.
 - `--check-only` reports without downloading.
+- Steps 2-5 log CPU, RAM, free disk and (with LibreHardwareMonitor's web server on port 8085) CPU temperature
+  every 30 seconds to `<data_dir>/updates/usage_*.csv`, with a summary next to each. For any other long run:
+  `python scripts/monitor_run.py --csv usage.csv -- python 05b_model_lab.py`.
 
 - New Land Registry data also runs `05_house_prices.py --monthly`.
 - Sources whose files carry no version details (snapshots such as NaPTAN or schools) look new every month.

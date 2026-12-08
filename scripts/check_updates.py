@@ -296,6 +296,23 @@ def p_repd(p):
     return govuk.find_attachment(planning.REPD_PAGE, r"\(CSV\)")["url"].rsplit("/", 1)[-1], None
 
 
+def p_private_rents(p):
+    import re
+    from geodata.step1_extract import economy
+    links = re.findall(r'href="(/file\?uri=[^"]+\.xlsx)"', dl.get_text(economy.PIPR_PAGE))
+    return (links[0].split("/")[-2] if links else None), None
+
+
+def p_business_counts(p):
+    from geodata.step1_extract import economy
+    yrs = []
+    for ds in ("NM_141_1", "NM_189_1"):
+        txt = dl.get_text(economy.NOMIS.format(ds=ds), params=dict(geography="2092957703", date="latest",
+                          measures=20100, industry=37748736, select="date_name"))
+        yrs.append(txt.splitlines()[1].strip('"') if len(txt.splitlines()) > 1 else "?")
+    return f"UBC {yrs[0]}, BRES {yrs[1]}", None
+
+
 def p_planning_data(p):
     return f"snapshot {dt.date.today():%Y-%m}", None      # updated continuously, no release dates
 
@@ -304,11 +321,23 @@ PROBES = {k[2:]: v for k, v in globals().items() if k.startswith("p_")}
 
 
 # ----------------------------------------------------------------------------- run
-def run(cmd: list[str], log) -> tuple[bool, float]:
+def run(cmd: list[str], log, usage_dir: Path | None = None) -> tuple[bool, float]:
+    """Run one pipeline step; with ``usage_dir``, also log CPU, RAM and temperature (scripts/monitor_run.py)."""
     t0 = time.perf_counter()
     log.write(f"\n$ {' '.join(cmd)}\n")
     log.flush()
-    rc = subprocess.call([sys.executable, *cmd], cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+    p = subprocess.Popen([sys.executable, *cmd], cwd=REPO, stdout=log, stderr=subprocess.STDOUT)
+    if usage_dir is not None:
+        import threading
+        from monitor_run import watch
+        name = Path(cmd[0]).stem + ("_" + cmd[1].lstrip("-") if len(cmd) > 1 else "")
+        csv_path = usage_dir / f"usage_{dt.date.today():%Y-%m-%d}_{name}.csv"
+        th = threading.Thread(target=watch, args=(p.pid, csv_path), daemon=True)
+        th.start()
+    rc = p.wait()
+    if usage_dir is not None:
+        th.join(timeout=60)
+        log.write(f"usage: {csv_path.with_suffix('.summary.txt')}\n")
     return rc == 0, time.perf_counter() - t0
 
 
@@ -377,13 +406,13 @@ def main(argv=None) -> int:
                 result["errors"].update({n: "extract failed, see run log" for n in failed})
             if ok_sources:
                 for step in (["02_collate.py"], ["03_features.py"], ["04_visualise.py"], ["04_visualise.py", "--profile", "web"]):
-                    ok, secs = run(step, log)
+                    ok, secs = run(step, log, usage_dir=upd)
                     result["steps"].append({"step": " ".join(step), "ok": ok, "minutes": round(secs / 60, 1)})
                     if not ok:
                         break
                 else:
                     if "land_registry" in ok_sources:   # score the house price models on the new sales, retrain
-                        ok, secs = run(["05_house_prices.py", "--monthly"], log)
+                        ok, secs = run(["05_house_prices.py", "--monthly"], log, usage_dir=upd)
                         result["steps"].append({"step": "05_house_prices.py --monthly", "ok": ok,
                                                 "minutes": round(secs / 60, 1)})
 
