@@ -84,6 +84,17 @@ derived:
     expr: (radon_class - 1) / 5 + (geosure_shrink_swell - 1) / 2 + (geosure_landslides - 1) / 2 + low_lying_near_river + (flood_high_cnt > 0)
     uses: [radon_class, geosure_shrink_swell, geosure_landslides, low_lying_near_river, flood_high_cnt]
     fill: {flood_high_cnt: 0, low_lying_near_river: 0}
+  # homes: Census bedrooms and occupancy, VOA Council Tax bands
+  bedrooms_4plus_pct:
+    expr: ts050_4_or_more_bedrooms / ts050_total_all_households * 100
+    uses: [ts050_4_or_more_bedrooms, ts050_total_all_households]
+  overcrowded_pct:
+    expr: (ts052_occupancy_rating_of_bedrooms_minus_1 + ts052_occupancy_rating_of_bedrooms_minus_2_or_less) / ts052_total_all_households * 100
+    uses: [ts052_occupancy_rating_of_bedrooms_minus_1, ts052_occupancy_rating_of_bedrooms_minus_2_or_less, ts052_total_all_households]
+  ctax_band_d_plus_pct:
+    expr: voa_band_d_pct + voa_band_e_pct + voa_band_f_pct + voa_band_g_pct + voa_band_h_pct
+    uses: [voa_band_d_pct, voa_band_e_pct, voa_band_f_pct, voa_band_g_pct, voa_band_h_pct]
+  green_belt_pct: {expr: in_green_belt * 100, uses: [in_green_belt], fill: {in_green_belt: 0}}
 
 # --- featured maps on the index page (links straight to a view) ---------------
 # police.uk has no data from Greater Manchester Police (its 10 boroughs): crime variables are blanked
@@ -105,6 +116,10 @@ featured:
      text: 'MSOAs grouped into 8 types by price, deprivation, crime, urbanness, access and climate'}
   - {title: Environmental risk, href: 'choropleths.html#geo=grid_5km&var=risk_index&lines=0',
      text: 'Radon, ground stability, low-lying land by rivers and flood risk combined'}
+  - {title: Nearest secondary school results, href: 'choropleths.html#geo=msoa&var=nearest_secondary_attainment8&bg=0',
+     text: 'Average Attainment 8 (GCSE) of the nearest secondary school, England'}
+  - {title: Homes rated EPC A to C, href: 'choropleths.html#geo=local_authorities&var=epc_rating_abc_pct',
+     text: 'Share of homes whose latest energy certificate is band A, B or C'}
   - {title: Small multiples, href: small_multiples.html, text: Nine variables side by side on the same cartogram}
   - {title: Serious road collisions by neighbourhood, href: 'choropleths.html#geo=msoa&var=collisions_ksi_per_1000_res_yr_nbhd_2step&bg=0',
      text: 'Fatal or serious collisions per 1,000 residents a year, pooled over LSOAs within 2 boundaries'}
@@ -378,7 +393,7 @@ cartograms:
     drive_motorway_junctions_min:                 {label: Drive time to nearest motorway junction (minutes; Great Britain), countries: [E, W, S]}
     # connectivity and energy
     bb_gigabit_availability_premises:             Gigabit broadband available (% premises)
-    bb_of_premises_below_the_uso:                 Premises below the broadband USO (%)
+    bb_of_premises_unable_to_receive_decent_broadband_from_fixed_or_fwa: Premises without decent broadband, fixed or wireless (%)
     mob_4g_indoor_all_operators_pct:              Indoor 4G from all operators (% premises)
     mob_5g_outdoor_any_operator_pct:              Outdoor 5G from any operator (% premises)
     gas_median_cons_kwh:                          Median household gas use (kWh / year)
@@ -395,6 +410,24 @@ cartograms:
     climate_sunshine_hours_avg:                   Annual sunshine, 2023-25 average (hours)
     climate_temp_mean_c_avg:                      Mean temperature, 2023-25 average (°C)
     climate_snow_lying_days_avg:                  Days with snow lying, 2023-25 average
+    # homes and schools (added December 2026)
+    bedrooms_4plus_pct:          {label: 'Homes with 4 or more bedrooms (%, Census 2021; England and Wales)', countries: [E, W]}
+    overcrowded_pct:             {label: 'Overcrowded homes: fewer bedrooms than needed (%, Census 2021; England and Wales)', countries: [E, W]}
+    ctax_band_d_plus_pct:        {label: 'Homes in Council Tax band D or above (%, VOA; England)', countries: [E]}
+    voa_built_pre_1919_pct:      {label: 'Homes built before 1919 (%, VOA; England and Wales)', countries: [E, W]}
+    voa_built_2009_on_pct:       {label: 'Homes built since 2009 (%, VOA; England and Wales)', countries: [E, W]}
+    epc_floor_area_median:       {label: 'Typical floor area of homes (m², EPC; England and Wales)', countries: [E, W]}
+    epc_rating_abc_pct:          {label: 'Homes rated EPC A to C (%, latest certificates; England and Wales)', countries: [E, W]}
+    nearest_primary_ofsted_score:   {label: 'Ofsted score of the nearest primary school (1 = best, 4 = worst; England)', countries: [E]}
+    nearest_secondary_ofsted_score: {label: 'Ofsted score of the nearest secondary school (1 = best, 4 = worst; England)', countries: [E]}
+    nearest_primary_ks2_expected_pct: {label: 'Nearest primary school: pupils at the expected KS2 standard (%, 3-year average; England)', countries: [E]}
+    nearest_secondary_attainment8:  {label: 'Nearest secondary school: average Attainment 8 (GCSE; England)', countries: [E]}
+    green_belt_pct:              {label: 'Postcodes in the green belt (%, England)', countries: [E]}
+    dist_wind_farms_m:           {label: 'Distance to the nearest onshore wind farm, built or consented (m)'}
+    dist_solar_farms_m:          {label: 'Distance to the nearest solar farm, built or consented (m)'}
+    rent_pcm:                    {label: 'Average monthly private rent (£, local authority; England and Wales)', countries: [E, W]}
+    rent_annual_change_pct:      {label: 'Private rent change over 12 months (%, local authority; England and Wales)', countries: [E, W]}
+    msoa_jobs_per_resident:      {label: 'Jobs per resident (BRES / Census 2021, MSOA; England and Wales)', countries: [E, W]}
   # several variables side by side on the same cartogram (small_multiples.html)
   small_multiples:
     layouts: [local_authorities, constituencies, msoa]

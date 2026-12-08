@@ -5,6 +5,7 @@
     python 05_house_prices.py --score     # score saved models on newly published sales; promote a better challenger
     python 05_house_prices.py --predict   # typical price per postcode and property type, from the champion
     python 05_house_prices.py --monthly   # score, then train a new challenger, then predict (after a data update)
+    python 05_house_prices.py --promote ID  # one-off: make a saved model the champion (the old one stays on disk)
 
 Needs steps 1-3. Outputs in <data_dir>/5_models/: models/, comparison.csv, score_history.csv,
 registry.json and postcode_predictions.parquet.
@@ -85,12 +86,35 @@ class Store:
         self.reg_path.write_text(json.dumps(self.reg, indent=2))
 
     def history(self, rows: list[dict]):
-        p = self.root / "score_history.csv"
-        df = pd.DataFrame(rows)
-        df.to_csv(p, mode="a", header=not p.exists(), index=False)
+        append_csv(self.root / "score_history.csv", pd.DataFrame(rows))
+
+
+def append_csv(p: Path, df: pd.DataFrame):
+    """Append rows; if the columns changed (e.g. the new ``variant`` column), rewrite with the union."""
+    if p.exists():
+        old_cols = list(pd.read_csv(p, nrows=0).columns)
+        if old_cols != list(df.columns):
+            df = pd.concat([pd.read_csv(p), df], ignore_index=True)
+            df.to_csv(p, index=False)
+            return
+    df.to_csv(p, mode="a", header=not p.exists(), index=False)
+
+
+def model_config(cfg: dict) -> dict:
+    """Merge the optional feature-set settings into the plain feature lists and check for leaky columns."""
+    from geodata.step5_models import features as fe
+    cfg = dict(cfg)
+    cfg["features"] = list(cfg.get("features") or []) + list(cfg.get("extra_features") or [])
+    cfg["lookup_features"] = (list(cfg.get("lookup_features") or []) + list(cfg.get("extra_lookup") or [])
+                              + fe.census_columns(cfg.get("census_shares")))
+    fe.check_not_leaky(cfg["features"] + cfg["lookup_features"] + list(cfg.get("model_features") or []))
+    return cfg
 
 
 def load_data(settings, cfg) -> hp.Data:
+    cfg = model_config(cfg)
+    cfg["_raw_dir"] = settings.raw_dir
+    cfg["_data_dir"] = settings.data_dir
     d = settings.data_dir
     pp = pd.read_parquet(d / "1_extract" / "land_registry" / "price_paid.parquet", columns=PP_COLS)
     lk_cols = ["postcode_ns", "rgn26cd", "ctry26cd", "live"] + list(cfg.get("lookup_features") or [])
@@ -112,10 +136,11 @@ def load_data(settings, cfg) -> hp.Data:
 def do_train(data, store, out):
     families = list((data.cfg.get("models") or {}).keys())
     families = ["baseline", *[f for f in families if f != "baseline"]]
+    keep = data.cfg.get("train_families") or families
+    families = [f for f in families if f == "baseline" or f in keep]
     rows, best = hp.compare(data, families)
     run = datetime.now().isoformat(timespec="seconds")
-    pd.DataFrame([{"run": run, **r} for r in rows]).to_csv(out / "comparison.csv", mode="a", index=False,
-                                                           header=not (out / "comparison.csv").exists())
+    append_csv(out / "comparison.csv", pd.DataFrame([{"run": run, **r} for r in rows]))
     m = hp.fit_all(data, best)
     mid = store.save_model(m, data.sales["tid"].to_numpy())
     role = "champion" if store.reg["champion"] == mid else "challenger"
@@ -126,17 +151,23 @@ def do_score(data, store, min_compare: int):
     today = datetime.now().date().isoformat()
     roles = {store.reg.get("champion"): "champion", store.reg.get("challenger"): "challenger"}
     roles.pop(None, None)
+    promote_on = data.cfg.get("promote_on", "map")
     rows, preds = [], {}
     for mid, role in roles.items():
         m = store.load(mid)
-        new, pred = hp.score(data, m, store.done_tids(mid))
-        preds[mid] = (new, pred)
-        if not len(new):
-            log.info("%s (%s): no new sales to score", mid, role)
-            continue
-        r = hp.metrics(new["log_price"].to_numpy(), pred)
-        rows.append({"date": today, "model": mid, "role": role, "batch": "new sales", **r})
-        log.info("%s (%s): %s new sales, median abs error %s%%", mid, role, r["n"], r["median_abs_pct_error"])
+        variants = m.variants if hasattr(m, "map_drop") else ["sale"]
+        for v in variants:
+            new, pred = hp.score(data, m, store.done_tids(mid), v)
+            # head to head uses promote_on; a model without a map variant (older champions) uses its only one
+            if v == promote_on or len(variants) == 1:
+                preds[mid] = (new, pred)
+            if not len(new):
+                log.info("%s (%s): no new sales to score", mid, role)
+                break
+            r = hp.metrics(new["log_price"].to_numpy(), pred)
+            rows.append({"date": today, "model": mid, "role": role, "variant": v, "batch": "new sales", **r})
+            log.info("%s (%s, %s): %s new sales, median abs error %s%%", mid, role, v, r["n"],
+                     r["median_abs_pct_error"])
     champ, chall = store.reg.get("champion"), store.reg.get("challenger")
     if champ in preds and chall in preds:
         # head to head on sales neither has seen or been scored on: the challenger's new sales
@@ -148,8 +179,10 @@ def do_score(data, store, min_compare: int):
             rc = hp.metrics(new_c["log_price"].to_numpy()[ic], pred_c[ic])
             rh = hp.metrics(new_h["log_price"].to_numpy()[ih], pred_h[ih])
             won = rc["median_abs_pct_error"] < rh["median_abs_pct_error"]
-            rows += [{"date": today, "model": chall, "role": "challenger", "batch": "head to head", **rc},
-                     {"date": today, "model": champ, "role": "champion", "batch": "head to head", **rh}]
+            rows += [{"date": today, "model": chall, "role": "challenger", "variant": promote_on,
+                      "batch": "head to head", **rc},
+                     {"date": today, "model": champ, "role": "champion", "variant": promote_on,
+                      "batch": "head to head", **rh}]
             log.info("head to head on %s sales: challenger %s%% vs champion %s%%%s", len(common),
                      rc["median_abs_pct_error"], rh["median_abs_pct_error"], " -> challenger promoted" if won else "")
             if won:
@@ -178,6 +211,24 @@ def do_predict(data, store, out):
     return 0
 
 
+def do_promote(store, mid: str) -> int:
+    """One-off promotion of a saved model (e.g. on the model lab's test). The old champion is retired, not deleted
+    straight away (keep_models applies), so it can be promoted back."""
+    if mid not in store.reg["models"]:
+        log.error("no saved model %s", mid)
+        return 1
+    old = store.reg.get("champion")
+    store.reg["champion"] = mid
+    if store.reg.get("challenger") == mid:
+        store.reg["challenger"] = None
+    store.reg["models"][mid].pop("retired", None)
+    store.reg["models"][mid]["promoted"] = datetime.now().isoformat(timespec="seconds") + " (manual)"
+    store.retire(old)
+    store.write()
+    log.info("promoted %s to champion (was %s)", mid, old)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(REPO_ROOT / "config" / "5_house_prices.yaml"))
@@ -185,16 +236,21 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     for a in ("train", "score", "predict", "monthly"):
         g.add_argument(f"--{a}", action="store_true")
+    g.add_argument("--promote", metavar="MODEL_ID")
     a = ap.parse_args(argv)
 
     cfg = yaml.safe_load(open(a.config, encoding="utf-8")) or {}
     settings = load_settings(data_dir=Path(a.data_dir) if a.data_dir else None)
     out = settings.data_dir / cfg.get("output", "5_models")
     out.mkdir(parents=True, exist_ok=True)
+    # the usual log, unless the outputs go somewhere else (e.g. a smoke run)
+    log_file = settings.data_dir / "house_prices.log" if out.parent == settings.data_dir else out / "house_prices.log"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
                         datefmt="%H:%M:%S", handlers=[logging.StreamHandler(sys.stdout),
-                                                      logging.FileHandler(settings.data_dir / "house_prices.log")])
+                                                      logging.FileHandler(log_file)])
     store = Store(out, cfg.get("keep_models", 6))
+    if a.promote:
+        return do_promote(store, a.promote)
     data = load_data(settings, cfg)
     if a.train:
         do_train(data, store, out)

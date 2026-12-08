@@ -38,6 +38,11 @@ LOOKUP_THEMES = [
     ("House sales (Land Registry)", r"^land_registry"),
     ("Energy use (DESNZ)", r"^energy_postcode"),
     ("Vehicles (DfT, LSOA)", r"^vehicles"),
+    ("Council Tax bands and build period (VOA, LSOA)", r"^voa_ctsop"),
+    ("Private rents (ONS, local authority)", r"^private_rents"),
+    ("Workplaces and jobs (Nomis, MSOA)", r"^business_counts"),
+    ("Planning designations (planning.data.gov.uk)", r"^planning_data"),
+    ("Energy certificates (EPC, postcode and LSOA)", r"^epc"),
     ("Flood risk (Environment Agency)", r"^environment_agency"),
     ("Road and rail noise (Defra)", r"^noise"),
     ("Broadband and mobile (Ofcom)", r"^ofcom"),
@@ -59,7 +64,7 @@ FEATURE_THEMES = {
     "water": ("Rivers, lakes and coast", "os_open (Open Rivers, Zoomstack)"),
     "climate": ("Climate by year (HadUK-Grid)", "metoffice_haduk"),
     "air_quality": ("Air quality (Defra)", "air_quality"),
-    "assign": ("Assigned areas", "nhs_ods"),
+    "assign": ("Nearest GP network and school quality", "nhs_ods, ofsted, school_results"),
     "house_prices": ("House price trends", "land_registry"),
     "crime": ("Crime trends and rates", "police"),
     "neighbours": ("Neighbourhood averages (adjoining LSOAs)", "ons_boundaries + the measures averaged"),
@@ -86,7 +91,8 @@ FEATURE_METHODS = {
     "climate": "Met Office HadUK-Grid 1 km yearly grids: each postcode takes its nearest land square; averages over the "
                "years extracted and the latest year.",
     "air_quality": "Defra's modelled 1 km pollution grid: each postcode takes the value of its square.",
-    "assign": "Each postcode assigned to the Primary Care Network of its nearest GP practice.",
+    "assign": "An attribute of the nearest point that has one: the Primary Care Network of the nearest GP practice, "
+              "and the Ofsted score and test results of the nearest primary and secondary school.",
     "house_prices": "Land Registry sales within 1 km of each postcode: median prices for the latest 12 months and "
                     "earlier windows, and their change.",
     "crime": "Police.uk crimes: latest 12 months vs the 12 before, and LSOA crime rates per 1,000 residents.",
@@ -96,6 +102,10 @@ FEATURE_METHODS = {
 
 # step 3 columns -> the catalogue sources whose gaps they inherit (first match wins), plus method gaps
 FEATURE_GAP_RULES = [
+    (r"ofsted", ["ofsted"]),
+    (r"ks2_|attainment8", ["school_results"]),
+    (r"brownfield|green_belt|article_4|tree_preservation", ["planning_data"]),
+    (r"wind_farm|solar_farm|energy_from_waste", ["repd"]),
     (r"scot_crime", ["scotland_crime"]),
     (r"crime|burglar|antisocial|vehicle_crime|violent|stop_search", ["police"]),
     (r"collision|casualt", ["road_safety"]),

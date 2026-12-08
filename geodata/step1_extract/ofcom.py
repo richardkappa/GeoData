@@ -40,7 +40,7 @@ from . import source
 
 log = logging.getLogger(__name__)
 
-PAGE = "https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-2025/data-downloads-2025"
+PAGE = "https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-2026/data-downloads-2026"
 
 
 def _find_links(page: str, regex: str, exclude: str | None = None) -> list[str]:
@@ -203,12 +203,12 @@ def ofcom(settings, params):
 
     products = [
         # name, url param, link regex, exclude, zip filter, prefix, output
-        ("fixed", "url", params.get("link_regex", r"postcode"), params.get("mobile_link_regex_exclude", r"mobile"),
+        ("fixed", "url", params.get("link_regex", r"postcode|fixed.broadband.coverage"), params.get("mobile_link_regex_exclude", r"mobile"),
          lambda: sorted(z for z in raw.glob("*.zip") if not is_mobile(z)), "bb_", "broadband_postcode.parquet"),
     ]
     if params.get("mobile", True):
         products.append(
-            ("mobile", "mobile_url", params.get("mobile_link_regex", r"mobile.*postcode|postcode.*mobile"), None,
+            ("mobile", "mobile_url", params.get("mobile_link_regex", r"mobile.*postcode|postcode.*mobile|mobile.coverage"), None,
              lambda: sorted(z for z in raw.glob("*.zip") if is_mobile(z)), "mob_", "mobile_postcode.parquet"))
 
     written = []

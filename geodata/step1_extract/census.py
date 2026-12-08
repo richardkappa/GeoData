@@ -37,6 +37,7 @@ def catalogue() -> dict[str, str]:
 def _clean_col(col: str, table: str) -> str:
     c = re.sub(r";\s*measures:\s*Value$", "", col)
     c = re.sub(r"^[^:]+:\s*", "", c, count=1)  # drop "Residence type: "
+    c = re.sub(r"\+(\d)", r"plus \1", re.sub(r"(?<!\w)-(\d)", r"minus \1", c))  # occupancy +1 / -1
     return f"{table.lower()}_{io.snake(c)}"[:120]
 
 

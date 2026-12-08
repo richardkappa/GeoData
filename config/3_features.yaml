@@ -58,6 +58,11 @@ points:
   rail_station_usage: {file: rail_usage/station_usage.parquet}    # weight: entries_exits a year
   vehicle_areas:     {file: vehicles/lsoa_vehicles.parquet}       # one row per LSOA / data zone; weight by its counts
   fire_areas:        {file: fire/fire_points.parquet}   # one row per LSOA (England) / data zone (Scotland); weight by its counts
+  brownfield_land:   {file: planning_data/brownfield_land.parquet}           # brownfield land registers (England)
+  # energy sites (DESNZ REPD): built or consented (under or awaiting construction)
+  wind_farms:        {file: repd/repd_sites.parquet, filter: {tech: wind_onshore, status_group: [built, consented]}}
+  solar_farms:       {file: repd/repd_sites.parquet, filter: {tech: solar_farm, status_group: [built, consented]}}
+  energy_from_waste: {file: repd/repd_sites.parquet, filter: {tech: energy_from_waste, status_group: [built, consented]}}
 
 # --- 1. densities: counts within each radius (+ residents/households/addresses) ---
 densities:
@@ -65,7 +70,7 @@ densities:
   points: [crimes, burglary, violent_crime, antisocial, vehicle_crime, stop_search, collisions,
            collisions_ksi, schools, rail_stations, bus_stops, listed_buildings, gp_practices,
            pharmacies, care_homes, takeaways, pubs_bars, restaurants_cafes, supermarkets, property_sales,
-           grass_pitches, gyms]
+           grass_pitches, gyms, brownfield_land]
   denominators: [residents, households, addresses]
 
 # --- 6. rates (numerator / denominator within the same radius) --------------
@@ -87,7 +92,8 @@ nearest:
   pad_m: 50000               # lines/polygons further than this from every postcode are ignored
   points: [rail_stations, bus_stops, metro_tram, ferry_terminals, airports, motorway_junctions,
            schools, primary_schools, secondary_schools, gp_practices, pharmacies, dentists,
-           hospitals_ae, care_homes, supermarkets, listed_buildings]
+           hospitals_ae, care_homes, supermarkets, listed_buildings, brownfield_land, wind_farms,
+           solar_farms, energy_from_waste]
   second_nearest: [primary_schools, secondary_schools, gp_practices, supermarkets, rail_stations]
   lines:
     motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}}
@@ -105,6 +111,7 @@ nearest:
     national_park:     {file: ons_boundaries/national_parks.parquet}
     aonb:              {file: natural_england/aonb.parquet}
     built_up_area:     {file: os_open/builtupareas__os_open_built_up_areas.parquet}
+    green_belt:        {file: planning_data/green_belt.parquet}
 
 # --- 9. land cover share within radius + road density -----------------------
 landcover:
@@ -157,6 +164,27 @@ assign:
     point_key: org_code
     lookup: {file: nhs_ods/pcn_members.parquet, key: practice_code, value: pcn_code}
     note: Primary Care Network of the nearest GP practice that belongs to one (approximation)
+  # school quality: the nearest school of the phase that has a result (Ofsted from 1 = best to 4; DfE results)
+  nearest_primary_ofsted_score:
+    points: primary_schools
+    point_key: urn
+    lookup: {file: ofsted/ofsted_latest.parquet, key: urn, value: ofsted_score}
+    note: Ofsted score of the nearest primary school with one (1 best to 4; report cards mapped onto the old grades)
+  nearest_secondary_ofsted_score:
+    points: secondary_schools
+    point_key: urn
+    lookup: {file: ofsted/ofsted_latest.parquet, key: urn, value: ofsted_score}
+    note: Ofsted score of the nearest secondary school with one (1 best to 4; report cards mapped onto the old grades)
+  nearest_primary_ks2_expected_pct:
+    points: primary_schools
+    point_key: urn
+    lookup: {file: school_results/school_results.parquet, key: urn, value: ks2_rwm_expected_3yr_pct}
+    note: '% of pupils at the expected standard in KS2 reading, writing and maths (3 year average), nearest primary school with results'
+  nearest_secondary_attainment8:
+    points: secondary_schools
+    point_key: urn
+    lookup: {file: school_results/school_results.parquet, key: urn, value: ks4_attainment8}
+    note: Average Attainment 8 score (GCSE) of the nearest secondary school with results
 
 # --- 10. water: height above the nearest river ------------------------------
 water:

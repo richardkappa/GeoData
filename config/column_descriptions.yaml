@@ -33,7 +33,7 @@ columns:
   bb_of_premises_unable_to_receive_5mbit_s: Share of premises (%) that cannot get 5 Mbit/s download (Ofcom, postcode)
   bb_of_premises_unable_to_receive_10mbit_s: Share of premises (%) that cannot get 10 Mbit/s download (Ofcom, postcode)
   bb_of_premises_unable_to_receive_30mbit_s: Share of premises (%) that cannot get 30 Mbit/s download (Ofcom, postcode)
-  bb_of_premises_below_the_uso: Share of premises (%) below the broadband Universal Service Obligation (10 Mbit/s down, 1 Mbit/s up) (Ofcom, postcode)
+  bb_of_premises_unable_to_receive_decent_broadband_from_fixed_or_fwa: Share of premises (%) that cannot get decent broadband (10 Mbit/s down, 1 Mbit/s up, the Universal Service Obligation) from fixed lines or fixed wireless (Ofcom, postcode)
   bb_of_premises_with_nga: Share of premises (%) with next-generation access (30 Mbit/s or more over fibre or cable) (Ofcom, postcode)
   bb_of_premises_able_to_receive_decent_broadband_from_fwa: Share of premises (%) that can get decent broadband (10 Mbit/s) from fixed wireless access (Ofcom, postcode)
   # --- Ofcom mobile coverage (the postcode's local authority) ---------------
@@ -142,6 +142,11 @@ columns:
   pt_residents: residents (Census 2021 counts shared across each output area's postcodes by their addresses)
   pt_households: households (Census 2021 counts shared across each output area's postcodes by their addresses)
   pt_addresses: addresses (UPRNs from the ONS National Statistics UPRN Lookup)
+  pt_brownfield_land: brownfield sites on councils' brownfield land registers (planning.data.gov.uk, England)
+  pt_wind_farms: onshore wind farms, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_solar_farms: ground-mounted solar farms, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_energy_from_waste: energy-from-waste incinerators, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_green_belt: green belt (planning.data.gov.uk, England)
 
   # --- ONS National Statistics Postcode Lookup (NSPL) ------------------------
   postcode_ns: Postcode in upper case with all spaces removed (e.g. SW1A1AA); the primary key of every table
@@ -217,6 +222,9 @@ columns:
   in_conservation_area: True if the postcode is in a conservation area (England)
   in_world_heritage_site: True if the postcode is in a World Heritage Site (England)
   in_registered_park_garden: True if the postcode is in a registered historic park or garden (England)
+  in_green_belt: True if the postcode is in the green belt (planning.data.gov.uk, England)
+  in_article_4_area: True if the postcode is in an Article 4 direction area, where some permitted development rights are removed (planning.data.gov.uk, England; only councils that have sent data)
+  in_tree_preservation_zone: True if the postcode is in a tree preservation order area (planning.data.gov.uk, England; only councils that have sent data)
   radon_class: "Radon potential class of the 1 km square (BGS/UKHSA): 1 = under 1% of homes above the action level ... 6 = 30% or more"
   # --- Met Office 1991-2020 averages (Climate Data Portal) -------------------
   clim_airfrost_days: Days per year with air frost, 1991-2020 average (Met Office)
@@ -238,6 +246,36 @@ patterns:
   - ['^lsoa_plugin_share_pct$', 'Plug-in vehicles (battery electric, plug-in hybrid, range extended) as % of all licensed vehicles in the postcode''s LSOA / data zone (DfT, latest quarter; UK)']
   - ['^lsoa_company_car_share_pct$', 'Company-kept cars as % of licensed cars in the postcode''s LSOA / data zone (DfT, latest quarter; UK)']
   - ['^lsoa_bev_share_pct$', 'Battery-electric vehicles as % of all licensed vehicles in the postcode''s LSOA / data zone (DfT, latest quarter; UK)']
+  - ['^voa_dwellings$', 'Dwellings in the postcode''s LSOA on the Council Tax list, 31 March (VOA stock of properties, rounded to 10; England and Wales)']
+  - ['^voa_band_mean$', 'Average Council Tax band of the LSOA''s dwellings, A = 1 to H = 8 (I = 9 in Wales; Welsh bands are on a different scale) (VOA)']
+  - ['^voa_band_([a-i])_pct$', '% of the LSOA''s dwellings in Council Tax band {1} (VOA stock of properties; band I is Wales only)']
+  - ['^voa_built_unknown_pct$', '% of the LSOA''s dwellings with an unknown build period (VOA)']
+  - ['^voa_built_2009_on_pct$', '% of the LSOA''s dwellings built in 2009 or later (VOA stock of properties)']
+  - ['^voa_built_pre_1919_pct$', '% of the LSOA''s dwellings built before 1919 (VOA stock of properties)']
+  - ['^voa_built_(\d{4})_(\d{4})_pct$', '% of the LSOA''s dwellings built {1}-{2} (VOA stock of properties)']
+  - ['^rent_pcm$', 'Average monthly private rent (£) in the postcode''s local authority, latest month (ONS Price Index of Private Rents; England and Wales)']
+  - ['^rent_(\d)bed_pcm$', 'Average monthly private rent (£) of {1}-bedroom homes in the local authority (4 = 4 or more; ONS PIPR)']
+  - ['^rent_annual_change_pct$', 'Change in private rents over the last 12 months in the local authority (%, ONS PIPR)']
+  - ['^rent_change_5y$', 'Change in the local authority''s private rent index over 5 years (fraction, ONS PIPR)']
+  - ['^msoa_units$', 'Workplaces (business local units) in the postcode''s MSOA (Nomis UK Business Counts, latest year)']
+  - ['^msoa_jobs$', 'Jobs (employees plus working owners) in the postcode''s MSOA (BRES, rounded)']
+  - ['^msoa_employees$', 'Employees in the postcode''s MSOA (BRES, rounded)']
+  - ['^msoa_units_(micro|small|medium|large)_pct$', '% of the MSOA''s workplaces that are {1} (micro 0-9, small 10-49, medium 50-249, large 250+ employees)']
+  - ['^msoa_jobs_per_resident$', 'Jobs in the MSOA per resident (BRES jobs / Census 2021 residents): above 1 = a place people commute into']
+  - ['^msoa_units_per_1000_residents$', 'Workplaces in the MSOA per 1,000 residents (UK Business Counts / Census 2021)']
+  - ['^epc_certificates$', 'Homes in the postcode with an energy performance certificate (latest per home; England and Wales)']
+  - ['^epc_lsoa_certificates$', 'Homes in the postcode''s LSOA with an energy performance certificate (latest per home)']
+  - ['^epc_(lsoa_)?floor_area_median$', 'Median floor area (m²) of homes with an EPC in the postcode (or its LSOA where the column says lsoa); postcodes need 3+ homes']
+  - ['^epc_(lsoa_)?rooms_median$', 'Median number of habitable rooms of homes with an EPC in the postcode (or LSOA)']
+  - ['^epc_(lsoa_)?efficiency_median$', 'Median current energy efficiency score (1-100, higher = better) of homes in the postcode (or LSOA), latest EPCs']
+  - ['^epc_(lsoa_)?rating_abc_pct$', '% of homes whose latest EPC is rated A, B or C (postcode or LSOA)']
+  - ['^epc_(lsoa_)?rating_efg_pct$', '% of homes whose latest EPC is rated E, F or G (postcode or LSOA)']
+  - ['^epc_(lsoa_)?built_pre_1930_pct$', '% of homes built before 1930, from the EPC age band (postcode or LSOA)']
+  - ['^epc_(lsoa_)?built_(\d{4})_(\d{4})_pct$', '% of homes built {2}-{3}, from the EPC age band (postcode or LSOA)']
+  - ['^epc_(lsoa_)?built_2012_on_pct$', '% of homes built in 2012 or later, from the EPC age band (postcode or LSOA)']
+  - ['^epc_(lsoa_)?flat_pct$', '% of homes with an EPC that are flats or maisonettes (postcode or LSOA)']
+  - ['^epc_(lsoa_)?detached_pct$', '% of homes with an EPC that are detached (postcode or LSOA)']
+  - ['^epc_(lsoa_)?(private|social)_rented_pct$', '% of homes with an EPC that were {2} rented when last assessed (postcode or LSOA)']
   - ['^noise_road_lden_db$', 'Road traffic noise at the postcode: lower bound (dB) of the loudest 5 dB Lden band it falls in - the day-evening-night annual average, evenings and nights weighted as louder (Defra strategic noise maps, England, round 3, 2017); blank = below 55 dB or not modelled']
   - ['^noise_rail_lden_db$', 'Railway noise at the postcode: lower bound (dB) of the loudest 5 dB Lden band (Defra strategic noise maps, England, round 3, 2017); blank = below 55 dB or not modelled']
   - ['^scot_crime_all_crimes$', 'Scotland only: all crimes recorded per 10,000 people in the postcode''s council area, latest financial year (Scottish Government recorded crime; there is no street-level crime data for Scotland)']
@@ -252,7 +290,7 @@ patterns:
   - ['^(.+)_within_(\d+)(km|m)$', 'Number of {ref:pt_{raw1}} within {2} {3} of the postcode (straight line)']
   - ['^(.+)_per_(\d+)_(residents|households|addresses)_(\d+)(km|m)$', 'Rate: {ref:pt_{raw1}} within {4} {5} of the postcode per {2} {3} within the same {4} {5} (blank where there are fewer than 50 {3})']
   - ['^dist_(.+)_2nd_m$', 'Straight-line distance (m) from the postcode to the second-nearest of the {ref:pt_{raw1}} (a measure of choice)']
-  - ['^dist_(greenspace|public_park|playing_field|ancient_woodland|national_park|aonb|built_up_area)_m$', 'Straight-line distance (m) from the postcode to the nearest {ref:pt_{raw1}}; 0 if the postcode is inside one']
+  - ['^dist_(greenspace|public_park|playing_field|ancient_woodland|national_park|aonb|built_up_area|green_belt)_m$', 'Straight-line distance (m) from the postcode to the nearest {ref:pt_{raw1}}; 0 if the postcode is inside one']
   - ['^dist_(motorway|a_road|river|tidal_river|canal|lake|coast)_m$', 'Straight-line distance (m) from the postcode to the nearest {ref:pt_{raw1}} (the line is sampled every 25 m)']
   - ['^dist_(.+)_m$', 'Straight-line distance (m) from the postcode to the nearest of the {ref:pt_{raw1}}']
   - ['^share_(.+)_(\d+)(km|m)$', 'Share of the land within {2} {3} of the postcode that is {ref:pt_{raw1}} (0 to 1, measured on a 100 m grid)']
