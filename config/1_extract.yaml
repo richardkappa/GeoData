@@ -109,6 +109,12 @@ sources:
   voa_ctsop:              # VOA Council Tax stock of properties by band and build period (LSOA, E&W)
     enabled: true
 
+  private_rents:          # ONS Price Index of Private Rents: average rent by local authority (monthly)
+    enabled: true
+
+  business_counts:        # Nomis UK Business Counts and BRES jobs by MSOA (no key needed)
+    enabled: true
+
   # --- Crime & safety ---------------------------------------------------------
   police:                 # data.police.uk monthly archives (~1.7 GB each, 36 months, all forces)
     enabled: true
@@ -186,11 +192,11 @@ sources:
 
   ofcom:                  # Connected Nations postcode fixed broadband + mobile coverage
     enabled: true
-    page: https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-2025/data-downloads-2025
-    link_regex: postcode          # fixed: which zip links on the page to take (links matching 'mobile' excluded)
+    page: https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-2026/data-downloads-2026
+    link_regex: fixed.broadband.coverage   # fixed: which zip links on the page to take (links matching 'mobile' excluded)
     url: null                     # fixed: direct zip link, if the page blocks automated access
     mobile: true                  # also extract postcode mobile coverage -> mobile_postcode.parquet
-    mobile_link_regex: 'mobile.*postcode|postcode.*mobile'
+    mobile_link_regex: 'mobile.coverage'
     mobile_url: null              # mobile: direct zip link
     mobile_file_regex: mobile     # zips in 1_raw/ofcom whose name matches this are mobile, the rest fixed
     mobile_area_columns: default  # no postcode-level mobile file -> local authority table; default = 10 summary

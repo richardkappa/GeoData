@@ -106,6 +106,28 @@ sources:
     coverage: 'England and Wales'
     imputation: 'suppressed counts (fewer than 5 dwellings) taken as 0'
     gaps: 'LSOA shares, so every postcode in an LSOA shares one value; Welsh bands (A-I, 2003 values) are not on the English scale (A-H, 1991 values); counts are rounded to 10'
+  private_rents:
+    theme: 'People, deprivation, income, energy, vehicles'
+    description: 'ONS Price Index of Private Rents: average monthly rent by local authority, all homes and by bedrooms, and its change'
+    website: 'https://www.ons.gov.uk/'
+    dataset: 'https://www.ons.gov.uk/economy/inflationandpriceindices/datasets/priceindexofprivaterentsukmonthlypricestatistics'
+    guide: 'https://www.ons.gov.uk/economy/inflationandpriceindices/methodologies/priceindexofprivaterentsqmi'
+    licence: OGL
+    commercial: true
+    coverage: 'England and Wales (Scotland is published by rental market area, which the pipeline does not map yet)'
+    imputation: 'none'
+    gaps: 'Local authority averages, so every postcode in an authority shares one value; official statistics in development'
+  business_counts:
+    theme: 'People, deprivation, income, energy, vehicles'
+    description: 'Nomis: UK Business Counts (workplaces by size band) and Business Register and Employment Survey jobs, by MSOA'
+    website: 'https://www.nomisweb.co.uk/'
+    dataset: 'https://www.nomisweb.co.uk/datasets/idbrlu and https://www.nomisweb.co.uk/datasets/newbrespub'
+    guide: 'https://www.nomisweb.co.uk/api/v01/help'
+    licence: OGL
+    commercial: true
+    coverage: 'England and Wales (2021 MSOAs)'
+    imputation: 'none'
+    gaps: 'BRES counts are rounded; jobs are counted where people work, not where they live; MSOA values shared by every postcode in it'
   energy_postcode:
     theme: 'People, deprivation, income, energy, vehicles'
     description: 'DESNZ domestic electricity and gas use by postcode'
@@ -326,7 +348,7 @@ sources:
     commercial: true
     coverage: 'UK'
     imputation: 'none'
-    gaps: 'Mobile coverage in the 2025 release is by local authority, not postcode'
+    gaps: 'Mobile coverage in the 2026 release is by local authority, not postcode'
   natural_england:
     theme: 'Environment, heritage, climate'
     description: 'Protected sites: SSSI, National Landscapes, ancient woodland, nature reserves...'

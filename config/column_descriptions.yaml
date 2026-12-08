@@ -33,7 +33,7 @@ columns:
   bb_of_premises_unable_to_receive_5mbit_s: Share of premises (%) that cannot get 5 Mbit/s download (Ofcom, postcode)
   bb_of_premises_unable_to_receive_10mbit_s: Share of premises (%) that cannot get 10 Mbit/s download (Ofcom, postcode)
   bb_of_premises_unable_to_receive_30mbit_s: Share of premises (%) that cannot get 30 Mbit/s download (Ofcom, postcode)
-  bb_of_premises_below_the_uso: Share of premises (%) below the broadband Universal Service Obligation (10 Mbit/s down, 1 Mbit/s up) (Ofcom, postcode)
+  bb_of_premises_unable_to_receive_decent_broadband_from_fixed_or_fwa: Share of premises (%) that cannot get decent broadband (10 Mbit/s down, 1 Mbit/s up, the Universal Service Obligation) from fixed lines or fixed wireless (Ofcom, postcode)
   bb_of_premises_with_nga: Share of premises (%) with next-generation access (30 Mbit/s or more over fibre or cable) (Ofcom, postcode)
   bb_of_premises_able_to_receive_decent_broadband_from_fwa: Share of premises (%) that can get decent broadband (10 Mbit/s) from fixed wireless access (Ofcom, postcode)
   # --- Ofcom mobile coverage (the postcode's local authority) ---------------
@@ -253,6 +253,16 @@ patterns:
   - ['^voa_built_2009_on_pct$', '% of the LSOA''s dwellings built in 2009 or later (VOA stock of properties)']
   - ['^voa_built_pre_1919_pct$', '% of the LSOA''s dwellings built before 1919 (VOA stock of properties)']
   - ['^voa_built_(\d{4})_(\d{4})_pct$', '% of the LSOA''s dwellings built {1}-{2} (VOA stock of properties)']
+  - ['^rent_pcm$', 'Average monthly private rent (£) in the postcode''s local authority, latest month (ONS Price Index of Private Rents; England and Wales)']
+  - ['^rent_(\d)bed_pcm$', 'Average monthly private rent (£) of {1}-bedroom homes in the local authority (4 = 4 or more; ONS PIPR)']
+  - ['^rent_annual_change_pct$', 'Change in private rents over the last 12 months in the local authority (%, ONS PIPR)']
+  - ['^rent_change_5y$', 'Change in the local authority''s private rent index over 5 years (fraction, ONS PIPR)']
+  - ['^msoa_units$', 'Workplaces (business local units) in the postcode''s MSOA (Nomis UK Business Counts, latest year)']
+  - ['^msoa_jobs$', 'Jobs (employees plus working owners) in the postcode''s MSOA (BRES, rounded)']
+  - ['^msoa_employees$', 'Employees in the postcode''s MSOA (BRES, rounded)']
+  - ['^msoa_units_(micro|small|medium|large)_pct$', '% of the MSOA''s workplaces that are {1} (micro 0-9, small 10-49, medium 50-249, large 250+ employees)']
+  - ['^msoa_jobs_per_resident$', 'Jobs in the MSOA per resident (BRES jobs / Census 2021 residents): above 1 = a place people commute into']
+  - ['^msoa_units_per_1000_residents$', 'Workplaces in the MSOA per 1,000 residents (UK Business Counts / Census 2021)']
   - ['^epc_certificates$', 'Homes in the postcode with an energy performance certificate (latest per home; England and Wales)']
   - ['^epc_lsoa_certificates$', 'Homes in the postcode''s LSOA with an energy performance certificate (latest per home)']
   - ['^epc_(lsoa_)?floor_area_median$', 'Median floor area (m²) of homes with an EPC in the postcode (or its LSOA where the column says lsoa); postcodes need 3+ homes']

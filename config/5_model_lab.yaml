@@ -123,6 +123,10 @@ extra_lookup:
   - epc_detached_pct
   - epc_lsoa_floor_area_median
   - epc_lsoa_private_rented_pct
+  - rent_pcm
+  - rent_change_5y
+  - msoa_jobs_per_resident
+  - msoa_units_per_1000_residents
   - in_green_belt
   - in_article_4_area
   - in_tree_preservation_zone

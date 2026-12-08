@@ -393,7 +393,7 @@ cartograms:
     drive_motorway_junctions_min:                 {label: Drive time to nearest motorway junction (minutes; Great Britain), countries: [E, W, S]}
     # connectivity and energy
     bb_gigabit_availability_premises:             Gigabit broadband available (% premises)
-    bb_of_premises_below_the_uso:                 Premises below the broadband USO (%)
+    bb_of_premises_unable_to_receive_decent_broadband_from_fixed_or_fwa: Premises without decent broadband, fixed or wireless (%)
     mob_4g_indoor_all_operators_pct:              Indoor 4G from all operators (% premises)
     mob_5g_outdoor_any_operator_pct:              Outdoor 5G from any operator (% premises)
     gas_median_cons_kwh:                          Median household gas use (kWh / year)
@@ -425,6 +425,9 @@ cartograms:
     green_belt_pct:              {label: 'Postcodes in the green belt (%, England)', countries: [E]}
     dist_wind_farms_m:           {label: 'Distance to the nearest onshore wind farm, built or consented (m)'}
     dist_solar_farms_m:          {label: 'Distance to the nearest solar farm, built or consented (m)'}
+    rent_pcm:                    {label: 'Average monthly private rent (£, local authority; England and Wales)', countries: [E, W]}
+    rent_annual_change_pct:      {label: 'Private rent change over 12 months (%, local authority; England and Wales)', countries: [E, W]}
+    msoa_jobs_per_resident:      {label: 'Jobs per resident (BRES / Census 2021, MSOA; England and Wales)', countries: [E, W]}
   # several variables side by side on the same cartogram (small_multiples.html)
   small_multiples:
     layouts: [local_authorities, constituencies, msoa]

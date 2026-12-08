@@ -39,6 +39,8 @@ LOOKUP_THEMES = [
     ("Energy use (DESNZ)", r"^energy_postcode"),
     ("Vehicles (DfT, LSOA)", r"^vehicles"),
     ("Council Tax bands and build period (VOA, LSOA)", r"^voa_ctsop"),
+    ("Private rents (ONS, local authority)", r"^private_rents"),
+    ("Workplaces and jobs (Nomis, MSOA)", r"^business_counts"),
     ("Planning designations (planning.data.gov.uk)", r"^planning_data"),
     ("Energy certificates (EPC, postcode and LSOA)", r"^epc"),
     ("Flood risk (Environment Agency)", r"^environment_agency"),

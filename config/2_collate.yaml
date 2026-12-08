@@ -106,6 +106,11 @@ joins:
      columns: [cars_per_household, plugin_share_pct, bev_share_pct, company_car_share_pct], prefix: lsoa_}
   # Council Tax bands and build period of the LSOA's dwellings (VOA stock of properties, E&W)
   - {name: council_tax_stock, type: area, spine_col: lsoa21cd, file: voa_ctsop/ctsop_lsoa.parquet, prefix: voa_}
+  # private rents of the local authority (ONS PIPR, latest month; England and Wales)
+  - {name: private_rents, type: area, spine_col: lad26cd, file: private_rents/rents_la.parquet}
+  # workplaces and jobs in the MSOA (Nomis UK Business Counts and BRES)
+  - {name: business_counts, type: area, spine_col: msoa21cd, file: business_counts/business_msoa.parquet, prefix: msoa_,
+     columns: [units, jobs, employees, units_micro_pct, units_small_pct, units_medium_pct, units_large_pct, jobs_per_resident, units_per_1000_residents]}
   # energy certificates (latest per home, England and Wales): the postcode (3+ homes) and its LSOA
   - {name: epc_postcode, type: postcode, file: epc/epc_postcode.parquet, prefix: epc_, optional: true}
   - {name: epc_lsoa, type: area, spine_col: lsoa21cd, file: epc/epc_lsoa.parquet, prefix: epc_lsoa_, optional: true}
