@@ -1,7 +1,8 @@
 # GeoData
 
 Builds a UK geographic feature set from open data. Every source but one is downloaded by Python straight from
-the publisher; the energy certificates (EPC) need a manual download (see Keys). Everything ends up joined to the **postcode** (`postcode_ns`),
+the publisher. The exception is the energy certificates (EPC): they need a free GOV.UK One Login and a manual
+download (see Keys). Everything ends up joined to the **postcode** (`postcode_ns`),
 and can also be linked through a UPRN or any ONS area code the postcode lookup carries.
 
 The pipeline runs in five steps, in order. Each step reads the previous step's outputs from the data folder:
@@ -49,6 +50,8 @@ python 04_visualise.py            # about 10 minutes; open <data_dir>/4_visualis
 python 05_house_prices.py --train # optional: house price model (England and Wales)
 python 05_house_prices.py --predict
 ```
+
+Step 1 can't fetch the EPC file: download `domestic-csv.zip` by hand first (see Keys), or the `epc` source is skipped.
 
 On Windows, `scripts/setup_and_run_windows.ps1` does the clone, environment and steps 1-4 in one go.
 

@@ -257,7 +257,7 @@ sources:
     guide: 'Field definitions on the download pages of the same service'
     licence: OGL
     commercial: true
-    note: 'The certificate data is under the OGL, but the addresses in it carry Royal Mail and OS rights; the pipeline keeps addresses only in its local files and publishes postcode and area summaries only'
+    note: 'Needs a free GOV.UK One Login and a manual download (step 1 and the monthly check do not fetch it). The certificate data is under the OGL, but the addresses in it carry Royal Mail and OS rights; the pipeline keeps addresses only in its local files and publishes postcode and area summaries only'
     coverage: 'England and Wales'
     imputation: 'none; floor areas outside 10-2,000 m² and rooms outside 1-50 are blanked as typos'
     gaps: 'Only homes that have had a certificate (sold, let or built since 2008); old certificates can be out of date; postcode summaries need 3 or more homes'
