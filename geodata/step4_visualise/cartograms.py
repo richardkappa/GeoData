@@ -105,11 +105,12 @@ def _postcode_table(data_dir: Path, codes: list[str], variables: dict) -> pa.Tab
     derived = {c: DERIVED[c] for c in variables if c in DERIVED}
     if derived:
         base = {c: v for c, v in variables.items() if c not in derived}
-        for spec in derived.values():
+        for c, spec in derived.items():
             for u in spec.get("uses", []):
-                base.setdefault(u, {"label": u})
+                base.setdefault(u, {"label": u, "countries": variables[c].get("countries")})
         t = _postcode_table(data_dir, codes, base)
-        return _add_derived(t, derived)
+        # mask after deriving: a `fill` of 0 would otherwise put zeros outside the countries covered
+        return _mask_countries(_add_derived(t, derived), {c: variables[c] for c in derived})
     lookup_f = data_dir / "2_collate" / "postcode_lookup.parquet"
     feat_f = data_dir / "3_features" / "postcode_features.parquet"
     lnames = set(pq.read_schema(lookup_f).names)
