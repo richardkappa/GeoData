@@ -293,7 +293,7 @@ class Data:
     def _setup_engineered(self, cfg, raw, sales_ref):
         """Prior statistics and repeat sales for the engineered features in ``model_features`` (if any)."""
         from . import features as fe
-        self.groups, self.eng_stats, self.repeat = self._groups(cfg), None, None
+        self.groups, self.eng_stats, self.repeat, self.epc = self._groups(cfg), None, None, None
         if not self.groups:
             return
         first_model = self.first_month + cfg.get("warmup_months", 12)
@@ -301,6 +301,10 @@ class Data:
                                        cfg.get("window_months", 12))
         if "repeat_sales" in self.groups:
             self.repeat = fe.repeat_sales(cfg["_raw_dir"], sales_ref)
+        if "epc_home" in self.groups:
+            from . import epc_match
+            self.epc = epc_match.epc_for_sales(cfg["_data_dir"], cfg["_raw_dir"], sales_ref,
+                                               cache=cfg["_data_dir"] / cfg.get("output", "5_models") / "epc_sales.parquet")
         log.info("engineered feature groups: %s", ", ".join(sorted(self.groups)))
 
     def X(self, df):
@@ -313,7 +317,8 @@ class Data:
             fe.add_census_shares(X, shares)
         if getattr(self, "groups", None):
             from . import features as fe
-            X = fe.add_engineered(df, X, self.eng_stats, self.groups, self.cfg, repeat=self.repeat)
+            X = fe.add_engineered(df, X, self.eng_stats, self.groups, self.cfg, repeat=self.repeat,
+                                  epc=getattr(self, "epc", None))
         want = self.cfg.get("model_features")
         if want:
             missing = [c for c in want if c not in X.columns]

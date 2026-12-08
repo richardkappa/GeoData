@@ -8,6 +8,7 @@ Groups (names match the lab's feature_groups.json):
   reference_variants  ref_level, type_premium_sector, type_premium_district
   target_encoding     te_*_gap: mean gap from the reference over the 12 months before, shrunk to 0
   repeat_sales        prev_gap, months_since_prev (previous sale of the same address; sales only)
+  epc_home            epc_floor_area, epc_rooms, ... (the home's matched EPC; sales only, see epc_match.py)
   space_interactions  rotated coordinates, share_same_type
   time_seasonal       month_of_year (already in the base frame)
   time_trend          time_index, ref_age_months
@@ -29,6 +30,7 @@ GROUP_COLUMNS = {
     "reference_variants": ["ref_level", "type_premium_sector", "type_premium_district"],
     "target_encoding": ["te_sector_gap", "te_district_gap", "te_sector_type_gap"],
     "repeat_sales": ["prev_gap", "months_since_prev"],
+    "epc_home": ["epc_floor_area", "epc_rooms", "epc_efficiency", "epc_age_start", "epc_months_since_cert"],
     "space_interactions": [f"rot{a}_{xy}" for a in ROT_ANGLES for xy in "xy"] + ["share_same_type"],
     "time_seasonal": ["month_of_year"],
     "time_trend": ["time_index", "ref_age_months"],
@@ -94,7 +96,7 @@ def add_census_shares(X: pd.DataFrame, census_shares: dict) -> list[str]:
 
 
 def add_engineered(df: pd.DataFrame, X: pd.DataFrame, stats: PriorStats, groups: set[str], cfg: dict,
-                   repeat: pd.DataFrame | None = None) -> pd.DataFrame:
+                   repeat: pd.DataFrame | None = None, epc: pd.DataFrame | None = None) -> pd.DataFrame:
     """Add the engineered columns for ``groups`` to X (rows aligned with df).
 
     df needs sector, district, region, property_type, month and ref (and tid for repeat sales).
@@ -135,6 +137,16 @@ def add_engineered(df: pd.DataFrame, X: pd.DataFrame, stats: PriorStats, groups:
         else:                                       # postcode rows: no particular property
             X["prev_gap"] = np.float32(np.nan)
             X["months_since_prev"] = np.float32(np.nan)
+
+    if "epc_home" in groups:
+        cols = GROUP_COLUMNS["epc_home"]
+        if epc is not None and "tid" in df:
+            e = epc.reindex(df["tid"].to_numpy())
+            for c in cols:
+                X[c] = e[c].to_numpy(np.float32)
+        else:                                       # postcode rows: no particular home
+            for c in cols:
+                X[c] = np.float32(np.nan)
 
     if "space_interactions" in groups:
         for a in ROT_ANGLES:

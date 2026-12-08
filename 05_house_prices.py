@@ -114,6 +114,7 @@ def model_config(cfg: dict) -> dict:
 def load_data(settings, cfg) -> hp.Data:
     cfg = model_config(cfg)
     cfg["_raw_dir"] = settings.raw_dir
+    cfg["_data_dir"] = settings.data_dir
     d = settings.data_dir
     pp = pd.read_parquet(d / "1_extract" / "land_registry" / "price_paid.parquet", columns=PP_COLS)
     lk_cols = ["postcode_ns", "rgn26cd", "ctry26cd", "live"] + list(cfg.get("lookup_features") or [])

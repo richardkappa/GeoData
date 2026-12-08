@@ -40,7 +40,8 @@ models:
 # Model variants: "sale" uses every column in model_features (for scoring real sales); "map" leaves out
 # map_drop (the previous sale of the same address, which a postcode has not got) and makes
 # postcode_predictions.parquet. Remove model_features to go back to every column, as before.
-map_drop: [prev_gap, months_since_prev]
+map_drop: [prev_gap, months_since_prev, epc_floor_area, epc_rooms, epc_efficiency, epc_age_start,
+           epc_months_since_cert]   # the home's own EPC (matched by address; sales only)
 target_encoding_smoothing: 20
 
 # Postcode features from step 3. Never add hp_*, property_sales_* or sales_per_100_*: they are built
@@ -179,6 +180,11 @@ model_features:
   - flood_high_cnt
   - sector_mean
   - months_since_prev
+  - epc_floor_area
+  - epc_rooms
+  - epc_efficiency
+  - epc_age_start
+  - epc_months_since_cert
   - type_premium_district
   - imd_barriers_to_housing_and_services_score
   - sector_type_mean
