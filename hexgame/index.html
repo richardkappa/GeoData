@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Onest:wght@600&display=swap">
+<link rel="icon" href="https://i0.wp.com/richardkappa.co.uk/wp-content/uploads/2021/10/cropped-Black-Cat-transparent.png?fit=32%2C32&ssl=1">
+<title>England and Wales statistics map game</title>
+<meta name="description" content="A six-round map quiz: guess which statistic raised the hexagons of England and Wales, from rainfall to house prices. Share a code so friends play the same maps.">
+<meta property="og:title" content="England and Wales statistics map game">
+<meta property="og:description" content="Guess which statistic raised the hexagons of England and Wales. Six maps, four choices each.">
+<meta property="og:url" content="https://richardkappa.co.uk/geodata/hexgame/">
+<meta name="claude:search" content="A six-round map quiz on a dark 3D hexagon map of England and Wales. Each round raises the hexagons by one statistic, such as rainfall, house prices or road collisions, and the player picks which of four statistics it is. Games come from a shareable code, so friends can play the same six maps and compare scores.">
+<style>
+  /* VOICE calm, nocturnal quiz. IDEA a relief model of the country raised by numbers.
+     PICTURE the extruded hex map fills the screen. COLOUR near-black ground, one blue ramp,
+     green/red only for right/wrong. TYPE system UI. LAYOUT map behind, round bar on top, answer tray below. */
+  :root { --bg:#111418; --panel:#1b1f25; --panel2:#232830; --ink:#e8ebef; --muted:#9aa3ad; --line:#2c323a;
+          --blue:#519ced; --good:#2fa565; --bad:#d9534f; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #map { position:fixed; inset:0; touch-action:none; }
+  /* site bars, as on richardkappa.co.uk/geodata/ */
+  #rkbars { position:fixed; top:0; left:0; right:0; z-index:6; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  #rk-top { background:#101010; color:#fff; height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 26px; box-sizing:border-box; position:relative; }
+  #rk-top .rk-name { font-family:'Onest','Inter',system-ui,sans-serif; color:#fff; text-decoration:none; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:15px; white-space:nowrap; }
+  #rk-top nav { display:flex; gap:26px; font-size:14px; }
+  #rk-top nav a { color:#fff; text-decoration:none; opacity:.85; padding:4px 0; border-bottom:2px solid transparent; }
+  #rk-top nav a:hover, #rk-top nav a.on { opacity:1; border-bottom-color:var(--blue); }
+  #rk-menu { display:none; background:none; border:1px solid #fff6; color:#fff; border-radius:6px; font-size:15px; padding:4px 10px; cursor:pointer; min-height:0; }
+  #rk-sub { background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; gap:4px; padding:0 20px; overflow-x:auto; white-space:nowrap; font-size:13.5px; scrollbar-width:none; }
+  #rk-sub a { flex:none; color:var(--muted); text-decoration:none; padding:9px 10px 8px; border-bottom:2px solid transparent; }
+  #rk-sub a:hover { color:var(--ink); }
+  #rk-sub a.on { color:var(--ink); font-weight:600; border-bottom-color:var(--blue); }
+  @media (max-width:760px) {
+    #rk-top { height:46px; padding:0 14px; } #rk-top .rk-name { font-size:13px; letter-spacing:.1em; }
+    #rk-menu { display:block; }
+    #rk-top nav { display:none; position:absolute; top:46px; right:0; left:0; background:#101010; flex-direction:column; gap:0; padding:4px 14px 10px; }
+    #rk-top nav a { padding:10px 0; border-bottom:1px solid #ffffff1a; }
+    #rk-top.open nav { display:flex; }
+    #rk-sub { padding:0 8px; font-size:13px; }
+  }
+
+  button, input { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; min-height:44px; padding:8px 12px; }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  header { position:fixed; top:var(--bars, 0px); left:0; right:0; z-index:2; display:flex; align-items:center; gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 18px; background:linear-gradient(var(--bg) 65%, transparent); }
+  h1 { font-size:17px; margin:0; font-weight:650; }
+  #round { color:var(--muted); font-size:14px; margin-left:auto; white-space:nowrap; }
+  #dots { display:flex; gap:5px; }
+  #dots i { width:10px; height:10px; border-radius:3px; background:var(--line); }
+  #dots i.good { background:var(--good); } #dots i.bad { background:var(--bad); } #dots i.now { background:var(--blue); }
+  #tray { position:fixed; left:0; right:0; bottom:0; z-index:2; padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent, var(--bg) 22px); }
+  .card { max-width:560px; margin:0 auto; background:rgba(27,31,37,.94); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  #ramp { height:10px; border-radius:5px; background:linear-gradient(90deg,#0e3d7e,#1757ac,#2370cd,#338ced,#6aabf1,#9dc8f7,#cce3fd); }
+  #ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin:4px 0 10px; }
+  #choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #choices button { text-align:left; font-size:15px; line-height:1.25; background:var(--panel2); }
+  #choices button.good { background:var(--good); border-color:var(--good); color:#fff; }
+  #choices button.bad { background:var(--bad); border-color:var(--bad); color:#fff; }
+  #choices button:disabled { cursor:default; }
+  #choices button:disabled:not(.good):not(.bad) { opacity:.55; }
+  #reveal { display:none; margin-top:10px; font-size:14px; color:var(--muted); }
+  #reveal b { color:var(--ink); }
+  #reveal a, #end .small a { color:var(--blue); }
+  #next { width:100%; margin-top:10px; background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; display:none; }
+  #tip { position:fixed; z-index:3; pointer-events:none; background:var(--panel); border:1px solid var(--line);
+    border-radius:8px; padding:6px 9px; font-size:13px; display:none; white-space:nowrap; }
+  #end { display:none; text-align:center; }
+  #play { display:none; }
+  #home { text-align:center; }
+  #home h2 { font-size:22px; line-height:1.2; margin:4px 0 6px; }
+  .homebtns { display:grid; gap:8px; margin:12px 0 4px; }
+  .homebtns button { font-size:16px; font-weight:600; min-height:48px; }
+  #hrandom { background:var(--blue); border-color:var(--blue); color:#fff; }
+  #hcodeform { margin-top:8px; }
+  h1 { cursor:pointer; }
+  [hidden] { display:none !important; }
+  #end .big { font-size:44px; font-weight:700; line-height:1.05; margin:4px 0; }
+  #end .grid { font-size:22px; letter-spacing:2px; margin:6px 0 10px; }
+  #end ol { text-align:left; margin:0 0 10px; padding-left:22px; font-size:14px; color:var(--muted); }
+  #end ol b { color:var(--ink); font-weight:600; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .row input { width:9.5em; text-transform:uppercase; letter-spacing:1px; font-size:16px; }
+  #code { font-weight:700; letter-spacing:1px; color:var(--ink); }
+  .small { font-size:13px; color:var(--muted); margin-top:8px; }
+  #msg { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); z-index:1; }
+  #make { display:none; }
+  #make h2 { font-size:16px; margin:0 0 4px; }
+  #picked { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+  #picked span { background:var(--blue); color:#fff; border-radius:7px; padding:2px 7px; font-size:12px; }
+  #picked span.empty { background:none; border:1px dashed var(--line); color:var(--muted); }
+  #statlist { max-height:22vh; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:2px; }
+  #statlist button { text-align:left; font-size:14px; min-height:38px; padding:6px 10px; background:var(--panel2); }
+  #statlist button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  #statlist button.seen { border-color:var(--blue); }
+  #make .row button { min-height:38px; padding:6px 11px; }
+  #make .small { margin-top:4px; }
+  #makeplay { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  @media (max-width:420px) { #choices { grid-template-columns:1fr; } #dots { display:none; } #choices button { min-height:42px; padding:7px 11px; } h1 { font-size:15px; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="rkbars">
+<div id="rk-top"><a class="rk-name" href="https://richardkappa.co.uk/">Richard Kapustynskyj</a><button id="rk-menu" aria-label="Menu" aria-expanded="false">☰</button><nav><a href="https://richardkappa.co.uk/contact/">Contact</a><a href="../index.html" class="on">Maps</a><a href="https://github.com/richardkappa/GeoData">GitHub</a></nav></div>
+<nav id="rk-sub" aria-label="Map pages"><a href="../index.html">Maps home</a><a href="../explorer.html">Map explorer</a><a href="../choropleths.html">Choropleths</a><a href="../cartograms.html">Cartograms</a><a href="../dynamic_cartograms.html">Dynamic cartograms</a><a href="../heatmaps.html">Heat maps</a><a href="../small_multiples.html">Small multiples</a><a href="../minimaps.html">Mini maps</a><a href="../geology.html">Geology</a><a href="../farming.html">Farming</a><a href="./" class="on" aria-current="page">Map game</a><a href="../variables.html">Data dictionary</a></nav>
+</div>
+<header>
+  <h1>Which statistic is this?</h1>
+  <div id="dots" aria-hidden="true"></div>
+  <span id="round"></span>
+</header>
+<div id="tray">
+  <div class="card" id="home">
+    <h2>England and Wales statistics map game</h2>
+    <div class="small" style="margin-top:0">Each map raises the hexagons of England and Wales by one statistic. Guess which one, from four choices. Six maps a game, or in challenge mode, keep going until you get one wrong.</div>
+    <div class="homebtns">
+      <button id="hrandom">Play random game</button>
+      <button id="hchal">Challenge mode</button>
+      <button id="hcode">Enter code</button>
+      <button id="hmake">Design your own quiz</button>
+    </div>
+    <form class="row" id="hcodeform" hidden>
+      <input id="hcodein" maxlength="21" placeholder="Game code" aria-label="Game code" autocomplete="off">
+      <button type="submit">Play</button>
+    </form>
+  </div>
+  <div class="card" id="play">
+    <div id="ramp" aria-hidden="true"></div>
+    <div id="ends"><span>Lowest</span><span>Highest</span></div>
+    <div id="choices" role="group" aria-label="Choose the statistic"></div>
+    <div id="reveal"></div>
+    <button id="next">Next map</button>
+  </div>
+  <div class="card" id="end">
+    <div class="small" id="endlabel">Your score</div>
+    <div class="big" id="final"></div>
+    <div class="grid" id="grid"></div>
+    <ol id="recap"></ol>
+    <div class="row">
+      <button id="share">Copy result</button>
+      <button id="again">New game</button>
+      <button id="make2">Design your own quiz</button>
+    </div>
+    <div class="small">Game code <span id="code"></span>. <span id="codenote"></span></div>
+    <div class="small">All of the data in this quiz was made from open government data, more details in the <a href="../variables.html" target="_blank" rel="noopener">data dictionary</a></div>
+    <form class="row" id="codeform" style="margin-top:8px">
+      <input id="codein" maxlength="21" placeholder="Enter a code" aria-label="Game code" autocomplete="off">
+      <button type="submit">Play code</button>
+    </form>
+  </div>
+  <div class="card" id="make">
+    <h2>Design your own quiz</h2>
+    <div class="small" style="margin-top:0">Pick 4 to 10 maps in order (tap to preview). The game adds three wrong answers to each.</div>
+    <div id="picked"></div>
+    <div id="statlist" role="group" aria-label="Statistics"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="makeplay" disabled>Play this set</button>
+      <button id="makecopy" disabled>Copy link</button>
+      <button id="makeshare" disabled hidden>Share</button>
+      <button id="makeclear">Clear</button>
+      <button id="makeback">Back</button>
+    </div>
+    <div class="small" id="makecode"></div>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="msg">Loading the maps…</div>
+
+<script src="https://unpkg.com/h3-js@4.2.1/dist/h3-js.umd.js"></script>
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script>
+{
+const ROUNDS = 6, CHOICES = 4, DATA = 'data/r6/';
+// each statistic's source column, which the data dictionary searches for when given it after '#'
+// (a stat can also carry its own 'dict' in stats.json; otherwise its name is searched)
+const DICT = { house_price: 'hp_price_1000m_w0', deprivation: 'imd_index_of_multiple_deprivation_imd_score', elevation: 'elevation_m',
+  rainfall: 'climate_rainfall_mm_avg', sunshine: 'climate_sunshine_hours_avg', air_frost: 'climate_air_frost_days_avg',
+  over_65: 'ts007a_aged_65_to_69_years', no_car: 'ts045_no_cars_or_vans_in_household', oil_heating: 'ts046_oil_only',
+  owned_outright: 'ts054_owned_owns_outright', degree: 'ts067_level_4_qualifications_and_above', work_from_home: 'ts061_work_mainly_at_or_from_home',
+  bad_health: 'ts037_bad_health', max_temp: 'climate_temp_max_c_avg', wind: 'climate_wind_ms_avg', coast: 'dist_coast_m',
+  woodland: 'share_woodland_2km', no2: 'air_no2_ugm3', aged_20s: 'ts007a_aged_20_to_24_years', price_change_5y: 'hp_change_1000m_w0_vs_w5',
+  private_rent: 'ts054_private_rented', social_rent: 'ts054_social_rented', new_build: 'voa_built_2009_on_pct', epc: 'epc_lsoa_efficiency_median',
+  cycle: 'ts061_bicycle', train: 'ts061_train', ev: 'lsoa_bev_share_pct', rail_dist: 'dist_rail_stations_m', pubs: 'pubs_bars_within_5km',
+  takeaways: 'takeaways_per_10000_residents_5km', radon: 'radon_class', collisions: 'collisions_per_1000_res_yr_nbhd_2step',
+  ksi: 'collisions_ksi_per_1000_res_yr_nbhd_2step', road_density: 'roads_km_per_km2_2km', motorway: 'dist_motorway_m',
+  fires: 'fires_within_30min_drive_per_1000_people', snow: 'climate_snow_lying_days_avg', one_person: 'ts003_one_person_household',
+  density: 'ts001_total', gigabit: 'bb_gigabit_availability_premises', pre_1919: 'voa_built_pre_1919_pct',
+  trees: 'share_trees_outside_woodland_2km', green_belt: 'in_green_belt', national_park: 'dist_national_park_m', solar: 'dist_solar_farms_m',
+  takeaway_hygiene: 'fsa_mean_rating_numeric', mot_fail: 'DVSA', car_age: 'DVSA', road_noise: 'noise_road_lden_db',
+  dwelling_fires: 'dwelling_fires_within_30min_drive' };
+const RAMP = ['#0e3d7e','#1757ac','#2370cd','#338ced','#6aabf1','#9dc8f7','#cce3fd'].map(h => [1,3,5].map(i => parseInt(h.substr(i,2),16)));
+const NODATA = [58, 63, 70];
+const $ = id => document.getElementById(id);
+let cells = [], stats = [], byId = {}, game = null, current = null, is3d = true, deckgl, vs = null, answered = false;
+
+// ---- seeded random: the game code fixes the six maps and their choices ----
+function hashStr(s) { let h = 1779033703 ^ s.length; for (const c of s) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// a challenge code is 'C' plus six characters: every answer statistic, in a seeded order, until a wrong answer
+const isChallenge = code => code.length === 7 && code[0] === 'C';
+function newChallenge() { return 'C' + newCode(); }
+function newCode() { let s = ''; const r = crypto.getRandomValues(new Uint32Array(6)); for (const x of r) s += ALPHA[x % ALPHA.length]; return s; }
+function cleanCode(s) { return (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 21); }
+// a designed quiz is 'X' plus two characters per map (4 to 10 maps), each pair an index into stats.json's list
+const MIN_SET = 4, MAX_SET = 10;
+function setCode(ids) { return 'X' + ids.map(id => { const i = stats.indexOf(byId[id]); return ALPHA[i >> 5] + ALPHA[i & 31]; }).join(''); }
+function setFromCode(code) {
+  const n = (code.length - 1) / 2;
+  if (code[0] !== 'X' || !Number.isInteger(n) || n < MIN_SET || n > MAX_SET) return null;
+  const ids = [];
+  for (let k = 1; k < code.length; k += 2) {
+    const a = ALPHA.indexOf(code[k]), b = ALPHA.indexOf(code[k + 1]), s = stats[a * 32 + b];
+    if (a < 0 || b < 0 || !s || s.role !== 'answer' || ids.includes(s.id)) return null;
+    ids.push(s.id);
+  }
+  return ids;
+}
+function pickWeighted(rng, items, w) { let t = items.reduce((a, x) => a + w(x), 0), r = rng() * t; for (const x of items) { r -= w(x); if (r <= 0) return x; } return items[items.length - 1]; }
+function shuffle(rng, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function makeGame(code) {
+  const rng = mulberry32(hashStr('hexstats-v1:' + code));
+  let pool = stats.filter(s => s.role === 'answer');
+  const fixed = setFromCode(code), chal = isChallenge(code);
+  const n = chal ? pool.length : fixed ? fixed.length : ROUNDS;
+  const rounds = [];
+  for (let r = 0; r < n; r++) {
+    // stats with a strong regional pattern turn up more often
+    const ans = fixed ? byId[fixed[r]] : pickWeighted(rng, pool, s => 0.15 + (s.regional || 0));
+    pool = pool.filter(s => s !== ans);
+    const near = shuffle(rng, (ans.similar || []).filter(id => byId[id] && id !== ans.id)).slice(0, 2);
+    const rest = shuffle(rng, stats.filter(s => s.id !== ans.id && !near.includes(s.id))).slice(0, CHOICES - 1 - near.length).map(s => s.id);
+    rounds.push({ answer: ans.id, choices: shuffle(rng, [ans.id, ...near, ...rest]), pick: null });
+  }
+  return { code, rounds, i: 0, n, custom: !!fixed, chal };
+}
+
+// ---- map ----
+function rampColour(t) { const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1), i = Math.floor(x), f = x - i, a = RAMP[i], b = RAMP[Math.min(i + 1, RAMP.length - 1)]; return [0,1,2].map(k => Math.round(a[k] + (b[k] - a[k]) * f)); }
+function fmt(v, unit) {
+  if (v == null) return 'no data';
+  const n = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-GB') : (+v).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+  if (unit === '£') return '£' + n; if (unit === '%') return n + '%'; return unit ? n + ' ' + unit : n;
+}
+const cache = {};
+async function getJSON(p) { if (cache[p]) return cache[p]; const r = await fetch(DATA + p); if (!r.ok) throw new Error(p); return cache[p] = await r.json(); }
+
+async function showStat(id) {
+  const s = await getJSON(id + '.json');
+  const idx = s.values.map((v, i) => [v, i]).filter(d => d[0] != null).sort((a, b) => a[0] - b[0]);
+  const rank = new Array(s.values.length).fill(null);
+  // equal values share the lowest rank of their group, so (say) all the 0% cells are the darkest colour
+  for (let k = 0; k < idx.length;) {
+    let j = k; while (j + 1 < idx.length && idx[j + 1][0] === idx[k][0]) j++;
+    const t = idx.length > 1 ? k / (idx.length - 1) : 0.5;
+    for (let m = k; m <= j; m++) rank[idx[m][1]] = t;
+    k = j + 1;
+  }
+  current = { ...s, rows: cells.map((h, i) => ({ h, v: s.values[i], t: rank[i] })) };
+  render();
+}
+function render() {
+  deckgl.setProps({ layers: [new deck.H3HexagonLayer({
+    id: 'hex', data: current.rows, getHexagon: d => d.h, extruded: is3d, highPrecision: true, coverage: 0.92, pickable: true,
+    getElevation: d => d.t == null ? 0 : 600 + d.t * 22000,
+    getFillColor: d => d.t == null ? NODATA : rampColour(d.t),
+    material: { ambient: 0.55, diffuse: 0.6, shininess: 20 },
+    updateTriggers: { getElevation: current.id, getFillColor: current.id }
+  })] });
+}
+function showTip(info) {
+  const tip = $('tip');
+  // values carry units, which would give the answer away: only after answering
+  if (!info.object || !answered) { tip.style.display = 'none'; return; }
+  tip.textContent = fmt(info.object.v, current.unit);
+  tip.style.display = 'block';
+  tip.style.left = Math.min(info.x + 12, innerWidth - 150) + 'px';
+  tip.style.top = Math.max(info.y - 34, barsH() + 60) + 'px';
+}
+function barsH() { return $('rkbars').offsetHeight; }
+function setBars() { document.documentElement.style.setProperty('--bars', barsH() + 'px'); }
+function homeView() {
+  const tray = $('tray').offsetHeight || 260;
+  const vp = new deck.WebMercatorViewport({ width: innerWidth, height: innerHeight });
+  const { longitude, latitude, zoom } = vp.fitBounds([[-5.8, 50.0], [1.8, 55.8]],
+    { padding: { top: barsH() + 70, bottom: Math.min(tray + 10, innerHeight * 0.55), left: 12, right: 12 } });
+  return { longitude: longitude - 0.35, latitude: latitude - 0.3, zoom: zoom - 0.1, pitch: is3d ? 40 : 0, bearing: is3d ? -6 : 0, minZoom: 3.5, maxZoom: 10 };
+}
+
+// ---- rounds ----
+const right = () => game.rounds.filter(r => r.pick != null && r.pick === r.answer).length;
+const played = () => game.rounds.filter(r => r.pick != null);
+// a challenge ends at the first wrong answer (or when every statistic has been seen)
+const over = () => game.chal ? game.rounds.some(r => r.pick != null && r.pick !== r.answer) || game.rounds.every(r => r.pick != null)
+                             : game.rounds.every(r => r.pick != null);
+function drawDots() {
+  $('dots').innerHTML = game.chal ? '' : game.rounds.map((r, k) =>
+    `<i class="${r.pick == null ? (k === game.i ? 'now' : '') : (r.pick === r.answer ? 'good' : 'bad')}"></i>`).join('');
+  $('round').textContent = game.i >= game.n ? 'Finished'
+    : game.chal ? `Challenge: streak ${right()}` : `Map ${game.i + 1} of ${game.n}`;
+}
+async function startRound() {
+  const r = game.rounds[game.i];
+  answered = false; $('tip').style.display = 'none';
+  $('reveal').style.display = 'none'; $('next').style.display = 'none';
+  const box = $('choices'); box.innerHTML = '';
+  for (const id of r.choices) {
+    const b = document.createElement('button');
+    b.textContent = byId[id].name; b.dataset.id = id;
+    b.onclick = () => choose(id);
+    box.appendChild(b);
+  }
+  drawDots();
+  await showStat(r.answer);
+}
+function choose(id) {
+  if (answered) return;
+  const r = game.rounds[game.i], s = byId[r.answer];
+  r.pick = id; answered = true; save();
+  for (const b of $('choices').children) {
+    b.disabled = true;
+    if (b.dataset.id === r.answer) b.classList.add('good'); else if (b.dataset.id === id) b.classList.add('bad');
+  }
+  const rv = $('reveal');
+  rv.innerHTML = '';
+  const line = document.createElement('div');
+  line.innerHTML = (id === r.answer ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + 'Lowest <b></b>, median <b></b>, highest <b></b>.';
+  const bs = line.querySelectorAll('b');
+  bs[1].textContent = fmt(s.min, s.unit); bs[2].textContent = fmt(s.median, s.unit); bs[3].textContent = fmt(s.max, s.unit);
+  const src = document.createElement('div'); src.textContent = s.source + '. ';
+  const dl = document.createElement('a'); dl.textContent = 'Source data in the data dictionary';
+  dl.href = '../variables.html#' + encodeURIComponent(s.dict || DICT[s.id] || s.name); dl.target = '_blank'; dl.rel = 'noopener';
+  src.append(dl, '. Tap a hexagon to see its value.');
+  rv.append(line, src); rv.style.display = 'block';
+  $('next').textContent = over() ? 'See your score' : 'Next map';
+  $('next').style.display = 'block';
+  drawDots();
+}
+function finish() {
+  game.i = game.n; save(); drawDots();
+  const score = right();
+  $('play').style.display = 'none'; $('end').style.display = 'block';
+  $('endlabel').textContent = game.chal ? 'Your streak' : 'Your score';
+  $('final').textContent = game.chal ? String(score) : `${score} / ${game.n}`;
+  $('grid').textContent = played().map(r => r.pick === r.answer ? '🟩' : '🟥').join('');
+  $('code').textContent = game.code;
+  $('codenote').textContent = game.chal ? 'Share it and friends get the maps in the same order.' : `Share it and friends get the same ${game.n} maps.`;
+  $('again').textContent = game.chal ? 'New challenge' : 'New game';
+  $('make2').hidden = game.chal;   // a challenge ends here: no switching to a designed quiz
+  const ol = $('recap'); ol.innerHTML = '';
+  for (const r of played()) {
+    const li = document.createElement('li'), b = document.createElement('b');
+    b.textContent = byId[r.answer].name; li.append(b);
+    if (r.pick !== r.answer) li.append(' (you said ' + byId[r.pick].name.toLowerCase() + ')');
+    ol.appendChild(li);
+  }
+}
+function shareText() {
+  const score = right();
+  const url = location.href.split('#')[0] + '#' + game.code;
+  const head = game.chal ? `Which statistic is this? Challenge streak: ${score}` : `Which statistic is this?${game.custom ? ' (designed quiz)' : ''} ${score}/${game.n}`;
+  return `${head}\n${$('grid').textContent}\nGame ${game.code}: ${url}`;
+}
+
+// remember an unfinished game on this device only
+function save() { try { localStorage.setItem('hexstats-game', JSON.stringify({ code: game.code, picks: game.rounds.map(r => r.pick) })); } catch (e) {} }
+function restore(code) {
+  try { const g = JSON.parse(localStorage.getItem('hexstats-game') || 'null'); if (g && g.code === code) return g.picks; } catch (e) {}
+  return null;
+}
+
+async function begin(code) {
+  game = makeGame(code);
+  const picks = restore(code);
+  if (picks) picks.forEach((p, k) => { if (p && byId[p]) game.rounds[k].pick = p; });
+  game.i = over() ? -1 : game.rounds.findIndex(r => r.pick == null);
+  history.replaceState(null, '', '#' + code);
+  $('home').style.display = 'none'; $('end').style.display = 'none'; $('make').style.display = 'none'; $('play').style.display = 'block';
+  if (game.i === -1) { await showStat(played().pop().answer); answered = true; finish(); return; }
+  await startRound();
+}
+
+// ---- landing screen, with the sunshine map behind it ----
+async function showHome() {
+  game = null; answered = false; $('tip').style.display = 'none';
+  history.replaceState(null, '', location.pathname + location.search);
+  for (const id of ['play', 'end', 'make']) $(id).style.display = 'none';
+  $('home').style.display = 'block'; $('hcodeform').hidden = true;
+  $('dots').innerHTML = ''; $('round').textContent = '';
+  await showStat('sunshine');
+  requestAnimationFrame(() => deckgl.setProps({ initialViewState: homeView() }));
+}
+
+// ---- make your own set ----
+let mk = [], mkFrom = null;
+function openMake() {
+  if ($('make').style.display === 'block') return;
+  mkFrom = $('home').style.display !== 'none' ? 'home' : $('end').style.display === 'block' ? 'end' : 'play';
+  $('home').style.display = 'none'; $('play').style.display = 'none'; $('end').style.display = 'none'; $('make').style.display = 'block';
+  answered = true; // let the tooltip show values while browsing
+  requestAnimationFrame(() => deckgl.setProps({ initialViewState: homeView() }));
+  const list = $('statlist'); list.innerHTML = '';
+  for (const s of stats.filter(s => s.role === 'answer').sort((a, b) => a.name.localeCompare(b.name))) {
+    const b = document.createElement('button'); b.textContent = s.name; b.dataset.id = s.id;
+    b.onclick = () => {
+      if (mk.includes(s.id)) mk = mk.filter(x => x !== s.id); else if (mk.length < MAX_SET) mk.push(s.id);
+      for (const x of list.children) x.classList.toggle('seen', x === b);
+      showStat(s.id); drawMake();
+    };
+    list.appendChild(b);
+  }
+  drawMake();
+}
+function drawMake() {
+  for (const b of $('statlist').children) b.classList.toggle('on', mk.includes(b.dataset.id));
+  const p = $('picked'); p.innerHTML = '';
+  for (let k = 0; k < Math.max(MIN_SET, Math.min(MAX_SET, mk.length + 1)); k++) {
+    const sp = document.createElement('span');
+    if (mk[k]) sp.textContent = (k + 1) + '. ' + byId[mk[k]].name; else { sp.textContent = String(k + 1); sp.className = 'empty'; }
+    p.appendChild(sp);
+  }
+  const ok = mk.length >= MIN_SET && mk.length <= MAX_SET;
+  $('makeplay').disabled = !ok; $('makecopy').disabled = !ok; $('makeshare').disabled = !ok;
+  $('makecode').textContent = ok ? `${mk.length} maps. Game code ${setCode(mk)}. Anyone with it gets this quiz.` : `${mk.length} picked: pick at least ${MIN_SET}, up to ${MAX_SET}.`;
+}
+async function closeMake() {
+  $('make').style.display = 'none';
+  requestAnimationFrame(() => deckgl.setProps({ initialViewState: homeView() }));
+  if (mkFrom === 'home') { await showHome(); return; }
+  if (mkFrom === 'end') { $('end').style.display = 'block'; await showStat(played().pop().answer); answered = true; }
+  else { $('play').style.display = 'block'; const r = game.rounds[game.i]; answered = r.pick != null; await showStat(r.answer); }
+}
+
+async function main() {
+  setBars(); addEventListener('resize', setBars);
+  $('rk-menu').onclick = () => { const o = $('rk-top').classList.toggle('open'); $('rk-menu').setAttribute('aria-expanded', o); };
+  { const sub = $('rk-sub'), on = sub.querySelector('a.on'); if (sub.scrollWidth > sub.clientWidth) sub.scrollLeft = on.offsetLeft - 40; }
+  deckgl = new deck.DeckGL({ container: 'map', initialViewState: homeView(),
+    controller: { touchRotate: true, dragRotate: true },
+    onHover: showTip, onClick: showTip, onViewStateChange: ({ viewState }) => { vs = viewState; } });
+  const meta = await getJSON('stats.json');
+  cells = (await getJSON('cells.json')).cells;
+  stats = meta.stats; stats.forEach(s => byId[s.id] = s);
+  $('msg').remove();
+  $('next').onclick = () => { if (over()) finish(); else { game.i++; startRound(); } };
+  $('again').onclick = () => begin(game && game.chal ? newChallenge() : newCode());
+  $('make2').onclick = openMake;
+  $('makeback').onclick = closeMake;
+  // phones: the share sheet, with a short message and the link kept apart
+  if (navigator.share) {
+    $('makeshare').hidden = false;
+    $('makeshare').onclick = () => navigator.share({ title: 'Which statistic is this?', text: 'Try my map quiz', url: location.href.split('#')[0] + '#' + setCode(mk) }).catch(() => {});
+  }
+  $('makeclear').onclick = () => { mk = []; drawMake(); };
+  $('makeplay').onclick = async () => { await begin(setCode(mk)); deckgl.setProps({ initialViewState: homeView() }); };
+  $('makecopy').onclick = async () => {
+    const url = location.href.split('#')[0] + '#' + setCode(mk);
+    try { await navigator.clipboard.writeText(url); $('makecopy').textContent = 'Copied'; }
+    catch (e) { $('makecopy').textContent = 'Copy blocked'; }
+    setTimeout(() => $('makecopy').textContent = 'Copy link', 1800);
+  };
+  $('share').onclick = async () => {
+    try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied'; }
+    catch (e) { $('share').textContent = 'Copy blocked'; }
+    setTimeout(() => $('share').textContent = 'Copy result', 1800);
+  };
+  $('codeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('codein').value); if (c) { $('codein').value = ''; begin(c); } };
+  $('hrandom').onclick = () => begin(newCode());
+  $('hchal').onclick = () => begin(newChallenge());
+  $('hmake').onclick = openMake;
+  $('hcode').onclick = () => { $('hcodeform').hidden = false; $('hcodein').focus(); };
+  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('hcodein').value); if (c) { $('hcodein').value = ''; begin(c); } };
+  document.querySelector('h1').onclick = showHome;
+  addEventListener('hashchange', () => { const c = cleanCode(location.hash.slice(1)); if (c && (!game || c !== game.code)) begin(c); });
+  // a link with a code goes straight to that game; otherwise the landing screen
+  const c0 = cleanCode(location.hash.slice(1));
+  if (c0) await begin(c0); else await showHome();
+  deckgl.setProps({ initialViewState: homeView() });
+}
+main().catch(e => { if ($('msg')) $('msg').textContent = 'Could not load the maps: ' + e.message; });
+}
+</script>
+</body>
+</html>
