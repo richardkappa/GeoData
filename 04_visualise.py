@@ -34,7 +34,7 @@ import yaml
 from geodata.config import REPO_ROOT
 from geodata.step4_visualise import PAGE_CSS, label, resolve_locations
 
-STEPS = ("minimaps", "cartograms", "choropleths", "heatmaps", "networks", "explorer", "dynamic", "variables")
+STEPS = ("minimaps", "cartograms", "choropleths", "heatmaps", "networks", "explorer", "dynamic", "geology", "farming", "variables")
 
 
 def steps_explorer(steps) -> bool:
@@ -119,6 +119,12 @@ def main(argv=None) -> int:
     if "dynamic" in steps and cfg.get("dynamic"):
         from geodata.step4_visualise.dynamic import build_dynamic
         build_dynamic(data_dir, out_dir, cfg["dynamic"])
+    if "geology" in steps and cfg.get("geology") is not None:
+        from geodata.step4_visualise.geology import build_geology
+        build_geology(data_dir, out_dir, cfg["geology"] or {})
+    if "farming" in steps and cfg.get("farming") is not None:
+        from geodata.step4_visualise.farming import build_farming
+        build_farming(data_dir, out_dir, cfg["farming"] or {})
     if "variables" in steps:
         from geodata.step4_visualise.variables import build_variables
         build_variables(data_dir, out_dir, cfg)   # the data dictionary (map-only variables from cfg)
@@ -149,6 +155,15 @@ def main(argv=None) -> int:
     if (out_dir / "heatmaps.html").exists():
         links.append('<li><a href="heatmaps.html">Heat maps</a>: where things are concentrated (crime, collisions, '
                      'listed buildings, food outlets, house sales...)</li>')
+    if (out_dir / "geology.html").exists():
+        links.append('<li><a href="geology.html">Geology</a>: the rocks under Britain (BGS 1:625,000 map): rock type, age '
+                     'and superficial deposits as selectable layers, with fault lines</li>')
+    if (out_dir / "farming.html").exists():
+        links.append('<li><a href="farming.html">Farming</a>: what is grown where (Crop Map of England, 1 km squares) '
+                     'and cattle, sheep, pigs, poultry and land use by council for the whole UK (June farm surveys)</li>')
+    # Hex map game: built separately (data/game_h3), uploaded to /geodata/hexgame/ on the site
+    links.append('<li><a href="hexgame/">Which statistic is this? (hex map game)</a>: guess which statistic raised '
+                 'the hexagons of England and Wales: six maps, four choices each</li>')
     if (out_dir / "variables.html").exists():
         links.append('<li><a href="variables.html">Data dictionary</a>: every column in the postcode lookup and '
                      'features, by theme, with description, source, method, type and coverage</li>')
@@ -159,7 +174,7 @@ def main(argv=None) -> int:
     cards = "".join(
         f'<a class="card" href="{_html.escape(f["href"])}"><b>{_html.escape(f["title"])}</b>'
         f'<span>{_html.escape(f.get("text", ""))}</span></a>'
-        for f in cfg.get("featured") or [] if (out_dir / f["href"].split("#")[0]).exists())
+        for f in cfg.get("featured") or [] if f.get("always") or (out_dir / f["href"].split("#")[0]).exists())
     dd = [("sec-1", "1", "Sources", "every dataset: publisher, licence, coverage, gaps, links to the data and its guide"),
           ("sec-2a", "2a", "Postcode lookup", "the columns joined to every UK postcode"),
           ("sec-2b", "2b", "Plottable data", "points, boundaries, lines, grids and the road network, ready for GIS"),

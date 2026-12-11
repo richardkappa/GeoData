@@ -32,6 +32,9 @@ global:
       - {label: Heat maps, url: heatmaps.html}
       - {label: Small multiples, url: small_multiples.html}
       - {label: Mini maps, url: minimaps.html}
+      - {label: Geology, url: geology.html}
+      - {label: Farming, url: farming.html}
+      - {label: Map game, url: hexgame/}                # built separately, lives in /geodata/hexgame/ on the site
       - {label: Data dictionary, url: variables.html}
     footer:
       - {label: richardkappa.co.uk, url: 'https://richardkappa.co.uk/'}
@@ -39,7 +42,7 @@ global:
       - {label: Code on GitHub, url: repo}
       - {label: Contact, url: 'https://richardkappa.co.uk/contact/'}
     credits: >-
-      Sources include ONS, OS, DfT, Defra, Forest Research, ORR, MHCLG, NHS, Land Registry and others, mostly under the
+      Sources include ONS, OS, DfT, Defra, Forest Research, BGS, ORR, MHCLG, NHS, Land Registry and others, mostly under the
       Open Government Licence (see the data dictionary). Contains OS data &copy; Crown copyright and database right.
       Sports facilities: Contains Data &copy; Sport England (CC BY 4.0). Map tiles are credited on each map.
   # Background tiles for the street maps. The pages are local files: OpenStreetMap's own
@@ -102,6 +105,12 @@ derived:
 police_gaps: &no_gmp {lad26cd: [E08000001, E08000002, E08000003, E08000004, E08000005, E08000006, E08000007, E08000008, E08000009, E08000010]}
 
 featured:
+  - {title: England and Wales statistics map game, href: hexgame/, always: true,   # always: show even though it isn't built here
+     text: 'Guess which statistic raised the hexagons: six maps, four choices each'}
+  - {title: Rocks under Britain, href: 'geology.html',
+     text: 'Geology map: rock type, age and superficial deposits, as layers you can switch on and off'}
+  - {title: Farming, href: 'farming.html',
+     text: 'What is grown where in England, and cattle, sheep, pigs and poultry by council across the UK'}
   - {title: House prices against deprivation, href: 'choropleths.html#geo=msoa&var=hp_price_1000m_w0&cmp=imd_index_of_multiple_deprivation_imd_score&bg=0',
      text: 'Bivariate map: where prices are high despite deprivation, or low without it'}
   - {title: Five-year house price change, href: 'choropleths.html#geo=local_authorities&var=hp_change_1000m_w0_vs_w5',
@@ -501,6 +510,30 @@ networks:
 # --- heat maps ----------------------------------------------------------------
 # Point datasets named in config/3_features.yaml (`points:`), counted in national
 # grid cells and drawn as a heat layer. name: label | {label, note}
+# --- geology page (BGS 1:625,000 bedrock and superficial deposits) ---------------
+geology:
+  simplify_m: 250                 # coverage simplification tolerance; smaller = sharper but bigger files
+
+# --- farming page (Crop Map of England + June farm surveys) ------------------------
+farming:
+  year: 2025                      # Crop Map of England year (title and popups)
+  # the 10 most grown crops on the crop map (by area, CROME 2025): one layer each, also the step 3 features
+  crops: [wheat, barley, maize, oilseed_rape, field_beans, oats, potatoes, sugar_beet, vegetables, peas]   # top 10 by 2025 area
+  raster_m: 600                   # image pixel size (web map metres; about 370 m on the ground in England)
+  tile_m: 50000                   # popup data: one file per 50 km square
+  simplify_m: 300                 # council boundaries
+  survey:                         # June farm survey layers (columns of june_survey/farm_la.parquet)
+    farm_cattle_per_km2: {label: Cattle per km²}
+    farm_sheep_per_km2: {label: Sheep per km²}
+    farm_pigs_per_km2: {label: Pigs per km², cover: 'England, Scotland, Northern Ireland (2025) and Wales (2019); Welsh figures are low: many are suppressed'}
+    farm_poultry_per_km2: {label: Poultry per km², cover: 'England, Scotland, Northern Ireland (2025) and Wales (2019); Welsh figures are low: many are suppressed'}
+    farm_sheep_per_cow: {label: Sheep per head of cattle}
+    farm_farmed_land_pct: {label: 'Farmed land: % of the council''s land'}
+    farm_grassland_pct: {label: 'Grassland: % of farmed land'}
+    farm_crops_pct: {label: 'Crops: % of farmed land'}
+    farm_cereals_pct: {label: 'Cereals: % of farmed land', cover: 'England, Northern Ireland (2025) and Wales (2019); Scotland does not publish cereals by council'}
+    farm_holdings_per_100km2: {label: Farm holdings per 100 km²}
+
 heatmaps:
   cell_m: 500
   datasets:

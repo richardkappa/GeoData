@@ -186,7 +186,11 @@ def run_landcover(F: Features, cfg, data_dir, grid, bbox_pad):
             if not f.exists():
                 log.warning("landcover %s skipped: %s missing", name, spec["file"])
                 continue
-            c = pq.read_table(f, columns=["easting", "northing", spec.get("value", "area_m2")])
+            flt = None   # optional filter, e.g. {crop: wheat}: only those squares / hexagons count
+            for k, v in (spec.get("filter") or {}).items():
+                e = pc.field(k).isin(v if isinstance(v, list) else [v])
+                flt = e if flt is None else flt & e
+            c = pq.read_table(f, columns=["easting", "northing", spec.get("value", "area_m2")], filters=flt)
             frac = c[spec.get("value", "area_m2")].to_numpy(zero_copy_only=False).astype("f8") / grid.res ** 2
             cov = np.minimum(grid.bin_points(c["easting"].to_numpy(), c["northing"].to_numpy(), frac), 1.0)
         else:
@@ -196,10 +200,17 @@ def run_landcover(F: Features, cfg, data_dir, grid, bbox_pad):
                 log.warning("landcover %s skipped: %s", name, e)
                 continue
             cov = grid.coverage(geoms)
-        res = disc_sums(cov, grid, sp.x, sp.y, radii)
+        res = disc_sums(cov, grid, sp.x, sp.y, spec.get("radii", radii))   # a layer may set its own radii
+        blank = None   # countries: [E] blanks postcodes elsewhere (the layer's source only covers those)
+        if spec.get("countries") and "ctry26cd" in sp.table.column_names:
+            first = pc.utf8_slice_codeunits(pc.cast(sp.table["ctry26cd"], pa.string()), 0, 1)
+            blank = ~pc.fill_null(pc.is_in(first, pa.array(spec["countries"])), False).to_numpy(zero_copy_only=False)
         for r, v in res.items():
-            F.add(f"share_{name}_{_r(r)}", np.round(v / disc_cells(r, grid.res), 3), "landcover",
-                  f"share of land within {r} m that is {name} ({grid.res:g} m grid)")
+            v = np.round(v / disc_cells(r, grid.res), 3)
+            if blank is not None:
+                v[blank] = np.nan
+            F.add(f"share_{name}_{_r(r)}", v, "landcover",
+                  f"share of land within {r} m that is {spec.get('what', name)} ({grid.res:g} m grid)")
     for name, spec in (lc.get("road_density") or {}).items():
         try:
             geoms = load_geoms(data_dir, spec, bbox_pad)

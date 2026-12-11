@@ -305,3 +305,30 @@ sources:
 
   planning_data:          # planning.data.gov.uk (England): green belt, brownfield, Article 4, TPO zones
     enabled: true
+
+  bgs_geology:            # BGS Geology 625k (UK): bedrock and superficial deposits, 16 MB. OGL
+    enabled: true
+
+  # --- farming ------------------------------------------------------------------
+  crome:                  # RPA Crop Map of England: ~32m hexagons (0.42 ha), CSV by county from the Defra WFS (~2 GB). OGL
+    enabled: true
+    year: 2025                    # newest map; one a year, published the following spring
+    counties: null                # e.g. [Rutland, Norfolk] to test; null = all 46 county layers
+
+  june_survey:            # June farm surveys by council: England, Scotland, Northern Ireland (2025), Wales (2019). OGL
+    enabled: true
+    files:                        # links change with each release: update url and year together
+      england:
+        url: https://assets.publishing.service.gov.uk/media/69e0b21120b52e41448688cd/structure-england-june-local-authority-16apr26.ods
+        year: 2025
+      scotland:
+        url: https://www.gov.scot/binaries/content/documents/govscot/publications/statistics/2024/11/june-agricultural-census-ad-hoc-publications/documents/livestock/breakdown-of-crops-and-livestock-by-local-authority-2005-to-2025/breakdown-of-crops-and-livestock-by-local-authority-2005-to-2025/govscot%3Adocument/Crops%2Band%2Blivestock%2Bby%2Blocal%2Bauthority%2B2005%2Bto%2B2025.xlsx
+        file: scotland_crops_livestock_la.xlsx
+        year: 2025
+      northern_ireland:
+        url: https://www.daera-ni.gov.uk/system/files/2025-12/Agricultural%20Census%20in%20Northern%20Ireland%202025%20-%20Data%20Tables.ods
+        file: ni_agricultural_census_2025.ods
+        year: 2025
+      wales:                      # no newer council figures are published; 2020 was a cut-down survey without grassland
+        url: https://www.gov.wales/sites/default/files/statistics-and-research/2021-09/agricultural-small-area-statistics-2002-2020-tables-637.ods
+        year: 2019

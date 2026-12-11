@@ -443,6 +443,44 @@ sources:
     commercial: true
     coverage: 'England'
     imputation: 'none'
+  bgs_geology:
+    theme: 'Environment, heritage, climate'
+    description: 'British Geological Survey Geology 625k (DiGMapGB-625): bedrock (v5) and superficial deposits (v4)'
+    website: 'https://www.bgs.ac.uk/'
+    dataset: 'https://www.bgs.ac.uk/datasets/bgs-geology-625k-digmapgb/'
+    guide: 'https://www.bgs.ac.uk/download/bgs-geology-625k-gis-line-and-polygon-data-shapefile-format/'
+    licence: OGL
+    commercial: true
+    note: 'Contains British Geological Survey materials © UKRI. 1:625,000 scale: a regional guide, boundaries can be a kilometre or more out; the finer 1:50,000 map needs a paid licence'
+    coverage: 'Great Britain; Northern Ireland only in part'
+    imputation: 'none. Rock types are grouped into simple classes from the BGS rock description (code: geodata/step1_extract/geology.py); slate is not a 625k category, so "slate and slaty mudstone" means Cambrian to Devonian mudstone and pelite'
+    gaps: 'Superficial deposits are only mapped where they are thick or extensive; a blank superficial class means bedrock at or near the surface, or not mapped'
+
+  # --- farming --------------------------------------------------------------------------------------------
+  crome:
+    theme: Farming
+    description: 'Rural Payments Agency Crop Map of England (CROME) 2025: the crop or land cover of every 0.42 ha hexagon'
+    website: 'https://www.gov.uk/government/organisations/rural-payments-agency'
+    dataset: 'https://environment.data.gov.uk/dataset/04dc895b-e25d-485d-9b0c-d912a0259da8'
+    guide: 'RPA CROME Specification v17 (PDF) and CROME_LUCODE_LOOKUP.XLSX, both on the dataset page'
+    licence: OGL
+    commercial: true
+    note: '© Rural Payments Agency copyright and/or database right 2025. Classified from Sentinel-1 and Sentinel-2 satellite images by a random forest model trained on field visits: a good regional picture, but any one hexagon can be wrong (prob = the model''s confidence)'
+    coverage: 'England'
+    imputation: 'none. The 90-odd land use codes are grouped into 25 classes (winter + spring wheat = wheat ...; code: geodata/step1_extract/farming.py)'
+    gaps: 'England only. Hexagons that cross a county boundary are listed once. Crops grown on very small fields, or under glass, are often missed'
+  june_survey:
+    theme: Farming
+    description: 'June farm surveys by council: Defra June Survey of Agriculture (England), June Agricultural Census (Scotland), Agricultural Census (Northern Ireland), Welsh agricultural small area statistics'
+    website: 'https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs'
+    dataset: 'England: https://www.gov.uk/government/statistical-data-sets/structure-of-the-agricultural-industry-in-england-and-the-uk-at-june; Scotland: https://www.gov.scot/publications/june-agricultural-census-ad-hoc-requests/; Northern Ireland: https://www.daera-ni.gov.uk/publications/agricultural-census-northern-ireland-2025; Wales: https://www.gov.wales/agricultural-small-area-statistics-2002-2020'
+    guide: 'Metadata sheets in each file; https://www.gov.uk/government/collections/structure-of-the-agricultural-industry'
+    licence: OGL
+    commercial: true
+    note: 'England, Scotland and Northern Ireland are June 2025; Wales is June 2019, the latest year published below national level with every item. England counts commercial holdings only; cattle come from the Cattle Tracing System in Great Britain'
+    coverage: 'UK (England, Scotland, Northern Ireland 2025; Wales 2019)'
+    imputation: 'none. Council land areas come from the ONS boundaries. Welsh small areas are summed to councils'
+    gaps: 'Figures for fewer than 5 holdings are suppressed (blank), so small or urban councils have gaps. Scotland publishes no cereals by council. Welsh pigs and poultry are under-counted (about half of the poultry is in suppressed small areas)'
 
 # Not downloaded by step 1, but used by the maps (step 4). Shown in section 1 of the data dictionary.
 map_assets:
