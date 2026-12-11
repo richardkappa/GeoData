@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 URL = re.compile(r"(https?://[^\s;,]+)")
 LABELS = {"commercial_use": "commercial use", "postcodes_with_data": "postcodes with data", "licence_note": "licence note",
+          "paid_alternative_not_used": "paid alternative not used",
           "merge_key": "merge key", "output_files": "output files", "join_level": "joined at", "size_mb": "size",
           "how_to_use": "how to use it on a map", "area_covered": "covers", "last_run": "last run"}
 
@@ -164,7 +165,8 @@ def build_variables(data_dir: Path, out_dir: Path, vcfg: dict | None = None) -> 
     colcols = [c for c in COLUMNS if c not in ("section", "theme")]
     coltable = lambda rs, drop: _table(rs, [c for c in colcols if not (drop and c == "gaps")])
     g1, t1 = _groups(srcs, lambda rs, d: _cards(rs, "source", "description",
-                     ["website", "licence", "commercial_use", "licence_note", "area_covered", "postcodes_with_data",
+                     ["website", "licence", "commercial_use", "licence_note", "paid_alternative_not_used", "area_covered",
+                      "postcodes_with_data",
                       "imputation", "merge_key", "dataset", "guide"], ["output_files", "last_run"]), "1")
     g2a, t2a = _groups(lookup, coltable, "2a", order=[t for t, _ in LOOKUP_THEMES], shared_gaps=True)
     g2b, t2b = _groups(spatial, lambda rs, d: _cards(rs, "file", "description",
@@ -182,7 +184,8 @@ def build_variables(data_dir: Path, out_dir: Path, vcfg: dict | None = None) -> 
                   "on, and links to the exact dataset and its guide; <i>more</i> shows the files it writes. "
                   "<b>OGL</b> = Open Government Licence v3: free for any use, commercial included, with attribution. "
                   "<span class=\"flag\">commercial use needs a licence</span> marks anything that cannot be used "
-                  "commercially without a separate (paid) licence. Then the other parts the maps use, and sources "
+                  "commercially without a separate (paid) licence. <i>Paid alternative not used</i> names a paid or finer "
+                  "product from the same publisher that the pipeline does not use. Then the other parts the maps use, and sources "
                   "considered for a later build. File: <code>1_extract/sources_dictionary.csv</code>.",
                   g1, len(srcs) + n_extra)
     s2a = _section("2a", "Postcode lookup: columns taken from the sources",

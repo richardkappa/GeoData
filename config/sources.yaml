@@ -8,6 +8,7 @@
 #   dataset     the specific dataset page or download the source reads
 #   guide       user guide, methodology or field definitions
 #   commercial  true = free for commercial use; false = needs a separate (paid) licence; note explains
+#   paid_alternative  a paid or finer product from the same publisher that the pipeline does not use
 #   coverage    where the source covers; imputation: what the pipeline fills in, and how (none = nothing)
 #   gaps        known systematic gaps to bear in mind when using its columns
 # =============================================================================
@@ -59,6 +60,7 @@ sources:
     guide: 'https://docs.os.uk/'
     licence: OGL
     commercial: true
+    paid_alternative: 'Ordnance Survey premium data (paid licence): AddressBase (every address with its UPRN and type) instead of Open UPRN; Code-Point with Polygons (postcode boundaries) instead of Code-Point Open centres; OS MasterMap Highways Network (road widths, speeds and restrictions) instead of Open Roads; OS MasterMap Water Network instead of Open Rivers; OS Terrain 5 (5 m heights) instead of Terrain 50; OS MasterMap Topography Layer (every building and land parcel). BGS (paid, 1:50,000): the radon potential dataset instead of the 1 km indicative atlas, and full GeoSure instead of the 5 km hexes'
     coverage: 'Great Britain (radon also Northern Ireland)'
     imputation: 'none'
   # --- people, deprivation, income, energy, vehicles ------------------------------------------------------
@@ -377,6 +379,7 @@ sources:
     guide: 'https://www.metoffice.gov.uk/research/climate/maps-and-data/uk-climate-averages'
     licence: OGL
     commercial: true
+    paid_alternative: 'Met Office Postcode Sector Data (commercial, price on request): modelled hourly past weather since 2011 and forecasts for over 9,000 postcode sectors'
     coverage: 'UK'
     imputation: 'none'
   metoffice_haduk:
@@ -387,6 +390,7 @@ sources:
     guide: 'https://www.metoffice.gov.uk/research/climate/maps-and-data/data/haduk-grid/haduk-grid'
     licence: OGL
     commercial: true
+    paid_alternative: 'Met Office Postcode Sector Data (commercial, price on request): modelled hourly past weather since 2011 and forecasts for over 9,000 postcode sectors'
     coverage: 'UK'
     imputation: 'postcodes take the nearest 1 km land square (within 2 km), so coastal postcodes are filled from inland'
     gaps: 'Needs a CEDA login; skipped without one'
@@ -451,7 +455,8 @@ sources:
     guide: 'https://www.bgs.ac.uk/download/bgs-geology-625k-gis-line-and-polygon-data-shapefile-format/'
     licence: OGL
     commercial: true
-    note: 'Contains British Geological Survey materials © UKRI. 1:625,000 scale: a regional guide, boundaries can be a kilometre or more out; the finer 1:50,000 map needs a paid licence'
+    paid_alternative: 'BGS Geology 50K (DiGMapGB-50, 1:50,000; free to view, paid licence for data, priced per km²) and the finer BGS Geology 10K and 25K maps'
+    note: 'Contains British Geological Survey materials © UKRI. 1:625,000 scale: a regional guide, boundaries can be a kilometre or more out'
     coverage: 'Great Britain; Northern Ireland only in part'
     imputation: 'none. Rock types are grouped into simple classes from the BGS rock description (code: geodata/step1_extract/geology.py); slate is not a 625k category, so "slate and slaty mudstone" means Cambrian to Devonian mudstone and pelite'
     gaps: 'Superficial deposits are only mapped where they are thick or extensive; a blank superficial class means bedrock at or near the surface, or not mapped'

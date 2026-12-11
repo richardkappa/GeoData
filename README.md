@@ -184,9 +184,9 @@ Self-contained HTML pages from steps 2 and 3, written to `<data_dir>/4_visualise
 
 ## Sources
 
-Every source, its publisher, licence (including what can't be used commercially), coverage and links is in the
-[data dictionary](https://richardkappa.co.uk/geodata/variables.html), with every column and file the pipeline
-makes. It is built from `config/sources.yaml` by `04_visualise.py` (`<data_dir>/4_visualise/variables.html`).
+Every source, its publisher, licence (including what can't be used commercially), any paid alternative not used,
+coverage and links is in the [data dictionary](https://richardkappa.co.uk/geodata/variables.html), with every
+column and file the pipeline makes. It is built from `config/sources.yaml` by `04_visualise.py` (`<data_dir>/4_visualise/variables.html`).
 
 ---
 

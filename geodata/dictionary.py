@@ -223,8 +223,8 @@ def from_legacy_csv(t: pa.Table, section: str) -> pa.Table:
 
 # --- 1. sources -----------------------------------------------------------------------------------------------------
 SOURCE_COLUMNS = ["theme", "source", "description", "website", "licence", "commercial_use", "licence_note",
-                  "area_covered", "postcodes_with_data", "imputation", "merge_key", "output_files", "dataset", "guide",
-                  "last_run"]
+                  "paid_alternative_not_used", "area_covered", "postcodes_with_data", "imputation", "merge_key",
+                  "output_files", "dataset", "guide", "last_run"]
 
 
 def _catalogue() -> dict:
@@ -274,7 +274,8 @@ def sources_table(data_dir) -> pa.Table:
                 "website": s.get("website", ""),
                 "licence": (lic.get(s.get("licence")) or {}).get("name", s.get("licence", "")),
                 "commercial_use": "yes" if s.get("commercial", True) else "needs a licence",
-                "licence_note": s.get("note", ""), "area_covered": s.get("coverage", ""),
+                "licence_note": s.get("note", ""),
+                "paid_alternative_not_used": s.get("paid_alternative", ""), "area_covered": s.get("coverage", ""),
                 "postcodes_with_data": "" if sh is None else f"{sh:.0%} ({1 - sh:.0%} missing)",
                 "imputation": s.get("imputation", ""),
                 "merge_key": ", ".join(reg.keys) if reg else "",
