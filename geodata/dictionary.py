@@ -49,7 +49,8 @@ LOOKUP_THEMES = [
     ("Health and care services", r"^nhs_ods|^cqc"),
     ("Food businesses (FSA)", r"^fsa"),
     ("Designations, heritage and land", r"^natural_england|^historic_england|^os_open/builtup"),
-    ("Ground, radon and geology (BGS / UKHSA)", r"^os_open/(radon|gb_hex)"),
+    ("Ground, radon and geology (BGS / UKHSA)", r"^os_open/(radon|gb_hex)|^bgs_geology"),
+    ("Farming (June farm surveys, council)", r"^june_survey"),
     ("Climate 1991-2020 (Met Office)", r"^metoffice"),
 ]
 
@@ -59,7 +60,7 @@ FEATURE_THEMES = {
     "rate": ("Rates per head within a distance", "point sources + census population"),
     "nearest": ("Distance to the nearest", "point and line sources in config/3_features.yaml"),
     "network": ("Travel times and reach over the road network", "os_open (Open Roads) + point sources"),
-    "landcover": ("Land cover, trees and roads nearby", "os_open, natural_england, trees"),
+    "landcover": ("Land cover, geology, crops, trees and roads nearby", "os_open, natural_england, trees, bgs_geology, crome"),
     "terrain": ("Height, slope and terrain", "os_open (Terrain 50)"),
     "water": ("Rivers, lakes and coast", "os_open (Open Rivers, Zoomstack)"),
     "climate": ("Climate by year (HadUK-Grid)", "metoffice_haduk"),
@@ -85,7 +86,10 @@ FEATURE_METHODS = {
                "station, GP, A&E..., using Dijkstra's shortest paths; and what can be reached within N minutes (collisions, "
                "fires, takeaways, people...), searched per 500 m grid square in parallel tiles.",
     "landcover": "Shares of land within 500 m and 2 km covered by greenspace, woodland, built-up areas, water and trees "
-                 "outside woodland (polygons rasterised to a 100 m grid, then summed with a disc window); km of road per km².",
+                 "outside woodland (polygons rasterised to a 100 m grid, then summed with a disc window); km of road per km². "
+                 "Geology: the share of land within 2 km on each of 15 rock types from the BGS 1:625,000 map, the same way. "
+                 "Crops (England): the share of land within 2 km under each of the 10 most grown crops on the Crop Map "
+                 "of England, each 0.42 ha hexagon counted in the 100 m square holding its centre.",
     "terrain": "OS Terrain 50 (50 m elevation) sampled at each postcode: height, slope, height above the nearest river.",
     "water": "Distances to rivers, lakes and the coast from OS Open Rivers and Zoomstack.",
     "climate": "Met Office HadUK-Grid 1 km yearly grids: each postcode takes its nearest land square; averages over the "
@@ -111,6 +115,7 @@ FEATURE_GAP_RULES = [
     (r"collision|casualt", ["road_safety"]),
     (r"fire", ["fire"]),
     (r"hp_|price|sales|property", ["land_registry"]),
+    (r"share_crop_|share_farm_", ["crome"]),
     (r"tree", ["trees"]),
     (r"climate_|_avg$", ["metoffice_haduk"]),
     (r"air_", ["air_quality"]),

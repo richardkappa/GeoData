@@ -236,6 +236,52 @@ columns:
   clim_max_temp_c: Mean daily maximum temperature (°C), 1991-2020 average (12 km grid)
   clim_min_temp_c: Mean daily minimum temperature (°C), 1991-2020 average (12 km grid)
 
+  # --- geology (BGS Geology 625k; types grouped in geodata/step1_extract/geology.py) -----
+  geol_bedrock_class: "Simple rock type of the bedrock under the postcode (BGS Geology 625k, grouped into 13 types plus Other; a regional-scale map, so boundaries can be a kilometre or more out)"
+  geol_bedrock_unit: Named rock unit of the bedrock under the postcode, e.g. White Chalk Subgroup (BGS Geology 625k)
+  geol_bedrock_period: Geological period of the bedrock under the postcode, oldest to youngest (BGS Geology 625k)
+  geol_bedrock_age_ma: Age of the oldest part of the bedrock unit under the postcode, millions of years (BGS Geology 625k)
+  geol_superficial_class: "Superficial deposit on top of the bedrock at the postcode (till, peat, alluvium, sand and gravel ...); blank = none mapped (BGS Geology 625k, Great Britain)"
+  geol_superficial_deposit: Name of the superficial deposit at the postcode (BGS Geology 625k)
+  share_geol_sandstone_2km: "Share of the land within 2 km of the postcode on sandstone, conglomerate and mixed sandstone beds (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_mudstone_2km: "Share of the land within 2 km of the postcode on mudstone and siltstone younger than the Devonian (e.g. Mercia Mudstone, the Lias) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_schist_2km: "Share of the land within 2 km of the postcode on schist, psammite and quartzite (metamorphic rocks, mostly the Scottish Highlands) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_slate_2km: "Share of the land within 2 km of the postcode on slate and slaty mudstone (Cambrian to Devonian mudstone and pelite: the slate belts of Wales, the Lake District, Cornwall and the Highlands) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_limestone_2km: "Share of the land within 2 km of the postcode on limestone, dolomite and oolite (not chalk) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_clay_2km: "Share of the land within 2 km of the postcode on clay formations (e.g. London, Oxford, Kimmeridge and Gault clays) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_chalk_2km: "Share of the land within 2 km of the postcode on chalk (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_volcanic_2km: "Share of the land within 2 km of the postcode on volcanic rocks (lava and tuff) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_granite_2km: "Share of the land within 2 km of the postcode on granite and other igneous intrusions (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_greywacke_2km: "Share of the land within 2 km of the postcode on greywacke (wacke sandstone, e.g. the Southern Uplands) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_coal_measures_2km: "Share of the land within 2 km of the postcode on the Coal Measures (mudstone, sandstone and coal seams) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_gneiss_2km: "Share of the land within 2 km of the postcode on gneiss and migmatite (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_sand_gravel_2km: "Share of the land within 2 km of the postcode on young soft sand and gravel bedrock (e.g. the Bagshot Beds and East Anglian Crag) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_till_2km: "Share of the land within 2 km of the postcode covered by till (boulder clay, left by glaciers) (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+  share_geol_peat_2km: "Share of the land within 2 km of the postcode covered by peat (BGS Geology 625k, a regional-scale map; 0 to 1, measured on a 100 m grid)"
+
+  # --- farming: June farm surveys of the postcode's council (geodata/step1_extract/farming.py) -----
+  farm_farmed_land_pct: "Share (%) of the postcode's council's land that is on farm holdings (June farm surveys: England, Scotland, Northern Ireland 2025; Wales 2019; council land area from ONS boundaries)"
+  farm_grassland_pct: "Grassland, including rough grazing, as % of the farmed land of the postcode's council (June farm surveys; England, Scotland, NI 2025, Wales 2019)"
+  farm_crops_pct: "Crops (arable and horticulture) as % of the farmed land of the postcode's council (June farm surveys; England, Scotland, NI 2025, Wales 2019)"
+  farm_cereals_pct: "Cereals as % of the farmed land of the postcode's council (June farm surveys; England, NI 2025, Wales 2019; Scotland does not publish cereals by council)"
+  farm_cattle_per_km2: "Cattle and calves per km² of the postcode's council's land (June farm surveys and the Cattle Tracing System; England, Scotland, NI 2025, Wales 2019)"
+  farm_sheep_per_km2: "Sheep and lambs per km² of the postcode's council's land (June farm surveys; England, Scotland, NI 2025, Wales 2019)"
+  farm_pigs_per_km2: "Pigs per km² of the postcode's council's land (June farm surveys; England, Scotland, NI 2025, Wales 2019; Welsh figures are low because many small areas are suppressed)"
+  farm_poultry_per_km2: "Poultry per km² of the postcode's council's land (June farm surveys; England, Scotland, NI 2025, Wales 2019; Welsh figures are low because many small areas are suppressed)"
+  farm_holdings_per_100km2: "Farm holdings per 100 km² of the postcode's council's land (June farm surveys; England counts commercial holdings only)"
+  farm_sheep_per_cow: "Sheep per head of cattle in the postcode's council (June farm surveys; England, Scotland, NI 2025, Wales 2019)"
+  # --- farming: Crop Map of England within 2 km (step 3 landcover) -----
+  share_crop_wheat_2km: "Share of the land within 2 km of the postcode growing wheat (winter and spring) in 2025 (RPA Crop Map of England, 0.42 ha hexagons on a 100 m grid; 0 to 1; England only)"
+  share_crop_barley_2km: "Share of the land within 2 km of the postcode growing barley (winter and spring) in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_oilseed_rape_2km: "Share of the land within 2 km of the postcode growing oilseed rape in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_oats_2km: "Share of the land within 2 km of the postcode growing oats in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_maize_2km: "Share of the land within 2 km of the postcode growing maize in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_field_beans_2km: "Share of the land within 2 km of the postcode growing field beans in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_sugar_beet_2km: "Share of the land within 2 km of the postcode growing sugar beet in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_potatoes_2km: "Share of the land within 2 km of the postcode growing potatoes in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_peas_2km: "Share of the land within 2 km of the postcode growing peas in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+  share_crop_vegetables_2km: "Share of the land within 2 km of the postcode growing vegetables or strawberries in 2025 (RPA Crop Map of England; 0 to 1; England only)"
+
 patterns:
   # first match wins, so the most specific patterns come first
   - ['^income_total_annual$', 'Mean total annual household income (£) of the postcode''s MSOA, financial year ending 2023 (ONS modelled small-area estimate; England and Wales)']

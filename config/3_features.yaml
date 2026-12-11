@@ -125,6 +125,36 @@ landcover:
     # trees outside woodland (England): canopy area per 100 m square -> share of land under such trees
     trees_outside_woodland: {file: trees/tow_canopy_100m.parquet, cells: true, value: canopy_m2}
     surface_water:    {file: os_open/openzoomstack__surfacewater.parquet}    # needs OpenZoomstack
+    # BGS Geology 625k: share of land within 2 km on each of the 15 most extensive rock types (13 bedrock types and
+    # the two biggest superficial deposits). Types are grouped in geodata/step1_extract/geology.py
+    geol_sandstone: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Sandstone}, radii: [2000]}
+    geol_mudstone: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Mudstone and siltstone}, radii: [2000]}
+    geol_schist: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Schist and psammite}, radii: [2000]}
+    geol_slate: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Slate and slaty mudstone}, radii: [2000]}
+    geol_limestone: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Limestone}, radii: [2000]}
+    geol_clay: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Clay}, radii: [2000]}
+    geol_chalk: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Chalk}, radii: [2000]}
+    geol_volcanic: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Volcanic rocks}, radii: [2000]}
+    geol_granite: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Granite and other intrusions}, radii: [2000]}
+    geol_greywacke: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Greywacke}, radii: [2000]}
+    geol_coal_measures: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Coal Measures}, radii: [2000]}
+    geol_gneiss: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Gneiss}, radii: [2000]}
+    geol_sand_gravel: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Sand and gravel}, radii: [2000]}
+    geol_till: {file: bgs_geology/superficial.parquet, filter: {superficial_class: Till (boulder clay)}, radii: [2000]}
+    geol_peat: {file: bgs_geology/superficial.parquet, filter: {superficial_class: Peat}, radii: [2000]}
+    # Crop Map of England (CROME): share of land within 2 km under each of the 10 most grown crops (by area in 2025;
+    # the same list as farming.crops in 4_visualise.yaml). Each 0.42 ha hexagon counts in the 100 m square holding
+    # its centre. England only: blank elsewhere (postcodes near the border only count the English side)
+    crop_wheat:        {file: crome/crome_hex.parquet, cells: true, filter: {crop: wheat}, radii: [2000], countries: [E], what: wheat}
+    crop_barley:       {file: crome/crome_hex.parquet, cells: true, filter: {crop: barley}, radii: [2000], countries: [E], what: barley}
+    crop_oilseed_rape: {file: crome/crome_hex.parquet, cells: true, filter: {crop: oilseed_rape}, radii: [2000], countries: [E], what: oilseed rape}
+    crop_oats:         {file: crome/crome_hex.parquet, cells: true, filter: {crop: oats}, radii: [2000], countries: [E], what: oats}
+    crop_maize:        {file: crome/crome_hex.parquet, cells: true, filter: {crop: maize}, radii: [2000], countries: [E], what: maize}
+    crop_field_beans:  {file: crome/crome_hex.parquet, cells: true, filter: {crop: field_beans}, radii: [2000], countries: [E], what: field beans}
+    crop_sugar_beet:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: sugar_beet}, radii: [2000], countries: [E], what: sugar beet}
+    crop_potatoes:     {file: crome/crome_hex.parquet, cells: true, filter: {crop: potatoes}, radii: [2000], countries: [E], what: potatoes}
+    crop_peas:         {file: crome/crome_hex.parquet, cells: true, filter: {crop: peas}, radii: [2000], countries: [E], what: peas}
+    crop_vegetables:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: vegetables}, radii: [2000], countries: [E], what: vegetables}
   road_density:
     roads:       {file: os_open/openroads__road_link.parquet}
     major_roads: {file: os_open/openroads__road_link.parquet, filter: {road_classification: [Motorway, A Road]}}

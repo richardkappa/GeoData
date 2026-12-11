@@ -108,6 +108,11 @@ joins:
   - {name: council_tax_stock, type: area, spine_col: lsoa21cd, file: voa_ctsop/ctsop_lsoa.parquet, prefix: voa_}
   # private rents of the local authority (ONS PIPR, latest month; England and Wales)
   - {name: private_rents, type: area, spine_col: lad26cd, file: private_rents/rents_la.parquet}
+  # farming in the postcode's council: June farm surveys (England, Scotland, Northern Ireland 2025; Wales 2019)
+  - {name: farm_survey, type: area, spine_col: lad26cd, file: june_survey/farm_la.parquet, optional: true,
+     columns: [farm_farmed_land_pct, farm_grassland_pct, farm_crops_pct, farm_cereals_pct, farm_cattle_per_km2,
+               farm_sheep_per_km2, farm_pigs_per_km2, farm_poultry_per_km2, farm_holdings_per_100km2, farm_sheep_per_cow],
+     note: "June farm survey of the postcode's council (England, Scotland, NI 2025; Wales 2019)"}
   # workplaces and jobs in the MSOA (Nomis UK Business Counts and BRES)
   - {name: business_counts, type: area, spine_col: msoa21cd, file: business_counts/business_msoa.parquet, prefix: msoa_,
      columns: [units, jobs, employees, units_micro_pct, units_small_pct, units_medium_pct, units_large_pct, jobs_per_resident, units_per_1000_residents]}
@@ -163,6 +168,13 @@ joins:
   - {name: geosure_running_sand, type: polygon, file: os_open/gb_hex_5km_geosure__gb_hex_5km_gs_runningsand_v8.parquet,
      columns: [class], rename: {class: geosure_running_sand}, flag: false}
 
+  # BGS Geology 625k: the rock under the postcode (simple type, named unit, period) and any superficial deposit on top
+  - {name: geology_bedrock, type: polygon, file: bgs_geology/bedrock.parquet, columns: [geol_class, unit, period, age_ma],
+     rename: {geol_class: geol_bedrock_class, unit: geol_bedrock_unit, period: geol_bedrock_period, age_ma: geol_bedrock_age_ma},
+     flag: false, note: "1:625,000 map: a regional guide, not exact for one street"}
+  - {name: geology_superficial, type: polygon, file: bgs_geology/superficial.parquet, columns: [superficial_class, deposit],
+     rename: {superficial_class: geol_superficial_class, deposit: geol_superficial_deposit}, flag: false,
+     note: "blank = no mapped superficial deposit (bedrock at or near the surface)"}
   # --- climate 1991-2020 (value of the grid cell containing the postcode) ----
   - {name: airfrost, type: polygon, file: metoffice_cdp/airfrost_days.parquet, columns: [airfrostdays],
      rename: {airfrostdays: clim_airfrost_days}, flag: false}
