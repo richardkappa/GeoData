@@ -18,6 +18,7 @@ licences:
   MIT: {name: MIT licence, url: 'https://opensource.org/license/mit'}
   BSD-2: {name: BSD 2-Clause licence, url: 'https://opensource.org/license/bsd-2-clause'}
   terms: {name: "Provider's terms of use (not open data)"}
+  GEOLYTIX: {name: 'GEOLYTIX Open Data Licence (OGL-based; README says CC0)'}
 
 sources:
   # --- postcodes, addresses and boundaries ----------------------------------------------------------------
@@ -316,6 +317,19 @@ sources:
     coverage: 'UK'
     imputation: 'coordinates from the postcode''s centre where missing; businesses run from homes have no address and are left out'
     gaps: 'Businesses run from private homes have no address'
+  geolytix:
+    theme: 'Property, services, health, food, sport'
+    description: 'GEOLYTIX Retail Points v49 (September 2026): every supermarket and grocery store of the main chains, with brand, fascia and size band'
+    website: 'https://www.geolytix.co.uk/'
+    dataset: 'https://drive.google.com/file/d/1B8M7m86rQg2sx2TsHhFa2d-x-dZ1DbSy/view'
+    guide: 'GEOLYTIX - UK Retail Points - User Guide.pdf, in the download'
+    licence: GEOLYTIX
+    commercial: true
+    paid_alternative: 'Ordnance Survey Points of Interest (paid OS premium product): all kinds of businesses and services, not just grocers'
+    note: 'Attribution: Retail Points © GEOLYTIX; contains OS, Royal Mail and ONS data © Crown copyright / Royal Mail copyright and database right. The licence PDF (v6, Sept 2021) is OGL-based; the README in the zip says CC0'
+    coverage: 'Great Britain (Northern Ireland, Channel Islands and Isle of Man stores dropped)'
+    imputation: 'none. Retailers are grouped into 11 main brands and Other (all Co-op societies are one brand); size bands A-D are from GEOLYTIX'
+    gaps: 'The main grocery chains and symbol groups only: independent shops and smaller chains are not included'
   active_places:
     theme: 'Property, services, health, food, sport'
     description: 'Sport England Active Places: sports facilities (England)'
@@ -476,7 +490,7 @@ sources:
     gaps: 'England only. Hexagons that cross a county boundary are listed once. Crops grown on very small fields, or under glass, are often missed'
   june_survey:
     theme: Farming
-    description: 'June farm surveys by council: Defra June Survey of Agriculture (England), June Agricultural Census (Scotland), Agricultural Census (Northern Ireland), Welsh agricultural small area statistics'
+    description: 'June farm surveys by council (shown by county on the Farming map): Defra June Survey of Agriculture (England), June Agricultural Census (Scotland), Agricultural Census (Northern Ireland), Welsh agricultural small area statistics'
     website: 'https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs'
     dataset: 'England: https://www.gov.uk/government/statistical-data-sets/structure-of-the-agricultural-industry-in-england-and-the-uk-at-june; Scotland: https://www.gov.scot/publications/june-agricultural-census-ad-hoc-requests/; Northern Ireland: https://www.daera-ni.gov.uk/publications/agricultural-census-northern-ireland-2025; Wales: https://www.gov.wales/agricultural-small-area-statistics-2002-2020'
     guide: 'Metadata sheets in each file; https://www.gov.uk/government/collections/structure-of-the-agricultural-industry'
@@ -504,6 +518,18 @@ map_assets:
     website: 'https://leafletjs.com/'
     licence: BSD-2
     commercial: true
+  ceremonial_counties:
+    description: 'Ceremonial counties of Great Britain (England''s ceremonial counties such as Cumbria and Greater Manchester, the preserved counties of Wales, the lieutenancy areas of Scotland): the ceremonial counties file that comes with OS Boundary-Line, saved to data/1_raw/ons_boundaries/os_ceremonial_counties; the City of London is merged into Greater London. With Northern Ireland''s six counties (below) it is a geography on the choropleth and dynamic cartogram pages: each postcode is placed in a county by its coordinates and values are averaged weighted by residents, like the other geographies. Also used by the county map games (England and Wales: values are averages of the game''s hexagons in each county, hexgame/build_la.py) and the Farming map''s survey layers (council figures split between counties by area, an estimate since farms are not spread evenly, and summed)'
+    website: 'https://docs.os.uk/os-downloads/products/areas-and-zones-portfolio/boundary-line/boundary-line-downloads'
+    licence: OGL
+    commercial: true
+    note: 'Contains OS data (c) Crown copyright and database right'
+  counties_ni:
+    description: 'The six counties of Northern Ireland for the Farming map''s survey layers: OSNI Open Data 50K Boundaries, NI Counties (saved from the copy on ArcGIS Online that Esri Ireland republishes from OpenDataNI, to data/1_raw/ons_boundaries/osni_counties). Council figures are split between counties by area and summed'
+    website: 'https://www.opendatani.gov.uk/'
+    licence: OGL
+    commercial: true
+    note: 'Contains public sector information licensed under the Open Government Licence v3.0. (c) Crown copyright, Ordnance Survey of Northern Ireland (Land & Property Services)'
   basemap_tiles:
     description: 'Background map tiles: Esri World Street Map / Light Grey Canvas, or CARTO when CARTO_API_KEY is set'
     website: 'https://www.esri.com/; https://carto.com/basemaps'

@@ -152,6 +152,8 @@ Calculated features for every live postcode, set in `config/3_features.yaml`, wr
 
 - Counts and rates within set distances, and distance to the nearest (including brownfield sites, green belt,
   wind and solar farms)
+- Supermarkets by brand and size (GEOLYTIX Retail Points, Great Britain): distance to the nearest store of each
+  of 11 main brands, counts within 1 and 5 km, and how many of the brands are within 5 km
 - The Ofsted score and test results of the nearest primary and secondary school
 - Walking and driving times over OS Open Roads, and what can be reached within N minutes
 - Land cover, trees, height, slope, climate and air quality

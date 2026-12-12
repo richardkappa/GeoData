@@ -49,6 +49,21 @@ points:
   pubs_bars:         {file: fsa/food_hygiene.parquet, filter: {businesstype: Pub/bar/nightclub}}
   restaurants_cafes: {file: fsa/food_hygiene.parquet, filter: {businesstype: Restaurant/Cafe/Canteen}}
   supermarkets:      {file: fsa/food_hygiene.parquet, filter: {businesstype: Retailers - supermarkets/hypermarkets}}
+  # GEOLYTIX Retail Points (GB): grocery stores by brand and size band (A-D, see geodata/step1_extract/geolytix.py)
+  # countries: blank (null) for postcodes elsewhere, as the source only covers those (densities and nearest)
+  grocery_stores:    {file: geolytix/retail_points.parquet, countries: [E, W, S]}
+  large_supermarkets: {file: geolytix/retail_points.parquet, filter: {size_band: [C, D]}, countries: [E, W, S]}   # 1,400 m2 and over
+  tesco:             {file: geolytix/retail_points.parquet, filter: {brand: Tesco}, countries: [E, W, S]}
+  sainsburys:        {file: geolytix/retail_points.parquet, filter: {brand: "Sainsbury's"}, countries: [E, W, S]}
+  asda:              {file: geolytix/retail_points.parquet, filter: {brand: Asda}, countries: [E, W, S]}
+  morrisons:         {file: geolytix/retail_points.parquet, filter: {brand: Morrisons}, countries: [E, W, S]}
+  aldi:              {file: geolytix/retail_points.parquet, filter: {brand: Aldi}, countries: [E, W, S]}
+  lidl:              {file: geolytix/retail_points.parquet, filter: {brand: Lidl}, countries: [E, W, S]}
+  coop:              {file: geolytix/retail_points.parquet, filter: {brand: Co-op}, countries: [E, W, S]}
+  waitrose:          {file: geolytix/retail_points.parquet, filter: {brand: Waitrose}, countries: [E, W, S]}
+  m_and_s:           {file: geolytix/retail_points.parquet, filter: {brand: M&S}, countries: [E, W, S]}
+  iceland:           {file: geolytix/retail_points.parquet, filter: {brand: Iceland}, countries: [E, W, S]}
+  booths:            {file: geolytix/retail_points.parquet, filter: {brand: Booths}, countries: [E, W, S]}
   park_entrances:    {file: os_open/opengreenspace__access_point.parquet}
   property_sales:    {file: land_registry/price_paid.parquet}
   swimming_pools:    {file: active_places/swimming_pools.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
@@ -70,8 +85,14 @@ densities:
   points: [crimes, burglary, violent_crime, antisocial, vehicle_crime, stop_search, collisions,
            collisions_ksi, schools, rail_stations, bus_stops, listed_buildings, gp_practices,
            pharmacies, care_homes, takeaways, pubs_bars, restaurants_cafes, supermarkets, property_sales,
-           grass_pitches, gyms, brownfield_land]
+           grass_pitches, gyms, brownfield_land,
+           grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
+           coop, waitrose, m_and_s, iceland, booths]
   denominators: [residents, households, addresses]
+  # number of these point sets with at least one point within the radius
+  distinct:
+    grocery_brands: {points: [tesco, sainsburys, asda, morrisons, aldi, lidl, coop, waitrose, m_and_s, iceland, booths],
+                     radius: 5000, what: 'main supermarket brands (GEOLYTIX: Tesco, Sainsbury''s, Asda, Morrisons, Aldi, Lidl, Co-op, Waitrose, M&S, Iceland, Booths)'}
 
 # --- 6. rates (numerator / denominator within the same radius) --------------
 rates:
@@ -93,7 +114,9 @@ nearest:
   points: [rail_stations, bus_stops, metro_tram, ferry_terminals, airports, motorway_junctions,
            schools, primary_schools, secondary_schools, gp_practices, pharmacies, dentists,
            hospitals_ae, care_homes, supermarkets, listed_buildings, brownfield_land, wind_farms,
-           solar_farms, energy_from_waste]
+           solar_farms, energy_from_waste,
+           grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
+           coop, waitrose, m_and_s, iceland, booths]
   second_nearest: [primary_schools, secondary_schools, gp_practices, supermarkets, rail_stations]
   lines:
     motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}}

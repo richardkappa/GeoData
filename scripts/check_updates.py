@@ -183,6 +183,11 @@ def p_fsa(p):
     return headers_id(food.ALL_CSV), None
 
 
+def p_geolytix(p):
+    from geodata.step1_extract import geolytix
+    return headers_id(p.get("url") or geolytix.URL), None   # Drive gives Last-Modified and size
+
+
 def p_natural_england(p):
     from geodata.step1_extract import environment
     return "; ".join(arcgis_edit(v, environment.NE_ROOT) for v in layers(p).values()), None

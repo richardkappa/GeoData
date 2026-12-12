@@ -221,6 +221,10 @@ sources:
   fsa:                    # Food Standards Agency hygiene ratings (UK)
     enabled: true
 
+  geolytix:               # GEOLYTIX Retail Points: supermarkets by brand and size (GB kept)
+    enabled: true
+    url: null                     # Google Drive zip; null = the built-in link
+
   # --- Environment, heritage, climate -----------------------------------------
   natural_england:
     enabled: true

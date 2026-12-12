@@ -127,7 +127,7 @@ html,body{height:100%} body{display:flex;flex-direction:column}
 </style></head><body>
 <header><h1>Choropleth maps</h1><p>Postcode features averaged to real geographies (weighted by the people living in each postcode), and rates per head: ONS boundaries,
 Ordnance Survey national grid squares and <a href="https://h3geo.org">H3</a> hexagons (Uber's hierarchical hexagonal grid,
-Apache 2.0). Boundaries: ONS Open Geography (OGL v3), simplified for the web.
+Apache 2.0). Boundaries: ONS Open Geography; ceremonial counties from OS Boundary-Line and OSNI (all OGL v3), simplified for the web.
 <a href="index.html">All visualisations</a></p></header>
 <div id="bar"><label>Geography <select id="geo"></select></label><label>Colour by <select id="var"></select></label>
 <label>Compare with <select id="cmp"><option value="-1">(nothing: one variable)</option></select></label>
@@ -301,7 +301,7 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
             "values": values})
         log.info("choropleths: %s - %d areas", g["label"], len(g["names"]))
     page = (TEMPLATE.replace("__CSS__", PAGE_CSS).replace("__SCALE__", SCALE_JS)
-            .replace("__TILES__", tile_js("light", "boundaries: ONS (OGL)"))
+            .replace("__TILES__", tile_js("light", "boundaries: ONS, OS, OSNI (OGL)"))
             .replace("__DATA__", json.dumps(data, separators=(",", ":"))))
     out = out_dir / "choropleths.html"
     out.write_text(page, encoding="utf-8")

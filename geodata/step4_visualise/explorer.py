@@ -64,6 +64,7 @@ html,body{height:100%} body{display:flex;flex-direction:column}
 #side label{display:block;margin:3px 0;cursor:pointer} #side h3{font-size:13px;margin:12px 0 4px}
 .allnone{float:right} .allnone button{font-size:11px;padding:1px 7px;margin-left:4px;cursor:pointer;border:1px solid #bbb;border-radius:3px;background:#f4f4f4}
 .allnone button:hover{background:#e6e6e6}
+.ptkey{font-size:11px;margin:0 0 4px 22px;line-height:1.5}.ptkey>span{display:inline-block;margin-right:6px;white-space:nowrap}
 .sw{display:inline-block;width:18px;height:10px;margin:0 6px 0 4px;vertical-align:middle;border-radius:2px}
 .legend{background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0003;font-size:12px;line-height:18px;max-width:280px}
 #olegend i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border-radius:50%}
@@ -142,6 +143,11 @@ M.layers.forEach((ly, i) => {
   lab.innerHTML = '<input type="checkbox" ' + (ly.on ? 'checked' : '') + '><span class="sw" style="background:' + c + '"></span>' + ly.name;
   checks[i] = lab.querySelector('input'); checks[i].onchange = drawBg;
   document.getElementById('layers').appendChild(lab);
+  if (ly.kind === 'point' && ly.styles) {   // points coloured by a column: a small key under the layer name
+    const k = document.createElement('div'); k.className = 'ptkey';
+    k.innerHTML = Object.entries(ly.styles).map(([v, s]) => '<span><span class="sw" style="background:' + s.color + '"></span>' + v + '</span>').join('');
+    document.getElementById('layers').appendChild(k);
+  }
 });
 let bgGroups = [], dots = null, layer = null, cur = null, boxLayer = null;
 const fmt = v => v === null || v === undefined ? '–' : (typeof v === 'number' ? v.toLocaleString('en-GB') : v);
@@ -169,9 +175,11 @@ function drawBg() {
     }
     const g = L.layerGroup();
     if (ly.kind === 'point') {
-      const st = ly.style || {};
-      data.forEach(p => L.circleMarker(p, {radius: (st.s || 4) > 10 ? 5 : 2.5, color: st.color, fillColor: st.color, fillOpacity: 1,
-        weight: (st.marker === 's') ? 2 : 0, interactive: false, renderer: bgR}).addTo(g));
+      data.forEach(p => { const st = (ly.styles && ly.styles[p[2]]) || ly.style || {};
+        const m = L.circleMarker([p[0], p[1]], {radius: (st.s || 4) > 10 ? 5 : 2.5, color: st.color, fillColor: st.color, fillOpacity: 1,
+          weight: (st.marker === 's') ? 2 : 0, interactive: !!p[3], renderer: bgR});
+        if (p[3]) m.bindTooltip(p[3]);   // hover text, e.g. a shop's brand, name and size
+        m.addTo(g); });
     } else {
       L.geoJSON(data, {style: f => { const st = ly.styles ? (ly.styles[f.properties.s] || {}) : ly.style;
         return ly.kind === 'line' ? lineStyle(st) : polyStyle(st); }, interactive: false, pane: 'bgPane'}).addTo(g);

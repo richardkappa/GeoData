@@ -87,6 +87,14 @@ def area_population(full: Spine, area_col: str, value: np.ndarray) -> pa.Table:
     return pa.table({area_col: enc.dictionary, "pop": tot})
 
 
+def _outside(sp, countries) -> np.ndarray | None:
+    """True for postcodes outside `countries` (first letter of ctry26cd: E, W, S, N), or None if not set."""
+    if not countries or "ctry26cd" not in sp.table.column_names:
+        return None
+    first = pc.utf8_slice_codeunits(pc.cast(sp.table["ctry26cd"], pa.string()), 0, 1)
+    return ~pc.fill_null(pc.is_in(first, pa.array(countries)), False).to_numpy(zero_copy_only=False)
+
+
 # ------------------------------------------------------------------ groups
 def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
     """Counts of each point dataset (and denominators) within each radius."""
@@ -102,7 +110,10 @@ def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
             log.warning("density %s skipped: %s", name, e)
             continue
         res = disc_sums(grid.bin_points(P.x, P.y), grid, sp.x, sp.y, radii)
+        blank = _outside(sp, spec.get("countries"))   # points' source only covers these countries
         for r, v in res.items():
+            if blank is not None:
+                v = np.where(blank, np.nan, v.astype("f8"))
             F.add(f"{name}_within_{_r(r)}", v, "density", f"{name} within {r} m")
             counts[(name, r)] = v
     for name in d.get("denominators", ["residents", "households", "addresses"]):
@@ -113,6 +124,18 @@ def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
         for r, v in res.items():
             F.add(f"{name}_within_{_r(r)}", np.round(v, 1), "density", f"estimated {name} within {r} m")
             counts[(name, r)] = v
+    # distinct: how many of a list of point sets have at least one point within the radius (e.g. brands)
+    for name, spec in (d.get("distinct") or {}).items():
+        r = spec.get("radius", radii[-1])
+        have = [counts[(p, r)] for p in spec["points"] if (p, r) in counts]
+        if len(have) < len(spec["points"]):
+            log.warning("distinct %s skipped: needs every point set in densities.points at radius %s", name, r)
+            continue
+        v = np.sum([c > 0 for c in have], axis=0).astype("f8")
+        blank = np.any([~np.isfinite(c) for c in have], axis=0)   # blank where any set is blank
+        v[blank] = np.nan
+        F.add(f"{name}_within_{_r(r)}", v, "density",
+              f"number of {spec.get('what', name)} with a store within {r} m")
     return counts, radii
 
 
@@ -140,9 +163,14 @@ def run_nearest(F: Features, cfg, data_dir, full, bbox_pad):
             log.warning("nearest %s skipped: %s", name, e)
             continue
         d, _ = nearest.nearest_points(sp.x, sp.y, P.x, P.y)
+        blank = _outside(sp, cfg["points"][name].get("countries"))
+        if blank is not None:
+            d = np.where(blank, np.nan, d)
         F.add(f"dist_{name}_m", np.round(d, 1), "nearest", f"straight-line metres to nearest {name}")
         if nc.get("second_nearest") and name in nc["second_nearest"] and len(P.x) > 1:
             d2, _ = nearest.nearest_points(sp.x, sp.y, P.x, P.y, k=2)
+            if blank is not None:
+                d2[blank] = np.nan
             F.add(f"dist_{name}_2nd_m", np.round(d2[:, 1], 1), "nearest",
                   f"metres to the second-nearest {name} (choice / resilience)")
     for name, spec in (nc.get("lines") or {}).items():
@@ -201,10 +229,7 @@ def run_landcover(F: Features, cfg, data_dir, grid, bbox_pad):
                 continue
             cov = grid.coverage(geoms)
         res = disc_sums(cov, grid, sp.x, sp.y, spec.get("radii", radii))   # a layer may set its own radii
-        blank = None   # countries: [E] blanks postcodes elsewhere (the layer's source only covers those)
-        if spec.get("countries") and "ctry26cd" in sp.table.column_names:
-            first = pc.utf8_slice_codeunits(pc.cast(sp.table["ctry26cd"], pa.string()), 0, 1)
-            blank = ~pc.fill_null(pc.is_in(first, pa.array(spec["countries"])), False).to_numpy(zero_copy_only=False)
+        blank = _outside(sp, spec.get("countries"))   # countries: [E] blanks postcodes elsewhere
         for r, v in res.items():
             v = np.round(v / disc_cells(r, grid.res), 3)
             if blank is not None:

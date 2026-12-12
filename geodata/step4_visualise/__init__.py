@@ -122,7 +122,7 @@ function makeScale(vals, meta) {
     const col = v => { if (typeof v !== 'number') return null; let k = 0; while (k < br.length && v > br[k]) k++; return DIV[k]; };
     const r = x => +x.toPrecision(2);
     const rows = DIV.map((c, k) => [c, k === 0 ? 'below ' + fmt(r(br[0])) : k === 7 ? 'above ' + fmt(r(br[6])) : fmt(r(br[k - 1])) + ' to ' + fmt(r(br[k]))]);
-    return {col, rows, n: nums.length, note: 'blue = fall, red = rise; centred on zero'};
+    return {col, rows, n: nums.length, note: meta.note || 'blue = fall, red = rise; centred on zero'};
   }
   const br = [...new Set([1, 2, 3, 4, 5, 6, 7].map(k => q(k / 8)))];
   const idx = k => Math.round(k * (PAL.length - 1) / Math.max(br.length, 1));

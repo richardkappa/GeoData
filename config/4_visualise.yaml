@@ -98,6 +98,10 @@ derived:
     expr: voa_band_d_pct + voa_band_e_pct + voa_band_f_pct + voa_band_g_pct + voa_band_h_pct
     uses: [voa_band_d_pct, voa_band_e_pct, voa_band_f_pct, voa_band_g_pct, voa_band_h_pct]
   green_belt_pct: {expr: in_green_belt * 100, uses: [in_green_belt], fill: {in_green_belt: 0}}
+  # Booths or Waitrose: km further to the nearest Waitrose than to the nearest Booths (+ = Booths nearer), capped at 30
+  booths_vs_waitrose_km:
+    expr: ((dist_waitrose_m - dist_booths_m) / 1000).clip(-30, 30)
+    uses: [dist_waitrose_m, dist_booths_m]
 
 # --- featured maps on the index page (links straight to a view) ---------------
 # police.uk has no data from Greater Manchester Police (its 10 boroughs): crime variables are blanked
@@ -129,6 +133,8 @@ featured:
      text: 'Average Attainment 8 (GCSE) of the nearest secondary school, England'}
   - {title: Homes rated EPC A to C, href: 'choropleths.html#geo=local_authorities&var=epc_rating_abc_pct',
      text: 'Share of homes whose latest energy certificate is band A, B or C'}
+  - {title: 'Booths or Waitrose?', href: 'choropleths.html#geo=msoa&var=booths_vs_waitrose_km&bg=0',
+     text: 'Which upmarket supermarket is nearer: red where Booths wins, blue where Waitrose does (MSOAs, England and Wales)'}
   - {title: Small multiples, href: small_multiples.html, text: Nine variables side by side on the same cartogram}
   - {title: Serious road collisions by neighbourhood, href: 'choropleths.html#geo=msoa&var=collisions_ksi_per_1000_res_yr_nbhd_2step&bg=0',
      text: 'Fatal or serious collisions per 1,000 residents a year, pooled over LSOAs within 2 boundaries'}
@@ -273,6 +279,14 @@ minimaps:
        filter: {facstatus: Operational}, style: {color: '#6a3d9a', s: 5, zorder: 7}}
     - {name: GP surgery, show: false, static: false, file: nhs_ods/gp_practices.parquet, kind: point, filter: {status_code: ACTIVE},
        style: {color: '#0b7a75', marker: s, s: 20, zorder: 8}}
+    # supermarkets and grocery stores (GEOLYTIX Retail Points, GB), coloured by brand; hover: brand, store, size
+    # (no street address). Colours are deliberately not the retailers' own brand colours
+    - {name: Supermarket, show: false, static: false, file: geolytix/retail_points.parquet, kind: point, by: brand,
+       tip: [brand, store_name, size_band_m2],
+       styles: {Tesco: {color: '#7b3294'}, "Sainsbury's": {color: '#1b9e77'}, Asda: {color: '#8c564b'},
+                Morrisons: {color: '#e7298a'}, Aldi: {color: '#66a61e'}, Lidl: {color: '#17becf'},
+                Co-op: {color: '#bcbd22'}, Waitrose: {color: '#1f3a93'}, M&S: {color: '#d62728'},
+                Iceland: {color: '#000000'}, Booths: {color: '#ff7f0e'}, Other: {color: '#aaaaaa'}}}
 
 # --- hex cartograms ---------------------------------------------------------
 # Postcode values averaged to each area (weighted by residents: Census 2021 ts001_total shared over each
@@ -339,6 +353,25 @@ cartograms:
     walk_supermarkets_min:                        Walking time to nearest supermarket (minutes)
     walk_takeaways_min:                           Walking time to nearest takeaway (minutes)
     rail_stations_within_15min_walk:              {label: Railway stations within a 15-minute walk, countries: [E, W, S]}
+    # supermarkets by brand (GEOLYTIX Retail Points; Great Britain)
+    dist_grocery_stores_m:                        {label: 'Distance to the nearest grocery store or supermarket (m; GEOLYTIX)', countries: [E, W, S]}
+    dist_large_supermarkets_m:                    {label: 'Distance to the nearest large supermarket, 1,400 m² or more (m; GEOLYTIX)', countries: [E, W, S]}
+    dist_tesco_m:                                 {label: 'Distance to the nearest Tesco (m)', countries: [E, W, S]}
+    dist_sainsburys_m:                            {label: 'Distance to the nearest Sainsbury''s (m)', countries: [E, W, S]}
+    dist_asda_m:                                  {label: 'Distance to the nearest Asda (m)', countries: [E, W, S]}
+    dist_morrisons_m:                             {label: 'Distance to the nearest Morrisons (m)', countries: [E, W, S]}
+    dist_aldi_m:                                  {label: 'Distance to the nearest Aldi (m)', countries: [E, W, S]}
+    dist_lidl_m:                                  {label: 'Distance to the nearest Lidl (m)', countries: [E, W, S]}
+    dist_coop_m:                                  {label: 'Distance to the nearest Co-op (m)', countries: [E, W, S]}
+    dist_waitrose_m:                              {label: 'Distance to the nearest Waitrose (m)', countries: [E, W, S]}
+    dist_m_and_s_m:                               {label: 'Distance to the nearest M&S food store (m)', countries: [E, W, S]}
+    dist_iceland_m:                               {label: 'Distance to the nearest Iceland (m)', countries: [E, W, S]}
+    dist_booths_m:                                {label: 'Distance to the nearest Booths (m; North West England)', countries: [E, W, S]}
+    booths_vs_waitrose_km:                        {label: 'Booths or Waitrose: which is nearer? (km closer, capped at 30)', scale: diverging, countries: [E, W, S],
+                                                   legend_note: 'red = Booths nearer, blue = Waitrose nearer; centred on zero'}
+    grocery_stores_within_1km:                    {label: 'Grocery stores and supermarkets within 1 km (GEOLYTIX)', countries: [E, W, S]}
+    large_supermarkets_within_5km:                {label: 'Large supermarkets (1,400 m² or more) within 5 km', countries: [E, W, S]}
+    grocery_brands_within_5km:                    {label: 'Main supermarket brands with a store within 5 km (of 11)', countries: [E, W, S]}
     # road safety by LSOA neighbourhood (03_features.py neighbours group)
     collisions_per_1000_res_yr_lsoa:              {label: 'Road collisions per 1,000 residents per year (own LSOA)', countries: [E, W]}
     collisions_per_1000_res_yr_nbhd_2step:        {label: 'Road collisions per 1,000 residents per year (LSOAs within 2 boundaries)', countries: [E, W]}
@@ -455,6 +488,8 @@ choropleths:
                         key: lad26cd, name_col: lad26nm, code: lad26cd, simplify_m: 150}
     msoa:              {label: MSOAs (England and Wales), file: ons_boundaries/msoa21.parquet,
                         key: msoa21cd, name_col: msoa21nm, code: msoa21cd, simplify_m: 40}
+    counties:          {label: Ceremonial counties, file: ons_boundaries/ceremonial_counties.parquet,
+                        key: cty_code, name_col: cty_name, code: cty_code, simplify_m: 300}   # built by counties.py
   grid_km: [2.5, 5, 10, 25, 50]   # OS national grid squares built from postcode coordinates
   h3_res: [4, 5, 6, 7]            # Uber H3 hexagons (h3geo.org): ~1,770 / 250 / 36 / 5 km² each
   variables: *area_variables
@@ -487,6 +522,8 @@ dynamic:
     constituencies:    {label: Westminster constituencies (2024), file: ons_boundaries/westminster_2024.parquet,
                         key: pcon24cd, name_col: pcon24nm, code: pcon24cd, simplify_m: 500, cells: 512, passes: 10,
                         min_part_km2: 15}
+    counties:          {label: Ceremonial counties, file: ons_boundaries/ceremonial_counties.parquet, key: cty_code,
+                        name_col: cty_name, code: cty_code, simplify_m: 1500, cells: 512, passes: 10, min_part_km2: 15}
   variables: *area_variables
 
 # --- road networks (network views in the map explorer) -----------------------
@@ -528,7 +565,7 @@ farming:
     farm_pigs_per_km2: {label: Pigs per km², cover: 'England, Scotland, Northern Ireland (2025) and Wales (2019); Welsh figures are low: many are suppressed'}
     farm_poultry_per_km2: {label: Poultry per km², cover: 'England, Scotland, Northern Ireland (2025) and Wales (2019); Welsh figures are low: many are suppressed'}
     farm_sheep_per_cow: {label: Sheep per head of cattle}
-    farm_farmed_land_pct: {label: 'Farmed land: % of the council''s land'}
+    farm_farmed_land_pct: {label: 'Farmed land: % of all land'}
     farm_grassland_pct: {label: 'Grassland: % of farmed land'}
     farm_crops_pct: {label: 'Crops: % of farmed land'}
     farm_cereals_pct: {label: 'Cereals: % of farmed land', cover: 'England, Northern Ireland (2025) and Wales (2019); Scotland does not publish cereals by council'}
@@ -550,6 +587,7 @@ heatmaps:
     pubs_bars:         Pubs, bars and nightclubs
     restaurants_cafes: Restaurants and cafes
     supermarkets:      Supermarkets
+    coop:              {label: Co-op food stores (Great Britain), note: GEOLYTIX Retail Points; all co-operative societies}
     schools:           Schools
     gp_practices:      GP practices
     care_homes:        Care homes
