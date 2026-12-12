@@ -2,13 +2,26 @@
 
 "Which statistic is this?": a guessing game on H3 hexagons covering England and Wales, live at https://richardkappa.co.uk/geodata/hexgame/. `index.html` is the page; it reads JSON from `data/r6/` next to it.
 
-Rebuild (after steps 2-3; outputs go to `data/game_h3/`, which is git-ignored):
+Four games, picked on the landing screen. "Which statistic is this?": six maps, challenge (streak) or design your own quiz. "Higher or lower": ten pairs of counties, pick the higher one, or a challenge streak. "Name the counties": all 55 ceremonial counties of England and Wales light up one at a time in random order; easy mode is multiple choice, expert mode means typing the name (forgiving about "-shire", common short names and small typos). "Warped map": the counties become a cartogram (Dougenik rubber-sheet, worked out in the browser) sized by one stat, guess which from four; six maps or a challenge streak. The county games use `data/counties/` (`areas.json` boundaries from the ceremonial counties file that comes with OS Boundary-Line, OGL; `values.json` values), made by `build_la.py` from the r6 hexagons (resident-weighted; land-weighted for geology and farming).
+
+## Workflow
+
+This folder is the source of truth: `index.html` and `data/` here match `/geodata/hexgame/` on the site, file for file.
+
+- Live page may have been changed elsewhere? Run `./pull_live.sh` first and commit any drift.
+- Edit files here and test locally (`python -m http.server` in this folder).
+- Commit, then run `./deploy.sh` (`--dry-run` to preview). It backs up the live copies of changed files on the server, then uploads them one by one.
+
+The scripts run in Git Bash and read server details from `secrets/hexgame_deploy.env`, outside the repo.
+
+## Rebuild the data
+
+After steps 2-3. Intermediate files go to `data/game_h3/` (git-ignored); `<out>` can be `hexgame/data`.
 
 ```
 python hexgame/extract_slim.py; python hexgame/extract_extra.py; python hexgame/extract_new.py; python hexgame/mot_area.py
 python hexgame/build_h3.py data/game_h3/postcodes_slim.parquet <out> 6 500
-python hexgame/add_geology.py <out>/r6 data; python hexgame/add_farming.py <out>/r6 data
+python hexgame/add_geology.py <out>/r6 data; python hexgame/add_farming.py <out>/r6 data; python hexgame/add_names.py <out>/r6 data
+python hexgame/build_la.py <out>/r6 data <out>/counties counties; python hexgame/add_booths.py <out>/r6 data <out>/counties
 python hexgame/score_stats.py <out>/r6
 ```
-
-Then upload `index.html` and `<out>/r6/*` to `/geodata/hexgame/` and `/geodata/hexgame/data/r6/`.

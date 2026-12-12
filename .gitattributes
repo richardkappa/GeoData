@@ -1,0 +1,3 @@
+# Hex game web files: keep bytes identical to the live site
+hexgame/index.html -text
+hexgame/data/** -text
