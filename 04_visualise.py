@@ -154,7 +154,7 @@ def main(argv=None) -> int:
                      'cartogram</li>')
     if (out_dir / "heatmaps.html").exists():
         links.append('<li><a href="heatmaps.html">Heat maps</a>: where things are concentrated (crime, collisions, '
-                     'listed buildings, food outlets, house sales...)</li>')
+                     'listed buildings, food outlets, house sales, earthquakes...)</li>')
     if (out_dir / "geology.html").exists():
         links.append('<li><a href="geology.html">Geology</a>: the rocks under Britain (BGS 1:625,000 map): rock type, age '
                      'and superficial deposits as selectable layers, with fault lines</li>')
