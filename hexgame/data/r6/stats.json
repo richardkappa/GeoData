@@ -100,10 +100,10 @@
    "similar": [
     "max_temp",
     "sheep",
+    "quakes",
     "cereals",
     "cattle",
-    "snow",
-    "elevation"
+    "snow"
    ]
   },
   {
@@ -413,12 +413,12 @@
    "median": 9.3,
    "regional": 0.18,
    "similar": [
+    "quakes",
     "sunshine",
     "coal",
     "fires",
     "car_age",
-    "max_temp",
-    "house_price"
+    "quake_m4_dist"
    ]
   },
   {
@@ -752,9 +752,9 @@
     "dwelling_fires",
     "car_age",
     "house_price",
+    "quakes",
     "takeaways",
-    "coal",
-    "oil_heating"
+    "coal"
    ]
   },
   {
@@ -774,8 +774,8 @@
     "elevation",
     "sunshine",
     "clay",
-    "car_age",
-    "fires"
+    "quakes",
+    "car_age"
    ]
   },
   {
@@ -961,10 +961,10 @@
    "similar": [
     "coal",
     "oil_heating",
+    "quakes",
     "sunshine",
     "car_age",
-    "house_price",
-    "density"
+    "quake_m4_dist"
    ]
   },
   {
@@ -1005,8 +1005,8 @@
     "mot_fail",
     "booths_waitrose",
     "motorway",
-    "snow",
-    "green_belt"
+    "quakes",
+    "snow"
    ]
   },
   {
@@ -1113,7 +1113,7 @@
     "sheep",
     "snow",
     "cattle",
-    "cereals"
+    "quakes"
    ],
    "dict": "bgs_geology"
   },
@@ -1266,9 +1266,75 @@
     "sunshine",
     "max_temp",
     "car_age",
+    "quakes",
     "fires",
-    "wheat",
+    "wheat"
+   ]
+  },
+  {
+   "id": "quakes",
+   "name": "Earthquakes nearby",
+   "unit": "earthquakes",
+   "source": "BGS UK earthquake catalogue: magnitude 2 and over within 50 km, 1980 to date. Contains British Geological Survey materials © UKRI 2026",
+   "role": "answer",
+   "dict": "quakes_m2_within_50km",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0,
+   "max": 145,
+   "median": 16.0,
+   "regional": 0.71,
+   "similar": [
+    "sunshine",
+    "quake_max",
+    "quake_m4_dist",
+    "max_temp",
+    "fires",
     "snow"
+   ]
+  },
+  {
+   "id": "quake_max",
+   "name": "Biggest earthquake on record nearby",
+   "unit": "ML",
+   "source": "BGS UK earthquake catalogue: largest within 50 km, 1382 to date (local magnitude; before 1970 estimated from felt reports). Contains British Geological Survey materials © UKRI 2026",
+   "role": "answer",
+   "dict": "quake_max_ml_within_50km",
+   "cells": 4100,
+   "filled": 0,
+   "min": 2.3,
+   "max": 5.8,
+   "median": 4.5,
+   "regional": 0.56,
+   "similar": [
+    "quake_m4_dist",
+    "quakes",
+    "house_price",
+    "max_temp",
+    "sunshine",
+    "snow"
+   ]
+  },
+  {
+   "id": "quake_m4_dist",
+   "name": "Distance to a magnitude 4+ earthquake",
+   "unit": "km",
+   "source": "BGS UK earthquake catalogue: straight line to the nearest of magnitude 4 and over, 1382 to date. Contains British Geological Survey materials © UKRI 2026",
+   "role": "answer",
+   "dict": "dist_quake_m4_m",
+   "cells": 4100,
+   "filled": 0,
+   "min": 1.1,
+   "max": 106.0,
+   "median": 30.9,
+   "regional": 0.56,
+   "similar": [
+    "quake_max",
+    "quakes",
+    "sunshine",
+    "house_price",
+    "fires",
+    "max_temp"
    ]
   }
  ]
