@@ -134,7 +134,7 @@ sources:
     gaps: 'BRES counts are rounded; jobs are counted where people work, not where they live; MSOA values shared by every postcode in it'
   energy_postcode:
     theme: 'People, deprivation, income, energy, vehicles'
-    description: 'DESNZ domestic electricity and gas use by postcode'
+    description: 'DESNZ domestic electricity and gas use by postcode, and the share of homes with mains gas (gas meters as a % of electricity meters)'
     website: 'https://www.gov.uk/'
     dataset: 'https://www.gov.uk/government/collections/sub-national-electricity-consumption-data'
     guide: 'https://www.gov.uk/government/publications/postcode-level-domestic-gas-and-electricity-consumption-about-the-data'
@@ -432,7 +432,7 @@ sources:
     gaps: 'Only major roads, railways and large urban areas were modelled; blank means below 55 dB or not modelled'
   repd:
     theme: 'Environment, heritage, climate'
-    description: 'DESNZ Renewable Energy Planning Database: wind, solar, battery and energy-from-waste sites with their planning status'
+    description: 'DESNZ Renewable Energy Planning Database: wind, solar, battery, energy-from-waste, landfill gas and anaerobic digestion sites with their planning status'
     website: 'https://www.gov.uk/government/organisations/department-for-energy-security-and-net-zero'
     dataset: 'https://www.gov.uk/government/publications/renewable-energy-planning-database-quarterly-extract'
     guide: 'User guide on the dataset page'
@@ -487,6 +487,18 @@ sources:
     coverage: 'UK and Ireland with surrounding seas (49-63°N, 12°W-5°E); offshore earthquakes count'
     imputation: 'none. Magnitudes are local magnitude (ML); before 1970 they are estimated from felt reports'
     gaps: 'Small earthquakes were missed before the BGS network grew (counts start in 1980, when magnitude 2+ is complete); historical records (before 1970) favour populated areas. Includes induced events (coal mining, fracking): BGS flags only some of these, so swarms near old coalfields count too'
+  fuel_finder:
+    theme: 'Transport and access'
+    description: 'Fuel Finder: every UK petrol station with its brand, location, amenities and current prices, which retailers must report within 30 minutes of a change'
+    website: 'https://www.gov.uk/government/collections/fuel-finder'
+    dataset: 'https://www.developer.fuel-finder.service.gov.uk/fuel-finder/access-latest-fuelprices'
+    guide: 'https://www.developer.fuel-finder.service.gov.uk/fuel-finder/info-recipient/csv-guide'
+    licence: OGL
+    commercial: true
+    note: 'Statutory open data under the Motor Fuel Price (Open Data) Regulations 2025. Prices are a snapshot from the CSV of 14 December 2026, 4 pm'
+    coverage: 'UK'
+    imputation: 'none. Prices under 100p a litre, E10 over 200p and E5/diesel over 230p are dropped as likely typos'
+    gaps: 'Prices change daily, so price variables show one day; temporarily closed forecourts are left out'
   storm_overflows:
     theme: 'Environment, heritage, climate'
     description: 'Environment Agency Event Duration Monitoring (EDM) storm overflow annual returns: every storm overflow in England with its outlet grid reference, spill count (12/24-hour counting) and total spill hours, 2025 and 2024'

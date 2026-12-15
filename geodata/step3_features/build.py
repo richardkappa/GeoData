@@ -193,6 +193,9 @@ def run_nearest(F: Features, cfg, data_dir, full, bbox_pad):
             log.warning("nearest %s skipped: %s", name, e)
             continue
         d = nearest.nearest_polygons(sp.x, sp.y, geoms, step)
+        blank = _outside(sp, spec.get("countries"))   # e.g. Natural England layers: England only
+        if blank is not None:
+            d = np.where(blank, np.nan, d)
         F.add(f"dist_{name}_m", np.round(d, 0), "nearest", f"metres to nearest {name} (0 = inside)")
 
 
@@ -430,6 +433,18 @@ def run_reach(F: Features, cfg, data_dir, full, g, bbox):
             val = np.where(den >= float(ph.get("min_population", 1000)), num / den * scale, np.nan)
         F.add(name, np.round(val, 3), "network",
               ph.get("note") or f"{of} per {scale:,.0f} people within the same reach ({per})")
+    # spread: standard deviation of a value over the points within the same reach, from reach measures of the
+    # value's sum, the sum of its square and the point count (`spread:` in the config; blank below min_n points)
+    for name, sd in (rc.get("spread") or {}).items():
+        need = [sd.get("sum"), sd.get("sum_sq"), sd.get("count")]
+        if any(c not in F.cols for c in need):
+            log.warning("reach spread %s skipped: needs %s", name, ", ".join(map(str, need)))
+            continue
+        s1, s2, n = (np.asarray(pa.array(F.cols[c]).to_numpy(zero_copy_only=False), dtype="f8") for c in need)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            var = np.where(n >= float(sd.get("min_n", 3)), s2 / n - (s1 / n) ** 2, np.nan)
+        F.add(name, np.round(np.sqrt(np.clip(var, 0, None)), 2), "network",
+              sd.get("note") or f"standard deviation of {sd.get('what', 'the value')} over the points within the same reach")
 
 
 def run_water(F: Features, cfg, data_dir, full, bbox_pad, tif):

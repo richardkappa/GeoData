@@ -41,6 +41,8 @@ joins:
   # --- postcode-level datasets ----------------------------------------------
   - {name: electricity, type: postcode, file: energy_postcode/electricity.parquet}
   - {name: gas, type: postcode, file: energy_postcode/gas.parquet}
+  - {name: gas_share, type: postcode, file: energy_postcode/gas_share.parquet,
+     note: gas meters as a % of electricity meters (share of homes on mains gas; 0 where DESNZ has no gas row)}
   - {name: uprn_count, type: summary, summary: uprn_count, file: ons_nsul/nsul.parquet,
      note: number of addresses (UPRNs) in the postcode}
   - {name: land_registry, type: summary, summary: land_registry, standard_only: true,
@@ -119,6 +121,9 @@ joins:
   # energy certificates (latest per home, England and Wales): the postcode (3+ homes) and its LSOA
   - {name: epc_postcode, type: postcode, file: epc/epc_postcode.parquet, prefix: epc_, optional: true}
   - {name: epc_lsoa, type: area, spine_col: lsoa21cd, file: epc/epc_lsoa.parquet, prefix: epc_lsoa_, optional: true}
+  # road collisions located in the postcode's LSOA and MSOA (STATS19, years extracted): % dark, 60+ mph, weekend, rain/snow
+  - {name: collisions_lsoa, type: area, spine_col: lsoa21cd, file: road_safety/collision_lsoa.parquet, prefix: lsoa_, optional: true}
+  - {name: collisions_msoa, type: area, spine_col: msoa21cd, file: road_safety/collision_msoa.parquet, prefix: msoa_, optional: true}
   # Scotland has no street-level crime (police.uk covers England, Wales and NI): council-area rates instead
   # tap water (Stream, each company's latest 12 months; England and Wales, not every company publishes):
   # mean result of the samples in the postcode's LSOA and, pooled, in its MSOA (few samples per LSOA)

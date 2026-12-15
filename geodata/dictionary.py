@@ -43,6 +43,7 @@ LOOKUP_THEMES = [
     ("Workplaces and jobs (Nomis, MSOA)", r"^business_counts"),
     ("Planning designations (planning.data.gov.uk)", r"^planning_data"),
     ("Energy certificates (EPC, postcode and LSOA)", r"^epc"),
+    ("Road collisions by area (STATS19, LSOA and MSOA)", r"^road_safety"),
     ("Flood risk (Environment Agency)", r"^environment_agency"),
     ("Road and rail noise (Defra)", r"^noise"),
     ("Broadband and mobile (Ofcom)", r"^ofcom"),
@@ -111,6 +112,8 @@ FEATURE_METHODS = {
 
 # step 3 columns -> the catalogue sources whose gaps they inherit (first match wins), plus method gaps
 FEATURE_GAP_RULES = [
+    (r"nature_reserve|ramsar|^dist_(sac|spa)_m$", ["natural_england"]),
+    (r"allotment|play_space|cemeter|golf|tennis|bowling|religious", ["os_open"]),
     (r"ofsted", ["ofsted"]),
     (r"quake", ["bgs_earthquakes"]),
     (r"ks2_|attainment8", ["school_results"]),
@@ -118,7 +121,9 @@ FEATURE_GAP_RULES = [
     (r"bathing", ["bathing_water"]),
     (r"wfd_", ["wfd_status"]),
     (r"brownfield|green_belt|article_4|tree_preservation", ["planning_data"]),
-    (r"wind_farm|solar_farm|energy_from_waste", ["repd"]),
+    (r"wind_farm|solar_farm|energy_from_waste|landfill_gas|battery_storage|anaerobic", ["repd"]),
+    (r"fuel", ["fuel_finder"]),
+    (r"gas_grid", ["energy_postcode"]),
     (r"scot_crime", ["scotland_crime"]),
     (r"crime|burglar|antisocial|vehicle_crime|violent|stop_search", ["police"]),
     (r"collision|casualt", ["road_safety"]),
@@ -134,7 +139,7 @@ FEATURE_GAP_RULES = [
     (r"takeaway|pub|restaurant|supermarket", ["fsa"]),
     (r"hospital|care_home", ["cqc"]),
     (r"rail_footfall", ["rail_usage"]),
-    (r"listed|monument", ["historic_england"]),
+    (r"listed|monument|battlefield", ["historic_england"]),
     (r"per_\d+_(residents|households)|population|residents", ["census_2021"]),
 ]
 GROUP_GAPS = {

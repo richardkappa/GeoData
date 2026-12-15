@@ -316,6 +316,9 @@ sources:
   bgs_earthquakes:        # BGS UK earthquake catalogue (1382 to date), ~14,000 events from the BGS database search
     enabled: true                 # free with acknowledgement: "Contains British Geological Survey materials © UKRI"
 
+  fuel_finder:            # Fuel Finder (DESNZ): every UK petrol station with prices, ~8,200. OGL. The download link is
+    enabled: true                 # made in the browser: save the CSV into data/1_raw/fuel_finder/ (newest is used)
+
   # --- farming ------------------------------------------------------------------
   crome:                  # RPA Crop Map of England: ~32m hexagons (0.42 ha), CSV by county from the Defra WFS (~2 GB). OGL
     enabled: true

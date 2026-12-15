@@ -230,6 +230,17 @@ minimaps:
     climate_sunshine_hours_avg:                   Annual sunshine, 2023-25 average (hours)
     climate_temp_mean_c_avg:                      Mean temperature, 2023-25 average (°C)
     uprn_count:                                   Addresses in the postcode
+    # energy and fuel (added December 2026)
+    gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
+    dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
+    dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
+    dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
   size_m: 5000
   columns: 4                 # maps per row in the gallery
   dpi: 110
@@ -295,6 +306,10 @@ minimaps:
     - {name: Storm overflow, show: false, static: false, file: storm_overflows/overflows.parquet, kind: point, by: high_spill,
        tip: [site_name, company, spill_count, spill_hours],
        styles: {Y: {color: '#c0392b', s: 14, zorder: 8}, N: {color: '#7f8c8d', s: 6, zorder: 7}}}
+    # petrol stations (Fuel Finder, UK): supermarket forecourts in green; hover: name, brand, prices (pence a litre)
+    - {name: Petrol station, show: false, static: false, file: fuel_finder/forecourts.parquet, kind: point, by: supermarket,
+       filter: {open: Y}, tip: [name, brand, e10_p, diesel_p],
+       styles: {Y: {color: '#2e8b57', s: 9, zorder: 7}, N: {color: '#d35400', s: 7, zorder: 7}}}
     - {name: Bathing water, show: false, static: false, file: bathing_water/bathing_waters.parquet, kind: point, by: classification,
        tip: [name, classification, kind],
        styles: {Excellent: {color: '#1a9850', marker: s, s: 26}, Good: {color: '#91cf60', marker: s, s: 26},
@@ -501,6 +516,59 @@ cartograms:
     dist_bathing_waters_m:       {label: 'Distance to the nearest designated bathing water (m; England and Wales)', countries: [E, W]}
     dist_bathing_waters_excellent_m: {label: 'Distance to the nearest Excellent bathing water (m; England and Wales)', countries: [E, W]}
     nearest_bathing_water_score: {label: 'Class of the nearest bathing water (4 Excellent .. 1 Poor; England and Wales)', countries: [E, W]}
+    # energy and fuel (added December 2026)
+    gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
+    dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
+    dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
+    dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    rate_fuel_stations:          {rate: fuel_stations, per: residents, scale: 10000, label: 'Petrol stations per 10,000 residents (Fuel Finder)'}
+    # homes: heating, solar and glazing from energy certificates (latest per home, the postcode's LSOA; added December 2026)
+    epc_lsoa_heat_pump_pct:       {label: 'Homes heated by a heat pump (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_solar_pv_pct:        {label: 'Homes with solar panels (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_open_fireplace_pct:  {label: 'Homes with an open fireplace (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_double_or_better_glazing_pct: {label: 'Homes fully double or triple glazed (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_fuel_mains_gas_pct:  {label: 'Homes heated mainly by mains gas (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_fuel_electric_pct:   {label: 'Homes heated mainly by electricity (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_fuel_oil_pct:        {label: 'Homes heated mainly by oil (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_fuel_lpg_pct:        {label: 'Homes heated mainly by LPG (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_fuel_solid_pct:      {label: 'Homes heated mainly by coal, wood or biomass (%, EPC; England and Wales)', countries: [E, W]}
+    epc_lsoa_co2_per_m2_median:   {label: 'Typical CO2 from homes (kg per m² a year, EPC; England and Wales)', countries: [E, W]}
+    # green spaces by type (OS Open Greenspace; Great Britain)
+    dist_allotments_m:            {label: 'Distance to the nearest allotments or community garden (m; OS Open Greenspace)', countries: [E, W, S]}
+    dist_play_space_m:            {label: 'Distance to the nearest play area (m; OS Open Greenspace)', countries: [E, W, S]}
+    dist_cemetery_m:              {label: 'Distance to the nearest cemetery (m; OS Open Greenspace)', countries: [E, W, S]}
+    dist_golf_course_m:           {label: 'Distance to the nearest golf course (m; OS Open Greenspace)', countries: [E, W, S]}
+    dist_tennis_court_m:          {label: 'Distance to the nearest tennis court (m; OS Open Greenspace)', countries: [E, W, S]}
+    dist_bowling_green_m:         {label: 'Distance to the nearest bowling green (m; OS Open Greenspace)', countries: [E, W, S]}
+    allotments_within_5km:        {label: 'Allotment sites within 5 km (OS Open Greenspace)', countries: [E, W, S]}
+    play_spaces_within_1km:       {label: 'Play areas within 1 km (OS Open Greenspace)', countries: [E, W, S]}
+    golf_courses_within_5km:      {label: 'Golf courses within 5 km (OS Open Greenspace)', countries: [E, W, S]}
+    # heritage and nature designations (Historic England, Natural England; England only)
+    scheduled_monuments_within_5km: {label: 'Scheduled monuments within 5 km (Historic England)', countries: [E]}
+    dist_scheduled_monument_m:    {label: 'Distance to the nearest scheduled monument (m; Historic England)', countries: [E]}
+    dist_battlefield_m:           {label: 'Distance to the nearest registered battlefield (m; Historic England)', countries: [E]}
+    listed_top_grades_within_5km: {label: 'Grade I and II* listed buildings within 5 km (Historic England)', countries: [E]}
+    dist_national_nature_reserve_m: {label: 'Distance to the nearest National Nature Reserve (m; Natural England)', countries: [E]}
+    dist_sac_m:                   {label: 'Distance to the nearest Special Area of Conservation (m, 0 = inside; Natural England)', countries: [E]}
+    dist_spa_m:                   {label: 'Distance to the nearest Special Protection Area for birds (m, 0 = inside; Natural England)', countries: [E]}
+    dist_ramsar_m:                {label: 'Distance to the nearest Ramsar wetland (m, 0 = inside; Natural England)', countries: [E]}
+    # road collisions by conditions (STATS19, 2021-25): pooled over the MSOA, and within 5 km
+    msoa_collisions_dark_pct:     {label: 'Road collisions in darkness (% of collisions in the MSOA, 2021-25; England and Wales)', countries: [E, W]}
+    msoa_collisions_60mph_pct:    {label: 'Road collisions on 60-70 mph roads (% of collisions in the MSOA, 2021-25; England and Wales)', countries: [E, W]}
+    msoa_collisions_weekend_pct:  {label: 'Road collisions at weekends (% of collisions in the MSOA, 2021-25; England and Wales)', countries: [E, W]}
+    msoa_collisions_rain_snow_pct: {label: 'Road collisions in rain or snow (% of collisions in the MSOA, 2021-25; England and Wales)', countries: [E, W]}
+    collisions_dark_pct_5km:      {label: 'Road collisions in darkness (% of collisions within 5 km, 2021-25)', countries: [E, W, S]}
+    collisions_60mph_pct_5km:     {label: 'Road collisions on 60-70 mph roads (% of collisions within 5 km, 2021-25)', countries: [E, W, S]}
+    # house sales in the latest 5 years within 1 km (Land Registry; England and Wales)
+    sales_leasehold_pct_1km:      {label: 'Leasehold sales (% of sales within 1 km, latest 5 years; England and Wales)', countries: [E, W]}
+    sales_flats_pct_1km:          {label: 'Flats (% of sales within 1 km, latest 5 years; England and Wales)', countries: [E, W]}
+    sales_new_build_pct_1km:      {label: 'New builds (% of sales within 1 km, latest 5 years; England and Wales)', countries: [E, W]}
   # several variables side by side on the same cartogram (small_multiples.html)
   small_multiples:
     layouts: [local_authorities, constituencies, msoa]
@@ -577,7 +645,8 @@ networks:
 
 # --- heat maps ----------------------------------------------------------------
 # Point datasets named in config/3_features.yaml (`points:`), counted in national
-# grid cells and drawn as a heat layer. name: label | {label, note}
+# grid cells and drawn as a heat layer. name: label | {label, note, min}
+# min: {column: value} keeps points at or above each value (e.g. earthquake magnitude and year)
 # --- geology page (BGS 1:625,000 bedrock and superficial deposits) ---------------
 geology:
   simplify_m: 250                 # coverage simplification tolerance; smaller = sharper but bigger files
@@ -623,4 +692,8 @@ heatmaps:
     gp_practices:      GP practices
     care_homes:        Care homes
     bus_stops:         Bus stops
+    earthquakes:       {label: 'Earthquakes, magnitude 2+ since 1980', min: {ml: 2.0, year: 1980},
+                        note: 'BGS UK earthquake catalogue, natural and induced, onshore and offshore. Contains British Geological Survey materials © UKRI 2026'}
+    earthquakes_all:   {label: 'Earthquakes, all recorded since 1980', source: earthquakes, min: {year: 1980},
+                        note: 'Every event in the BGS catalogue, mostly too small to feel; denser where monitoring is closer. Contains British Geological Survey materials © UKRI 2026'}
 

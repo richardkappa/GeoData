@@ -11,6 +11,7 @@ import logging
 
 import pyarrow as pa
 import pyarrow.compute as pc
+import pyarrow.parquet as pq
 
 from .. import download as dl
 from .. import govuk, io
@@ -159,4 +160,27 @@ def energy(settings, params):
         t = add_postcode_ns(t, "postcode")
         io.write_table(t, out, meta={"year": y, "source": att["url"]})
         outs.append(out)
-    return outs
+    share = _gas_share(settings)
+    return outs + ([share] if share else [])
+
+
+def _gas_share(settings):
+    """``gas_share.parquet``: gas meters as a % of electricity meters in each postcode, a stand-in for the share
+    of homes on mains gas. DESNZ only publishes postcodes with 5 or more meters, so a postcode with electricity
+    but no gas row has 0-4 gas meters: counted as 0. Capped at 100."""
+    d = settings.out("energy_postcode")
+    ep, gp, out = d / "electricity.parquet", d / "gas.parquet", d / "gas_share.parquet"
+    if not (ep.exists() and gp.exists()):
+        return None
+    if out.exists() and not settings.reprocess and out.stat().st_mtime >= max(ep.stat().st_mtime, gp.stat().st_mtime):
+        return out
+    e = pq.read_table(ep, columns=["postcode_ns", "electricity_num_meters"]).to_pandas()
+    g = pq.read_table(gp, columns=["postcode_ns", "gas_num_meters"]).to_pandas()
+    m = e.merge(g, on="postcode_ns", how="left")
+    m = m[m["electricity_num_meters"] >= 5]
+    m["gas_grid_pct"] = (100 * m["gas_num_meters"].fillna(0) / m["electricity_num_meters"]).clip(upper=100).round(1)
+    log.info("energy_postcode: gas_grid_pct for %s postcodes, %.1f%% of electricity meters have a gas meter",
+             f"{len(m):,}", 100 * min(m["gas_num_meters"].sum() / m["electricity_num_meters"].sum(), 1))
+    io.write_table(pa.Table.from_pandas(m[["postcode_ns", "gas_grid_pct"]], preserve_index=False), out,
+                   meta={"from": ["electricity.parquet", "gas.parquet"]})
+    return out
