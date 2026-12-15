@@ -132,13 +132,14 @@
   <div class="card" id="home">
     <div id="htypes">
       <h2>England and Wales statistics map games</h2>
-      <div class="small" style="margin-top:0">Five games on the maps of England and Wales. Pick one.</div>
+      <div class="small" style="margin-top:0">Six games on the maps of England and Wales. Pick one.</div>
       <div class="homebtns">
         <button class="htype" id="tstat">Which statistic is this?<span>Guess which statistic raised the map, from four choices.</span></button>
         <button class="htype" id="thl">Higher or lower<span>Two counties, one statistic: pick the one that scores higher.</span></button>
         <button class="htype" id="tclue">Name the counties<span>Every county lights up in turn: name it.</span></button>
         <button class="htype" id="twarp">Warped map<span>The counties are stretched by one statistic: guess which.</span></button>
         <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
+        <button class="htype" id="triver">River, road or canal?<span>Five kilometres of line with no map: is it a river, a road or a canal?</span></button>
       </div>
     </div>
     <div id="hopts" hidden>
@@ -1060,6 +1061,7 @@ async function main() {
   $('tclue').onclick = () => showTypes('clue');
   $('twarp').onclick = () => showTypes('warp');
   $('tnear').onclick = () => showTypes('near');
+  $('triver').onclick = () => { location.href = 'river/'; };
   $('ctyform').onsubmit = e => { e.preventDefault(); typeCounty(); };
   $('tstat').onclick = () => showTypes('stat');
   $('thl').onclick = () => showTypes('hl');
