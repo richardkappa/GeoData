@@ -525,14 +525,15 @@ sources:
     gaps: 'Few samples per area (median 1 to 2 per LSOA), so LSOA values are noisy; MSOA values pool the samples. Water quality really follows water supply zones, not LSOAs. Lead depends on the house''s own pipes'
   bathing_water:
     theme: 'Environment, heritage, climate'
-    description: 'Environment Agency bathing water quality: the 463 designated bathing waters in England (sea, estuary, river and lake) with their latest classification (2026)'
+    description: 'Bathing water quality: the designated bathing waters of England (Environment Agency, 463) and Wales (Natural Resources Wales, 114), sea, estuary, river and lake, with their latest classification (2026)'
     website: 'https://environment.data.gov.uk/bwq/'
-    dataset: 'https://environment.data.gov.uk/bwq/profiles/'
+    dataset: 'https://environment.data.gov.uk/bwq/profiles/ and https://environment.data.gov.uk/wales/bathing-waters/profiles/'
     guide: 'https://environment.data.gov.uk/bwq/profiles/help-understanding-data.html'
     licence: OGL
     commercial: true
-    coverage: 'England (Wales is published by Natural Resources Wales and not included yet)'
-    imputation: 'none. Classes scored Excellent 4, Good 3, Sufficient 2, Poor 1; the one closed site is left out'
+    note: 'Contains Environment Agency and Natural Resources Wales information © Crown copyright and database right'
+    coverage: 'England and Wales'
+    imputation: 'none. Classes scored Excellent 4, Good 3, Sufficient 2, Poor 1; closed sites are left out'
     gaps: 'Only designated bathing waters: many popular swimming spots are not designated or tested'
 
   # --- farming --------------------------------------------------------------------------------------------

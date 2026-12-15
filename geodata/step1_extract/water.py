@@ -6,7 +6,7 @@
                      (England): ecological status, phosphate and priority substances.
 ``tap_water``        Stream "Domestic Water Quality" samples, one ArcGIS layer per water company and year
                      (England and Wales): hardness, nitrate, lead and conductivity, averaged per LSOA and MSOA.
-``bathing_water``    EA bathing water classifications (England): latest class per site, with coordinates.
+``bathing_water``    EA and NRW bathing water classifications (England and Wales): latest class per site.
 """
 from __future__ import annotations
 
@@ -352,9 +352,11 @@ def tap_water(settings, params):
 
 
 # ---------------------------------------------------------------------------- bathing waters
-BWQ_URL = ("https://environment.data.gov.uk/doc/bathing-water.json?_pageSize=1000&_properties="
-           "samplingPoint.easting,samplingPoint.northing,latestComplianceAssessment.complianceClassification.name,"
-           "latestComplianceAssessment.sampleYear,country.name")
+_BWQ_PROPS = ("?_pageSize=1000&_properties=samplingPoint.easting,samplingPoint.northing,"
+              "latestComplianceAssessment.complianceClassification.name,latestComplianceAssessment.sampleYear,country.name")
+# the same linked-data API for England (EA) and Wales (NRW)
+BWQ_URLS = {"England": "https://environment.data.gov.uk/doc/bathing-water.json" + _BWQ_PROPS,
+            "Wales": "https://environment.data.gov.uk/wales/bathing-waters/doc/bathing-water.json" + _BWQ_PROPS}
 BW_SCORE = {"Excellent": 4, "Good": 3, "Sufficient": 2, "Poor": 1}
 
 
@@ -368,12 +370,16 @@ def _v(x):
 
 
 @source("bathing_water", order=70, keys=["id", "easting/northing"],
-        description="EA bathing waters with their latest classification (England)")
+        description="EA and NRW bathing waters with their latest classification (England and Wales)")
 def bathing_water(settings, params):
     out = settings.out("bathing_water") / "bathing_waters.parquet"
     if io.is_fresh(out, settings.reprocess or settings.force):
         return [out]
-    items = dl.get_json(params.get("url") or BWQ_URL, timeout=max(settings.timeout, 300))["result"]["items"]
+    items = []
+    for nation, url in (params.get("urls") or BWQ_URLS).items():
+        got = dl.get_json(url, timeout=max(settings.timeout, 300))["result"]["items"]
+        log.info("bathing_water: %d sites from the %s API", len(got), nation)
+        items += got
     rows = []
     for it in items:
         sp = it.get("samplingPoint") or {}

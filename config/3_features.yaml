@@ -72,9 +72,9 @@ points:
                       what: 'hours that storm overflows spilled in 2025 (EA Event Duration Monitoring), summed over the overflows'}
   storm_spill_count: {file: storm_overflows/overflows.parquet, weight: spill_count, countries: [E],
                       what: 'storm overflow spills counted in 2025 (EA 12/24-hour counting), summed over the overflows'}
-  # EA designated bathing waters (sea, estuary, river and lake) with their latest classification
-  bathing_waters:    {file: bathing_water/bathing_waters.parquet, countries: [E]}
-  bathing_waters_excellent: {file: bathing_water/bathing_waters.parquet, filter: {classification: Excellent}, countries: [E]}
+  # designated bathing waters (sea, estuary, river and lake; EA England, NRW Wales) with their latest classification
+  bathing_waters:    {file: bathing_water/bathing_waters.parquet, countries: [E, W]}
+  bathing_waters_excellent: {file: bathing_water/bathing_waters.parquet, filter: {classification: Excellent}, countries: [E, W]}
   park_entrances:    {file: os_open/opengreenspace__access_point.parquet}
   property_sales:    {file: land_registry/price_paid.parquet}
   swimming_pools:    {file: active_places/swimming_pools.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
@@ -290,12 +290,12 @@ assign:
     points: bathing_waters
     point_key: id
     lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: class_score}
-    note: 'Latest classification of the nearest bathing water: 4 Excellent, 3 Good, 2 Sufficient, 1 Poor (EA; England)'
+    note: 'Latest classification of the nearest bathing water: 4 Excellent, 3 Good, 2 Sufficient, 1 Poor (EA and NRW; England and Wales)'
   nearest_bathing_water_name:
     points: bathing_waters
     point_key: id
     lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: name}
-    note: 'Name of the nearest designated bathing water (EA; England)'
+    note: 'Name of the nearest designated bathing water (EA and NRW; England and Wales)'
 
 # --- 10. water: height above the nearest river ------------------------------
 water:

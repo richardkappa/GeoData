@@ -498,9 +498,9 @@ cartograms:
     tap_nitrate_mgl_msoa:        {label: 'Nitrate in tap water (mg/l; MSOA; companies on Stream, England and Wales)', countries: [E, W]}
     tap_lead_ugl_msoa:           {label: 'Lead in tap water (µg/l; MSOA; companies on Stream, England and Wales)', countries: [E, W]}
     tap_conductivity_uscm_msoa:  {label: 'Tap water conductivity (µS/cm, rises with dissolved minerals; MSOA; England and Wales)', countries: [E, W]}
-    dist_bathing_waters_m:       {label: 'Distance to the nearest designated bathing water (m; EA; England)', countries: [E]}
-    dist_bathing_waters_excellent_m: {label: 'Distance to the nearest Excellent bathing water (m; EA; England)', countries: [E]}
-    nearest_bathing_water_score: {label: 'Class of the nearest bathing water (4 Excellent .. 1 Poor; EA; England)', countries: [E]}
+    dist_bathing_waters_m:       {label: 'Distance to the nearest designated bathing water (m; England and Wales)', countries: [E, W]}
+    dist_bathing_waters_excellent_m: {label: 'Distance to the nearest Excellent bathing water (m; England and Wales)', countries: [E, W]}
+    nearest_bathing_water_score: {label: 'Class of the nearest bathing water (4 Excellent .. 1 Poor; England and Wales)', countries: [E, W]}
   # several variables side by side on the same cartogram (small_multiples.html)
   small_multiples:
     layouts: [local_authorities, constituencies, msoa]

@@ -351,5 +351,5 @@ sources:
     enabled: true
     months: 12                    # each company's latest 12 months of published samples
     datasets: null                # {company: FeatureServer layer URL}; null = the built-in list (TAP_DATASETS)
-  bathing_water:          # EA bathing water classifications (England). OGL
+  bathing_water:          # EA (England) and NRW (Wales) bathing water classifications. OGL
     enabled: true
