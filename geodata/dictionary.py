@@ -43,6 +43,7 @@ LOOKUP_THEMES = [
     ("Workplaces and jobs (Nomis, MSOA)", r"^business_counts"),
     ("Planning designations (planning.data.gov.uk)", r"^planning_data"),
     ("Energy certificates (EPC, postcode and LSOA)", r"^epc"),
+    ("Road collisions by area (STATS19, LSOA and MSOA)", r"^road_safety"),
     ("Flood risk (Environment Agency)", r"^environment_agency"),
     ("Road and rail noise (Defra)", r"^noise"),
     ("Broadband and mobile (Ofcom)", r"^ofcom"),
@@ -52,6 +53,7 @@ LOOKUP_THEMES = [
     ("Ground, radon and geology (BGS / UKHSA)", r"^os_open/(radon|gb_hex)|^bgs_geology"),
     ("Farming (June farm surveys, council)", r"^june_survey"),
     ("Climate 1991-2020 (Met Office)", r"^metoffice"),
+    ("Water quality: tap water (Stream) and river status (EA)", r"^tap_water|^wfd_status"),
 ]
 
 # step 3: feature group -> (theme, sources it is built from)
@@ -65,6 +67,7 @@ FEATURE_THEMES = {
     "water": ("Rivers, lakes and coast", "os_open (Open Rivers, Zoomstack)"),
     "climate": ("Climate by year (HadUK-Grid)", "metoffice_haduk"),
     "air_quality": ("Air quality (Defra)", "air_quality"),
+    "events": ("Earthquakes nearby", "bgs_earthquakes"),
     "assign": ("Nearest GP network and school quality", "nhs_ods, ofsted, school_results"),
     "house_prices": ("House price trends", "land_registry"),
     "crime": ("Crime trends and rates", "police"),
@@ -95,6 +98,9 @@ FEATURE_METHODS = {
     "climate": "Met Office HadUK-Grid 1 km yearly grids: each postcode takes its nearest land square; averages over the "
                "years extracted and the latest year.",
     "air_quality": "Defra's modelled 1 km pollution grid: each postcode takes the value of its square.",
+    "events": "BGS UK earthquake catalogue: straight-line (KD-tree) counts of earthquakes of magnitude 2 and over within "
+              "50 km of each postcode since 1980, the largest magnitude on record within 50 km since 1382, and the distance "
+              "to the nearest magnitude 4 and over. Offshore earthquakes count.",
     "assign": "An attribute of the nearest point that has one: the Primary Care Network of the nearest GP practice, "
               "and the Ofsted score and test results of the nearest primary and secondary school.",
     "house_prices": "Land Registry sales within 1 km of each postcode: median prices for the latest 12 months and "
@@ -106,10 +112,18 @@ FEATURE_METHODS = {
 
 # step 3 columns -> the catalogue sources whose gaps they inherit (first match wins), plus method gaps
 FEATURE_GAP_RULES = [
+    (r"nature_reserve|ramsar|^dist_(sac|spa)_m$", ["natural_england"]),
+    (r"allotment|play_space|cemeter|golf|tennis|bowling|religious", ["os_open"]),
     (r"ofsted", ["ofsted"]),
+    (r"quake", ["bgs_earthquakes"]),
     (r"ks2_|attainment8", ["school_results"]),
+    (r"storm_|overflow", ["storm_overflows"]),
+    (r"bathing", ["bathing_water"]),
+    (r"wfd_", ["wfd_status"]),
     (r"brownfield|green_belt|article_4|tree_preservation", ["planning_data"]),
-    (r"wind_farm|solar_farm|energy_from_waste", ["repd"]),
+    (r"wind_farm|solar_farm|energy_from_waste|landfill_gas|battery_storage|anaerobic", ["repd"]),
+    (r"fuel", ["fuel_finder"]),
+    (r"gas_grid", ["energy_postcode"]),
     (r"scot_crime", ["scotland_crime"]),
     (r"crime|burglar|antisocial|vehicle_crime|violent|stop_search", ["police"]),
     (r"collision|casualt", ["road_safety"]),
@@ -125,7 +139,7 @@ FEATURE_GAP_RULES = [
     (r"takeaway|pub|restaurant|supermarket", ["fsa"]),
     (r"hospital|care_home", ["cqc"]),
     (r"rail_footfall", ["rail_usage"]),
-    (r"listed|monument", ["historic_england"]),
+    (r"listed|monument|battlefield", ["historic_england"]),
     (r"per_\d+_(residents|households)|population|residents", ["census_2021"]),
 ]
 GROUP_GAPS = {

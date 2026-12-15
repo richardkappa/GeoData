@@ -5,6 +5,7 @@ Point datasets are described in ``config/3_features.yaml`` under ``points:``::
     crimes_burglary: {file: police/crimes.parquet, filter: {crime_type: Burglary}}
     gp_practices:    {file: nhs_ods/gp_practices.parquet}        # no coords -> via postcode
     sales:           {file: land_registry/price_paid.parquet, weight: price}
+    recent_sales:    {file: land_registry/price_paid.parquet, recent: {column: date_of_transfer, years: 5}}
 
 Coordinates come from ``easting``/``northing`` when the file has them, otherwise
 from the record's ``postcode_ns`` looked up in the postcode spine.
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
@@ -93,7 +95,10 @@ def load_points(data_dir: Path, spec: dict, full: Spine, columns=(), bbox=None) 
     if not has_xy and "geometry" in names and POSTCODE_KEY not in names:
         return _points_from_geometry(path, spec, columns, bbox)
     filt = spec.get("filter") or {}
+    recent = spec.get("recent")   # {column: date_of_transfer, years: 5}: only the latest N years of the file
     cols = set(columns) | set(filt) | ({"easting", "northing"} if has_xy else {POSTCODE_KEY})
+    if recent:
+        cols.add(recent["column"])
     for k in ("weight",):
         if spec.get(k):
             cols.add(spec[k])
@@ -112,6 +117,12 @@ def load_points(data_dir: Path, spec: dict, full: Spine, columns=(), bbox=None) 
             t = t.filter(m)
         else:
             t = t.filter(pc.is_in(col, pa.array([str(x) for x in vals])))
+    if recent:
+        d = pc.cast(t[recent["column"]], pa.timestamp("s"))
+        last = pc.max(d).as_py()
+        if last is not None:
+            start = last - timedelta(days=round(365.25 * recent["years"]))
+            t = t.filter(pc.fill_null(pc.greater(d, pa.scalar(start, pa.timestamp("s"))), False))
     if has_xy:
         x = pc.cast(t["easting"], pa.float64()).to_numpy(zero_copy_only=False)
         y = pc.cast(t["northing"], pa.float64()).to_numpy(zero_copy_only=False)

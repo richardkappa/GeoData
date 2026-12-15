@@ -130,5 +130,7 @@ dmypy.json
 
 # GeoData outputs / downloads
 data/
+# Hex game files served on the site (small JSON) are tracked
+!hexgame/data/
 *.parquet
 *.part

@@ -1,11 +1,13 @@
-"""Farming map: what is grown where in England (CROME) and farm statistics by council for the whole UK.
+"""Farming map: what is grown where in England (CROME) and farm statistics by county for the whole UK.
 
 Two kinds of layer on one page:
 * Crop map layers (England): the Crop Map of England summed to 1 km squares and drawn as images in the web map's
   projection (one PNG per layer, so the page stays light). Click a square for its land use; the numbers come from
   small data files, one per 50 km square, loaded when clicked.
-* Farm survey layers (UK): the June farm surveys by council, coloured by eighths (quantiles) like the choropleth
-  page. Wales is 2019, the other nations 2025.
+* Farm survey layers (UK): the June farm surveys, coloured by eighths (quantiles) like the choropleth page. Wales is
+  2019, the other nations 2025. They are shown by ceremonial county (OS Boundary-Line; Northern Ireland: the six
+  counties): council figures are split between counties by area and summed.
+Layers are ticked on and off in a side panel and stack in the order ticked, each with its own opacity.
 """
 from __future__ import annotations
 
@@ -42,25 +44,35 @@ TEMPLATE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.11.0/proj4.js"></script>
 <style>__CSS__
 html,body{height:100%} body{display:flex;flex-direction:column}
-#bar{display:flex;gap:18px;align-items:center;padding:10px 26px;background:#fff;border-bottom:1px solid #ddd;flex-wrap:wrap;font-size:14px}
-#bar select{font-size:14px;padding:4px;max-width:92vw} #map{flex:1}
-#cover{font-size:13px;color:#555} #cover b{color:#222}
-.legend{background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0003;font-size:12px;max-height:60vh;overflow:auto;min-width:190px;line-height:1.5}
+#main{flex:1;display:flex;min-height:0} #map{flex:1}
+#side{width:290px;overflow:auto;background:#fff;border-left:1px solid #ddd;padding:10px 14px;font-size:13px}
+.sideh{font-size:11px;font-weight:700;color:#2e7d4f;text-transform:uppercase;letter-spacing:.05em}
+#side h3.sideh{margin:14px 0 4px} #side .hint{font-size:12px;color:#666;margin:2px 0 6px}
+#side label{display:block;margin:3px 0;cursor:pointer;line-height:1.3}
+#side .lop{display:none;margin:0 0 6px 22px;font-size:11.5px;color:#666} #side .lop.on{display:flex;align-items:center;gap:6px}
+#side .lop input{width:110px;min-width:0;flex:0 1 auto}
+.allnone{float:right} .allnone button{font-size:11px;padding:1px 7px;margin-left:4px;cursor:pointer;border:1px solid #bbb;border-radius:3px;background:#f4f4f4}
+#note{font-size:12px;color:#666}
+.legend{background:#fff;padding:8px 10px;border-radius:6px;box-shadow:0 1px 4px #0003;font-size:12px;max-height:60vh;overflow:auto;min-width:190px;max-width:300px;line-height:1.5}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0002;margin-right:6px;vertical-align:-2px}
-.legend .pc{color:#777;float:right;padding-left:10px}
+.legend .pc{color:#777;float:right;padding-left:10px} .legend .lg+.lg{border-top:1px solid #ddd;margin-top:6px;padding-top:6px}
+.legend .lg:empty{display:none}
 .leaflet-image-layer{image-rendering:pixelated}
 .leaflet-popup-content{font-size:13px;line-height:1.45} .leaflet-popup-content table{border-collapse:collapse}
 .leaflet-popup-content td{padding:0 6px 0 0} .leaflet-popup-content td+td{text-align:right}
-@media (max-width:760px){#bar{padding:8px 12px;gap:10px}.legend{max-height:40vh;min-width:0}}
+.leaflet-popup-content hr{border:0;border-top:1px solid #ddd;margin:6px 0}
+@media (max-width:760px){.legend{max-height:40vh;min-width:0} #layers h3,#layers .hint{column-span:all} #side .lop{margin-left:4px;break-inside:avoid}}
 </style></head><body>
 <header><h1>Farming</h1><p>What is grown where, and where the animals are. The crop map layers cover <b>England only</b>:
 the Rural Payments Agency's Crop Map of England (__YEAR__), made from satellite images, summed to 1 km squares. The farm
-survey layers cover the <b>whole UK</b> by council: June 2025 surveys for England, Scotland and Northern Ireland, and
-2019 for Wales (the latest Welsh figures below national level). Choose a layer and click the map for the numbers.</p></header>
-<div id="bar"><label>Layer <select id="lay">__OPTIONS__</select></label>
-<label>opacity <input type="range" id="op" min="0.2" max="1" step="0.05" value="0.8" style="vertical-align:middle;width:90px"></label>
-<label><input type="checkbox" id="bg" checked> background map</label><span id="cover"></span><span id="note"></span></div>
-<div id="map"></div>
+survey layers cover the <b>whole UK</b> by ceremonial county (Northern Ireland: its six counties), estimated from council figures: June 2025 surveys for England, Scotland and Northern Ireland, and
+2019 for Wales (the latest Welsh figures below national level). Tick layers on and off in the panel (the last one
+ticked goes on top, each with its own opacity) and click the map for the numbers.</p></header>
+<div id="main"><div id="map"></div><div id="side"><b class="sideh">Map layers</b>
+<span class="allnone"><button type="button" id="none">Clear all</button></span>
+<div id="layers"></div>
+<h3 class="sideh">Background map</h3><label><input type="checkbox" id="bg" checked> show the background map</label>
+<div id="note"></div></div></div>
 <script>
 __SCALE__
 const M = __META__;
@@ -70,72 +82,126 @@ proj4.defs('EPSG:27700', '+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=4
 const map = L.map('map', {preferCanvas: true}).setView([54.4, -3.0], 6);
 __TILES__
 let tiles = null; map.eachLayer(l => { if (l instanceof L.TileLayer) tiles = l; });
-const lay = document.getElementById('lay'), op = document.getElementById('op');
-let overlay = null, councils = null, scale = null;
+const on = [];                 // ticked layers, bottom to top
+const objs = {}, scales = {}, opac = {};
+let hit = null;                // council under the last click
 const legend = L.control({position: 'bottomright'});
 legend.onAdd = () => { const d = L.DomUtil.create('div', 'legend'); d.id = 'legend';
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; };
 legend.addTo(map);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const num = (v, d) => v === null || v === undefined ? '–' : Number(v).toLocaleString('en-GB', {maximumFractionDigits: d === undefined ? 1 : d});
-const L_ = () => M.layers[lay.value];
 function load(src, test, then) {
   if (test()) return then();
-  document.getElementById('note').textContent = 'loading...';
+  const n = document.getElementById('note'); n.textContent = 'loading...';
   const s = document.createElement('script'); s.src = src;
-  s.onload = () => { document.getElementById('note').textContent = ''; then(); };
-  s.onerror = () => { document.getElementById('note').textContent = 'could not load ' + src; };
+  s.onload = () => { n.textContent = ''; then(); };
+  s.onerror = () => { n.textContent = 'could not load ' + src; };
   document.body.appendChild(s);
 }
-function clear() { if (overlay) map.removeLayer(overlay); if (councils) map.removeLayer(councils); overlay = null; }
-function draw() {
-  const l = L_(); clear();
-  document.getElementById('cover').innerHTML = '<b>Covers:</b> ' + esc(l.cover);
+// the panel: one tick box per layer, grouped; an opacity slider shows under each ticked layer
+let h = '';
+M.groups.forEach(g => {
+  h += '<h3 class="sideh">' + esc(g.label) + '</h3>' + (g.hint ? '<div class="hint">' + esc(g.hint) + '</div>' : '');
+  g.keys.forEach(k => { opac[k] = M.layers[k].kind === 'crop' ? 0.85 : 0.75;
+    h += '<label><input type="checkbox" data-k="' + k + '"> ' + esc(M.layers[k].label) + '</label>' +
+      '<div class="lop" data-k="' + k + '">opacity <input type="range" min="0.1" max="1" step="0.05" value="' + opac[k] + '" data-k="' + k + '"></div>'; });
+});
+document.getElementById('layers').innerHTML = h;
+document.querySelectorAll('#layers input[type=checkbox]').forEach(cb => cb.onchange = () => cb.checked ? add(cb.dataset.k) : remove(cb.dataset.k));
+document.querySelectorAll('#layers input[type=range]').forEach(r => r.oninput = () => { opac[r.dataset.k] = +r.value; restyle(r.dataset.k); });
+document.getElementById('none').onclick = () => [...on].forEach(remove);
+// each layer has its own pane, so the stacking follows the order layers were ticked
+function pane(k) {
+  const n = 'p_' + k;
+  if (!map.getPane(n)) { const p = map.createPane(n); if (M.layers[k].kind === 'crop') p.style.pointerEvents = 'none'; }
+  return n;
+}
+function restack() { on.forEach((k, i) => map.getPane('p_' + k).style.zIndex = 401 + i); }
+function councilStyle(k) {
+  const key = M.layers[k].key;
+  return f => { const c = scales[k].col(f.properties[key]);
+    return {fillColor: c || '#000', fillOpacity: c ? opac[k] : 0, color: '#555', weight: 0.4, opacity: Math.min(1, opac[k] + 0.2)}; };
+}
+function restyle(k) {
+  if (!objs[k]) return;
+  if (M.layers[k].kind === 'crop') objs[k].setOpacity(opac[k]); else objs[k].setStyle(councilStyle(k));
+}
+function add(k) {
+  if (!M.layers[k] || on.includes(k)) return;
+  on.push(k); const l = M.layers[k], p = pane(k); restack();
   if (l.kind === 'crop') {
-    overlay = L.imageOverlay('farming_data/' + l.png, M.bounds, {opacity: +op.value, interactive: false}).addTo(map);
-    document.getElementById('legend').innerHTML = '<b>' + esc(l.label) + '</b><br>' + l.rows.map(r =>
-      '<i style="background:' + r[0] + '"></i>' + esc(r[1]) + (r[2] !== undefined ? '<span class="pc">' + r[2] + '%</span>' : '')).join('<br>') +
-      (l.legend_note ? '<br><span style="color:#777">' + esc(l.legend_note) + '</span>' : '');
+    objs[k] = L.imageOverlay('farming_data/' + l.png, M.bounds, {opacity: opac[k], interactive: false, pane: p}).addTo(map);
+    changed();
   } else {
-    load('farming_data/councils.js', () => window.FARM.councils, () => {
-      const D = window.FARM.councils, k = l.key;
-      scale = makeScale(D.features.map(f => f.properties[k]), {});
-      councils = L.geoJSON(D, {style: f => { const c = scale.col(f.properties[k]);
-          return {fillColor: c || '#000', fillOpacity: c ? +op.value : 0, color: '#555', weight: 0.4}; },
-        onEachFeature: (f, ly) => ly.on('click', e => L.popup().setLatLng(e.latlng).setContent(councilPopup(f.properties)).openOn(map))}).addTo(map);
-      document.getElementById('legend').innerHTML = legendHtml(esc(l.label), scale,
-        '<br><span style="color:#777">blank: suppressed (fewer than 5 farms) or not published</span>');
+    changed();
+    load('farming_data/areas.js', () => window.FARM.areas, () => {
+      if (!on.includes(k) || objs[k]) return;
+      const D = window.FARM.areas;
+      scales[k] = makeScale(D.features.map(f => f.properties[l.key]), {});
+      objs[k] = L.geoJSON(D, {pane: p, renderer: L.canvas({pane: p}), style: councilStyle(k),
+        onEachFeature: (f, ly) => ly.on('click', () => { hit = f.properties; })}).addTo(map);
+      changed();
     });
   }
-  history.replaceState(null, '', '#layer=' + lay.value);
 }
-function councilPopup(p) {
-  const l = L_(), rows = M.popup_rows.map(([k, lab, d]) => '<tr><td>' + esc(lab) + '</td><td>' + num(p[k], d) + '</td></tr>').join('');
-  return '<b>' + esc(p.name) + '</b> (' + esc(p.nation) + ', June ' + p.year + ')<br><b>' + esc(l.label) + ': ' + num(p[l.key], 2) +
-    '</b><table>' + rows + '</table>';
+function remove(k) {
+  const i = on.indexOf(k); if (i < 0) return;
+  on.splice(i, 1); if (objs[k]) map.removeLayer(objs[k]); delete objs[k]; restack(); changed();
 }
-map.on('click', e => {
-  if (L_().kind !== 'crop') return;
+function changed() {
+  document.querySelectorAll('#layers input[type=checkbox]').forEach(cb => cb.checked = on.includes(cb.dataset.k));
+  document.querySelectorAll('#layers .lop').forEach(d => d.classList.toggle('on', on.includes(d.dataset.k)));
+  // key: the top layer first
+  document.getElementById('legend').innerHTML = on.length ? [...on].reverse().map(k => {
+    const l = M.layers[k];
+    if (l.kind === 'crop') return '<div class="lg"><b>' + esc(l.label) + '</b><br>' + l.rows.map(r =>
+      '<i style="background:' + r[0] + '"></i>' + esc(r[1]) + (r[2] !== undefined ? '<span class="pc">' + r[2] + '%</span>' : '')).join('<br>') +
+      (l.legend_note ? '<br><span style="color:#777">' + esc(l.legend_note) + '</span>' : '') + '</div>';
+    return scales[k] ? '<div class="lg">' + legendHtml(esc(l.label), scales[k],
+      '<br><span style="color:#777">Ceremonial counties, estimated from council figures split by area.' +
+      '<br>blank: suppressed (fewer than 5 farms) or not published' +
+      (l.note ? '<br>' + esc(l.note) : '') + '</span>') + '</div>' : '';
+  }).join('') : '<span style="color:#777">No layers: tick some in the panel</span>';
+  history.replaceState(null, '', '#layers=' + on.join(','));
+}
+function councilHtml(p) {
+  const act = on.filter(k => M.layers[k].kind === 'survey');
+  const county = p.area_kind === 'county';
+  return '<b>' + esc(p.name) + '</b> (' + (county ? 'county, ' : '') + esc(p.nation) + ', June ' + esc(p.year) + ')<br>' +
+    act.map(k => '<b>' + esc(M.layers[k].label) + ': ' + num(p[M.layers[k].key], 2) + '</b>').join('<br>') +
+    '<table>' + M.popup_rows.map(([k, lab, d]) => '<tr><td>' + esc(lab) + '</td><td>' + num(p[k], d) + '</td></tr>').join('') + '</table>' +
+    (county ? '<span style="color:#777">Estimated from councils, split by area: ' + esc(p.parts) + '</span>' : '');
+}
+function cropHtml(c, ix, iy) {
+  let h = '<b>1 km square ' + ix + ', ' + iy + '</b><br>';
+  if (!c) return h + 'Not on the crop map (outside England, or the sea)';
+  return h + 'Main land use: <b>' + esc(M.classes[c[0]][0]) + '</b><table>' +
+    M.cell_cols.map((lab, i) => c[i + 1] ? '<tr><td>' + esc(lab) + '</td><td>' + c[i + 1] + '%</td></tr>' : '').join('') + '</table>' +
+    '<span style="color:#777">% of the square\\'s land, Crop Map of England ' + M.year + '</span>';
+}
+// one popup for everything under the click: the 1 km square (crop layers) and the council (survey layers)
+map.on('click', e => setTimeout(() => {
+  const p = hit; hit = null;
+  const council = p && on.some(k => M.layers[k].kind === 'survey') ? councilHtml(p) : '';
+  if (!on.some(k => M.layers[k].kind === 'crop')) {
+    if (council) L.popup().setLatLng(e.latlng).setContent(council).openOn(map);
+    return;
+  }
   const [x, y] = proj4('EPSG:4326', 'EPSG:27700', [e.latlng.lng, e.latlng.lat]);
   const ix = Math.floor(x / 1000), iy = Math.floor(y / 1000), t = Math.floor(x / M.tile_m) + '_' + Math.floor(y / M.tile_m);
   load('farming_data/t/' + t + '.js', () => t in window.FT, () => {
     const c = (window.FT[t] || {})[ix + '_' + iy];
-    let h = '<b>1 km square ' + ix + ', ' + iy + '</b><br>';
-    if (!c) h += 'Not on the crop map (outside England, or the sea)';
-    else {
-      h += 'Main land use: <b>' + esc(M.classes[c[0]][0]) + '</b><table>' +
-        M.cell_cols.map((lab, i) => c[i + 1] ? '<tr><td>' + esc(lab) + '</td><td>' + c[i + 1] + '%</td></tr>' : '').join('') + '</table>' +
-        '<span style="color:#777">% of the square\\'s land, Crop Map of England ' + M.year + '</span>';
-    }
-    L.popup().setLatLng(e.latlng).setContent(h).openOn(map);
+    const crop = c || !council ? cropHtml(c, ix, iy) : '';
+    L.popup().setLatLng(e.latlng).setContent([crop, council].filter(Boolean).join('<hr>')).openOn(map);
   });
-});
-lay.onchange = draw;
-op.oninput = () => { if (overlay) overlay.setOpacity(+op.value); if (councils) councils.setStyle(f => ({fillOpacity: scale.col(f.properties[L_().key]) ? +op.value : 0})); };
+}, 0));
 document.getElementById('bg').onchange = e => { if (tiles) e.target.checked ? tiles.addTo(map) : map.removeLayer(tiles); };
+// #layers=main,cattle (bottom to top); old links use #layer=key
 const H = Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map(kv => kv.split('=')));
-if (H.layer && M.layers[H.layer]) lay.value = H.layer;
-draw();
+const start = (H.layers !== undefined ? H.layers : H.layer || 'main').split(',').filter(k => M.layers[k]);
+start.forEach(add);
+if (!start.length) changed();
 </script></body></html>"""
 
 
@@ -181,6 +247,52 @@ def _range_rows(breaks, colours, unit="%"):
     return rows
 
 
+def _counties(data_dir: Path):
+    """Ceremonial counties (county, code, geometry), from counties.py; None if the boundary files are missing."""
+    from .counties import CODE, NAME, ceremonial_counties
+    g = ceremonial_counties(data_dir)
+    return None if g is None else g.rename(columns={CODE: "code", NAME: "county"})
+
+
+def _by_county(ew, counties, rates: list[str], counts: list[str]):
+    """Survey figures re-aggregated from councils to counties.
+
+    Each council's totals are split between the counties it overlaps by area, then summed. A rate uses only councils
+    that publish both its parts, and is left blank when those cover under half the county's land. A count is left
+    blank when councils with it suppressed cover over 5% of the county, rather than showing a big undercount.
+    """
+    import geopandas as gpd
+    import pandas as pd
+    from ..step1_extract.farming import RATES
+    parts = gpd.overlay(ew[["lad26cd", "name", "nation", "year", "land_ha", *counts, "grassland_ha", "crops_ha",
+                            "cereals_ha", "geometry"]].rename(columns={"name": "council"}), counties, how="intersection",
+                        keep_geom_type=True)
+    parts["a"] = parts.area
+    parts["share"] = parts["a"] / parts.groupby("lad26cd")["a"].transform("sum")   # share of the council in this county
+    qty = sorted({c for r in rates for c in RATES[r][:2]} | set(counts))
+    rows = []
+    for (county, code), p in parts.groupby(["county", "code"]):
+        land = (p["land_ha"] * p["share"]).sum()
+        big = p.assign(pc=p["a"] / p["a"].sum() * 100).query("pc >= 1").sort_values("pc", ascending=False)
+        yrs = sorted(big.dropna(subset=["nation"]).groupby("nation")["year"].first().items())   # slivers under 1% ignored
+        r = {"lad26cd": code, "name": county, "area_kind": "county", "nation": " and ".join(n for n, _ in yrs),
+             "year": str(yrs[0][1]) if len(yrs) == 1 else " / ".join(f"{y} ({n})" for n, y in yrs),
+             "parts": ", ".join(f"{c} {pc:.0f}%" for c, pc in zip(big["council"], big["pc"]))}
+        for c in counts:
+            gap = p.loc[p[c].isna(), "a"].sum() / p["a"].sum()
+            r[c] = float((p[c] * p["share"]).sum()) if gap <= 0.05 else None
+        for k in rates:
+            num, den, scale, _ = RATES[k]
+            ok = p[num].notna() & p[den].notna()
+            d = (p.loc[ok, den] * p.loc[ok, "share"]).sum()
+            covered = (p.loc[ok, "land_ha"] * p.loc[ok, "share"]).sum()
+            r[k] = float((p.loc[ok, num] * p.loc[ok, "share"]).sum() / d * scale) if d > 0 and covered >= land / 2 else None
+        r["geometry"] = counties.loc[counties["code"] == code, "geometry"].union_all()
+        rows.append(r)
+    log.info("farming: survey figures for %d counties from %d council pieces", len(rows), len(parts))
+    return pd.DataFrame(rows)
+
+
 def build_farming(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
     import pandas as pd
     import pyproj
@@ -196,7 +308,7 @@ def build_farming(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
         old.unlink()
     crops = list(cfg.get("crops") or [])
     year = cfg.get("year", 2025)
-    layers, options, meta = {}, [], {"year": year, "tile_m": int(cfg.get("tile_m", 50000))}
+    layers, panel, meta = {}, [], {"year": year, "tile_m": int(cfg.get("tile_m", 50000))}
 
     if src.exists():
         km = pd.read_parquet(src)
@@ -247,10 +359,9 @@ def build_farming(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
         cls_img = sample(grid(km["_class"].to_numpy("f8")))
         _png(np.where(np.isfinite(cls_img), cls_img + 1, 0), [c for _, c in classes], fd / "main.png")
         layers["main"] = {"kind": "crop", "label": "Main land use of each 1 km square", "png": "main.png",
-                          "cover": f"England only (Crop Map of England {year})",
                           "rows": [[c, lab, float(pct_of[i])] for i, (lab, c) in enumerate(classes)],
                           "legend_note": "% = share of England's 1 km squares"}
-        options.append(f'<optgroup label="Crop map, England only ({year})"><option value="main">Main land use of each 1 km square</option>')
+        crop_keys = ["main"]
         share_layers = [(f"pct_{c}", f"{LABELS.get(c, c)}: % of land", CROP_BREAKS) for c in crops] + [
             ("arable_pct", "All arable land (crops, cover crops, fallow): % of land", BROAD_BREAKS),
             ("grassland_pct", "Grass (permanent and leys): % of land", BROAD_BREAKS)]
@@ -259,10 +370,11 @@ def build_farming(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
             img = sample(grid(km[col].to_numpy("f8")))
             cols = PAL[:len(br) + 1] if len(br) + 1 <= len(PAL) else PAL
             _png(_bins(img, br), cols, fd / f"{key}.png")
-            layers[key] = {"kind": "crop", "label": lab, "png": f"{key}.png", "cover": f"England only (Crop Map of England {year})",
+            layers[key] = {"kind": "crop", "label": lab, "png": f"{key}.png",
                            "rows": _range_rows(br, cols), "legend_note": "% of each 1 km square's land; blank = none"}
-            options.append(f'<option value="{key}">{lab}</option>')
-        options.append("</optgroup>")
+            crop_keys.append(key)
+        panel.append({"label": f"Crop map, England only ({year})", "keys": crop_keys,
+                       "hint": "1 km squares. Each crop uses the same colours, so turn its opacity down to compare two."})
         # popup data: one file per 50 km square
         cell_cols = [f"pct_{c}" for c in crops] + ["grassland_pct", "arable_pct", "pct_woodland"]
         meta["cell_cols"] = [LABELS.get(c, c) for c in crops] + ["Grass", "All arable", "Trees, scrub and hedges"]
@@ -282,38 +394,47 @@ def build_farming(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
         import shapely
         s = pd.read_parquet(survey)
         lad = gpd.read_parquet(data_dir / "1_extract" / "ons_boundaries" / "lad.parquet", columns=["lad26cd", "geometry"])
+        rates = cfg.get("survey") or {}
+        counts = [("holdings", "Farm holdings", 0), ("farmed_ha", "Farmed land (ha)", 0), ("cattle", "Cattle", 0),
+                  ("sheep", "Sheep", 0), ("pigs", "Pigs", 0), ("poultry", "Poultry", 0)]
         g = lad.merge(s, on="lad26cd", how="left")
+        g["year"] = g["year"].astype("Int64").astype(str)
+        counties = _counties(data_dir)
+        if counties is not None:
+            g = gpd.GeoDataFrame(_by_county(g, counties, list(rates), [c for c, _, _ in counts]), geometry="geometry", crs=27700)
+        else:
+            log.warning("farming: county boundaries missing - survey layers stay by council")
+            g["area_kind"] = "council"
         tol = float(cfg.get("simplify_m", 300))
         try:
             g["geometry"] = shapely.coverage_simplify(shapely.make_valid(g.geometry.values), tol)
-        except Exception:  # noqa: BLE001 - older GEOS
+        except Exception:  # noqa: BLE001 - older GEOS (or areas that are not a clean coverage)
             g["geometry"] = g.geometry.simplify(tol, preserve_topology=True)
         g = g.to_crs(4326)
         g["geometry"] = shapely.set_precision(g.geometry.values, 1e-3)
         g["name"] = g["name"].fillna("")
-        rates = cfg.get("survey") or {}
-        counts = [("holdings", "Farm holdings", 0), ("farmed_ha", "Farmed land (ha)", 0), ("cattle", "Cattle", 0),
-                  ("sheep", "Sheep", 0), ("pigs", "Pigs", 0), ("poultry", "Poultry", 0)]
-        keep = ["lad26cd", "name", "nation", "year"] + [c for c, _, _ in counts] + list(rates)
-        for c in keep[4:]:
+        keep = ["lad26cd", "name", "nation", "year", "area_kind", "parts"] + [c for c, _, _ in counts] + list(rates)
+        if "parts" not in g:
+            g["parts"] = None
+        for c in keep[6:]:
             g[c] = g[c].astype("float64").round(2)
         gj = json.loads(g[keep + ["geometry"]].to_json(drop_id=True))
         for f in gj["features"]:
             f["properties"] = {k: v for k, v in f["properties"].items() if v is not None and v == v}
-        (fd / "councils.js").write_text("window.FARM.councils=" + json.dumps(gj, separators=(",", ":"), ensure_ascii=False) + ";",
-                                        encoding="utf-8")
+        (fd / "councils.js").unlink(missing_ok=True)
+        (fd / "areas.js").write_text("window.FARM.areas=" + json.dumps(gj, separators=(",", ":"), ensure_ascii=False) + ";",
+                                     encoding="utf-8")
         meta["popup_rows"] = [[c, lab, d] for c, lab, d in counts] + [[k, v["label"], 1] for k, v in rates.items()]
-        options.append('<optgroup label="Farm surveys by council, whole UK (Wales 2019)">')
         for k, v in rates.items():
-            layers[k] = {"kind": "survey", "key": k, "label": v["label"], "cover": v.get("cover",
-                         "England, Scotland, Northern Ireland (June 2025) and Wales (June 2019), by council")}
-            options.append(f'<option value="{k}">{v["label"]}</option>')
-        options.append("</optgroup>")
-    meta["layers"] = layers
+            layers[k] = {"kind": "survey", "key": k, "label": v["label"], "note": v.get("cover", "")}
+        panel.append({"label": "Farm surveys, whole UK (Wales 2019)", "keys": list(rates),
+                       "hint": "By ceremonial county: council figures split by area. Each county is filled in, "
+                               "so a survey layer covers what is under it."})
+    meta["layers"], meta["groups"] = layers, panel
     attr = ("Crop Map of England &copy; Rural Payments Agency; June surveys: Defra, Scottish Government, DAERA, "
-            "Welsh Government (OGL)")
+            "Welsh Government; counties: OS, OSNI (OGL)")
     page = (TEMPLATE.replace("__CSS__", PAGE_CSS).replace("__TILES__", tile_js("light", attr)).replace("__SCALE__", SCALE_JS)
-            .replace("__OPTIONS__", "".join(options)).replace("__YEAR__", str(year))
+            .replace("__YEAR__", str(year))
             .replace("__META__", json.dumps(meta, ensure_ascii=False)))
     out = out_dir / "farming.html"
     out.write_text(page, encoding="utf-8")

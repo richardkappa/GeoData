@@ -59,7 +59,46 @@ def road_safety(settings, params):
                                   for c in t.column_names])
         io.write_table(t, out, meta={"periods": periods})
         outs.append(out)
-    return outs
+    return outs + _collision_areas(settings, params)
+
+
+# collisions per LSOA and the share (%) in each condition (codes from the STATS19 guide)
+CONDITIONS = {"dark": ("light_conditions", [4, 5, 6, 7]),          # darkness, lit or not
+              "60mph": ("speed_limit", [60, 70]),
+              "weekend": ("day_of_week", [1, 7]),                  # 1 Sunday, 7 Saturday
+              "rain_snow": ("weather_conditions", [2, 3, 5, 6])}   # raining or snowing, with or without high winds
+
+
+def _collision_areas(settings, params):
+    """collision_lsoa / _msoa.parquet: collisions in each LSOA and MSOA (all years extracted) and the % in the dark,
+    on 60+ mph roads, at weekends and in rain or snow. Shares are blank below ``min_collisions`` (default 10)."""
+    src = settings.out("road_safety") / "collision.parquet"
+    out = settings.out("road_safety") / "collision_lsoa.parquet"
+    msoa = out.with_name("collision_msoa.parquet")
+    if not src.exists():
+        return []
+    if io.is_fresh(out, settings.reprocess or settings.force) and msoa.exists() and \
+            min(out.stat().st_mtime, msoa.stat().st_mtime) >= src.stat().st_mtime:
+        return [out, msoa]
+    import pyarrow.parquet as pq
+    lcol = next(c for c in ("lsoa_of_accident_location", "lsoa_of_collision") if c in pq.read_schema(src).names)
+    df = pq.read_table(src, columns=[lcol] + [c for c, _ in CONDITIONS.values()]).to_pandas()
+    df = df[df[lcol].astype(str).str.match(r"^[EW]0")].rename(columns={lcol: "lsoa21cd"})
+    nspl = settings.out("ons_nspl") / "nspl.parquet"     # LSOA -> MSOA, for the pooled (steadier) MSOA shares
+    lk = pq.read_table(nspl, columns=["lsoa21cd", "msoa21cd"]).to_pandas().dropna().drop_duplicates("lsoa21cd")
+    df = df.merge(lk, on="lsoa21cd", how="left")
+    paths = []
+    for key, path in (("lsoa21cd", out), ("msoa21cd", out.with_name("collision_msoa.parquet"))):
+        d = df[df[key].notna()]
+        res = d.groupby(key).size().rename("collisions").to_frame()
+        for name, (col, codes) in CONDITIONS.items():
+            res[f"collisions_{name}_pct"] = (100 * d[col].isin(codes).groupby(d[key]).mean()).round(1)
+        res.loc[res["collisions"] < params.get("min_collisions", 10), res.columns.drop("collisions")] = None
+        io.write_table(pa.Table.from_pandas(res.reset_index(), preserve_index=False), path,
+                       meta={"note": f"STATS19 collisions by {key[:4].upper()} of the collision; shares of all there"})
+        log.info("road_safety: %s %s areas with collisions", f"{len(res):,}", key)
+        paths.append(path)
+    return paths
 
 
 @source("naptan", order=22, keys=["atcocode", "easting/northing"],

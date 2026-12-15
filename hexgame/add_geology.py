@@ -15,11 +15,14 @@ STATS = [  # id, name, rock types (geol_class in bgs_geology/bedrock.parquet)
     ("limestone", "Land on limestone", ["Limestone"]),
     ("slate", "Land on slate and slaty mudstone", ["Slate and slaty mudstone"]),
     ("clay", "Land on clay", ["Clay"]),
+    ("coal", "Land on the Coal Measures", ["Coal Measures"]),   # added 11 Dec (Richard)
 ]
 SOURCE = "BGS Geology 625k bedrock, share of the hexagon's land ({})"
 NOTE = {"limestone": "limestone, dolomite and oolite, not chalk",
         "slate": "Cambrian to Devonian mudstone and pelite: the slate belts of Wales, the Lake District and Cornwall",
-        "clay": "London, Oxford, Kimmeridge, Gault and other clay formations"}
+        "clay": "London, Oxford, Kimmeridge, Gault and other clay formations",
+        "coal": "mudstone, sandstone and coal seams: the old coalfields"}
+DICT = {"coal": "share_geol_coal_measures_2km"}   # data dictionary search term (default: the BGS geology rows)
 
 cells = json.load(open(os.path.join(d, "cells.json")))["cells"]
 hexes = gpd.GeoDataFrame({"cell": cells}, geometry=[shapely.Polygon([(lng, lat) for lat, lng in h3.cell_to_boundary(c)])
@@ -34,7 +37,7 @@ for sid, name, classes in STATS:
     s = (100 * a / land).where(land > 0)
     vals = [None if not np.isfinite(v) else round(float(v), 1) for v in s.values]
     have = [v for v in vals if v is not None]
-    m = {"id": sid, "name": name, "unit": "%", "source": SOURCE.format(NOTE[sid]), "role": "answer", "cells": len(have),
+    m = {"id": sid, "name": name, "unit": "%", "source": SOURCE.format(NOTE[sid]), "role": "answer", "dict": DICT.get(sid, "bgs_geology"), "cells": len(have),
          "filled": 0, "min": min(have), "max": max(have), "median": float(np.median(have))}
     json.dump({**m, "values": vals}, open(os.path.join(d, f"{sid}.json"), "w", encoding="utf-8"), separators=(",", ":"))
     ids = [t["id"] for t in meta["stats"]]

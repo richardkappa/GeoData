@@ -8,6 +8,8 @@ import logging
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.compute as pc
 import yaml
 
 from .. import io
@@ -109,14 +111,21 @@ def build_heatmaps(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
     meta = []
     for name, spec in cfg.get("datasets", {}).items():
         spec = spec if isinstance(spec, dict) else {"label": spec}
-        if name not in points:
-            log.warning("heatmaps: %s is not a named point dataset in config/3_features.yaml - skipped", name)
+        src = spec.get("source", name)     # several heat maps can share one point dataset (with different `min`)
+        if src not in points:
+            log.warning("heatmaps: %s is not a named point dataset in config/3_features.yaml - skipped", src)
             continue
+        mins = spec.get("min") or {}       # {column: value}: keep points at or above each value
         try:
-            P = load_points(data_dir, points[name], full)
+            P = load_points(data_dir, points[src], full, columns=tuple(mins))
         except FileNotFoundError as e:
             log.warning("heatmaps: %s skipped: %s", name, e)
             continue
+        if mins:
+            ok = np.ones(len(P.x), bool)
+            for c, v in mins.items():
+                ok &= pc.fill_null(pc.cast(P.table[c], pa.float64()), -np.inf).to_numpy() >= float(v)
+            P = type(P)(P.x[ok], P.y[ok], P.table.filter(pa.array(ok)))
         if len(P.x) == 0:
             continue
         ix = np.floor(P.x / cell).astype(np.int64)

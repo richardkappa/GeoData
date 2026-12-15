@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Onest:wght@600&display=swap">
+<link rel="icon" href="https://i0.wp.com/richardkappa.co.uk/wp-content/uploads/2021/10/cropped-Black-Cat-transparent.png?fit=32%2C32&ssl=1">
+<title>River, road or canal?</title>
+<meta name="description" content="A ten-round map quiz: five kilometres of an unlabelled line from England or Wales, with no map. Is it a river, a road or a canal? Share a code so friends play the same lines.">
+<meta property="og:title" content="River, road or canal?">
+<meta property="og:description" content="Five kilometres of line, no map: is it a river, a road or a canal? Ten rounds.">
+<meta property="og:url" content="https://richardkappa.co.uk/geodata/hexgame/river/">
+<meta name="claude:search" content="A ten-round map quiz. Each round draws five kilometres of an unlabelled line from England or Wales on a dark background, and the player guesses whether it is a river, a road or a canal. The answer reveals its name and where it is. Games come from a shareable code so friends can play the same lines.">
+<style>
+:root{--bg:#111418;--panel:#1b1f25;--panel2:#232830;--ink:#e8ebef;--muted:#9aa3ad;--line:#2c323a;--blue:#519ced;--good:#2fa565;--bad:#d9534f;
+ --river:#519ced;--road:#e8834a;--canal:#3cc4a6;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+button,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
+button{cursor:pointer}button:hover{background:var(--panel2)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a{color:var(--blue)}
+header{width:100%;max-width:760px;display:flex;align-items:center;gap:12px;padding:14px 16px 8px}
+h1{font-size:19px;margin:0;font-weight:650}
+#dots{display:flex;gap:5px;margin-left:auto}
+#dots i{width:10px;height:10px;border-radius:3px;background:var(--line)}
+#dots i.good{background:var(--good)}#dots i.bad{background:var(--bad)}#dots i.now{outline:2px solid var(--muted)}
+main{width:100%;max-width:760px;padding:0 16px 20px;flex:1}
+#stage{position:relative;width:100%;aspect-ratio:1/1;max-height:62vh;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#svg{position:absolute;inset:0;width:100%;height:100%}
+#inset{position:absolute;right:10px;top:10px;width:26%;max-width:150px;opacity:0;transition:opacity .4s}
+#inset.on{opacity:1}
+#clue{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+#clue button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:8px}#clue button.on{border-color:var(--blue);color:var(--ink);background:var(--panel2)}
+#leg{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap}#leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);opacity:.8;margin-right:-4px}
+#q{margin:8px 0 8px;color:var(--muted);text-align:center}
+#answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#answers button{font-weight:600;font-size:17px;min-height:54px;border-width:2px}
+#answers button[data-t=river]{border-color:var(--river)}#answers button[data-t=road]{border-color:var(--road)}#answers button[data-t=canal]{border-color:var(--canal)}
+#answers button.pick{background:var(--panel2)}
+#answers button:disabled{cursor:default;opacity:.55}#answers button.right{opacity:1;background:var(--panel2)}
+#reveal{min-height:96px;margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#reveal .txt{flex:1 1 260px}
+#reveal b{font-size:18px}#reveal small{color:var(--muted);display:block}
+#next{background:var(--blue);border-color:var(--blue);color:#06121f;font-weight:650;padding:8px 22px}
+.screen{display:none}.screen.on{display:block}
+#start,#end{text-align:center;padding:24px 4px}
+#start h2,#end h2{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:8px 0 12px}
+#start p,#end p{color:var(--muted);max-width:52ch;margin:0 auto 18px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+#play,#again{background:var(--blue);border-color:var(--blue);color:#06121f;font-weight:650;padding:8px 26px}
+#code{width:9em;text-transform:uppercase;text-align:center;font-size:16px}
+#keys{display:flex;gap:16px;justify-content:center;color:var(--muted);font-size:14px;margin-top:6px}
+#keys span::before{content:"";display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--c)}
+#list{text-align:left;max-width:520px;margin:16px auto 0;padding:0;list-style:none}
+#list li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+#list li i{font-style:normal;width:1.2em}
+#list a{margin-left:auto;font-size:13px;white-space:nowrap}
+footer{color:var(--muted);font-size:13px;padding:10px 16px 18px;text-align:center;max-width:760px}
+#msg{color:var(--muted);text-align:center;padding:40px 0}
+#rkbars{width:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+#rk-top{background:#101010;color:#fff;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;position:relative}
+#rk-top .rk-name{font-family:'Onest','Inter',system-ui,sans-serif;color:#fff;text-decoration:none;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:15px;white-space:nowrap}
+#rk-top nav{display:flex;gap:26px;font-size:14px}
+#rk-top nav a{color:#fff;text-decoration:none;opacity:.85;padding:4px 0;border-bottom:2px solid transparent}
+#rk-top nav a:hover,#rk-top nav a.on{opacity:1;border-bottom-color:var(--blue)}
+#rk-menu{display:none;background:none;border:1px solid #fff6;color:#fff;border-radius:6px;font-size:15px;padding:4px 10px;cursor:pointer;min-height:0}
+#rk-sub{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 20px;overflow-x:auto;white-space:nowrap;font-size:13.5px;scrollbar-width:none}
+#rk-sub a{flex:none;color:var(--muted);text-decoration:none;padding:9px 10px 8px;border-bottom:2px solid transparent}
+#rk-sub a:hover{color:var(--ink)}#rk-sub a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
+@media (max-width:760px){#rk-top{height:46px;padding:0 14px}#rk-top .rk-name{font-size:13px;letter-spacing:.1em}#rk-menu{display:block}
+#rk-top nav{display:none;position:absolute;top:46px;right:0;left:0;background:#101010;flex-direction:column;gap:0;padding:4px 14px 10px;z-index:5}
+#rk-top nav a{padding:10px 0;border-bottom:1px solid #ffffff1a}#rk-top.open nav{display:flex}#rk-sub{padding:0 8px;font-size:13px}}
+#tiles{position:absolute;inset:0;opacity:0;transition:opacity .5s;filter:brightness(.8) saturate(.85)}#tiles.on{opacity:1}
+#tiles img{position:absolute;max-width:none}
+#attr{position:absolute;right:8px;bottom:6px;font-size:11px;color:var(--muted);background:rgba(17,20,24,.75);padding:1px 6px;border-radius:4px;display:none}#attr.on{display:block}#attr a{color:var(--muted)}
+#back{font-size:14px;color:var(--muted);text-decoration:none;margin-right:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="rkbars">
+<div id="rk-top"><a class="rk-name" href="https://richardkappa.co.uk/">Richard Kapustynskyj</a><button id="rk-menu" aria-label="Menu" aria-expanded="false">☰</button><nav><a href="https://richardkappa.co.uk/contact/">Contact</a><a href="../../index.html" class="on">Maps</a><a href="https://github.com/richardkappa/GeoData">GitHub</a></nav></div>
+<nav id="rk-sub" aria-label="Map pages"><a href="../../index.html">Maps home</a><a href="../../explorer.html">Map explorer</a><a href="../../choropleths.html">Choropleths</a><a href="../../cartograms.html">Cartograms</a><a href="../../dynamic_cartograms.html">Dynamic cartograms</a><a href="../../heatmaps.html">Heat maps</a><a href="../../small_multiples.html">Small multiples</a><a href="../../minimaps.html">Mini maps</a><a href="../../geology.html">Geology</a><a href="../../farming.html">Farming</a><a href="../" class="on" aria-current="page">Map game</a><a href="../../variables.html">Data dictionary</a></nav>
+</div>
+<header><a id="back" href="../">‹ Games</a><h1>River, road or canal?</h1><div id="dots"></div></header>
+<main>
+ <section id="start" class="screen on">
+  <h2>Is this line a river, a road or a canal?</h2>
+  <p>Ten rounds. Each shows five kilometres of a real line from England or Wales, drawn the same way, with no map. Look at how it bends and guess.</p>
+  <div id="keys"><span style="--c:var(--river)">River</span><span style="--c:var(--road)">Road</span><span style="--c:var(--canal)">Canal</span></div>
+  <div class="row" style="margin-top:22px"><button id="play">Play</button></div>
+  <div class="row"><input id="code" maxlength="6" placeholder="Game code" aria-label="Game code"><button id="go">Play code</button></div>
+  <p id="msg" hidden>Loading lines…</p>
+ </section>
+ <section id="game" class="screen">
+  <div id="stage"><div id="tiles"></div><svg id="svg" role="img" aria-label="An unlabelled line"></svg><svg id="inset" viewBox="0 0 100 100" aria-hidden="true"></svg><div id="attr">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
+  <div id="clue"><span>Clues:</span><button data-m="areas">Woods, water, towns</button><button data-m="lines">Nearby lines</button><span id="leg"><i style="--c:#2e6b3e"></i>Woodland <i style="--c:#2f6a9e"></i>Water <i style="--c:#5a606a"></i>Built-up</span></div>
+  <p id="q">River, road or canal?</p>
+  <div id="answers"><button data-t="river">River</button><button data-t="road">Road</button><button data-t="canal">Canal</button></div>
+  <div id="reveal"></div>
+ </section>
+ <section id="end" class="screen">
+  <h2 id="score"></h2>
+  <p id="verdict"></p>
+  <div class="row"><button id="copy">Copy game code</button><button id="again">Play again</button></div>
+  <ul id="list"></ul>
+ </section>
+</main>
+<footer>Contains OS data © Crown copyright and database right 2026 (OS Open Rivers, OS Open Roads), Open Government Licence. <a href="../../variables.html">Data dictionary</a>.</footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const N=10, NAMES={river:'River',road:'Road',canal:'Canal'};
+let DATA=null, OUT=null, game=null; const CTX={}, CH=30, TC=['river','road','canal'];
+const AREA={},AC=['#2e6b3e','#2f6a9e','#5a606a'];let mode='areas';try{mode=localStorage.getItem('rrc-clue')||'areas'}catch(e){}
+function getArea(id){const c=Math.floor(id/CH);if(!AREA[c])AREA[c]=fetch(`area/a${String(c).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);return AREA[c]}
+async function areaOf(id){const a=await getArea(id);return a[id%CH]||[]}
+function areaD(e,X,Y){let i=2,d='';for(let r=0;r<e[1];r++){const n=e[i];let x=e[i+1]*10,y=e[i+2]*10;d+='M'+X(x)+' '+Y(y);for(let k=1;k<n;k++){x+=e[i+1+2*k]*10;y+=e[i+2+2*k]*10;d+='L'+X(x)+' '+Y(y)}d+='Z';i+=1+2*n}return d}
+function getCtx(id){const c=Math.floor(id/CH);if(!CTX[c])CTX[c]=fetch(`ctx/c${String(c).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);return CTX[c]}
+async function ctxOf(id){const a=await getCtx(id);return a[id%CH]||[]}
+function ctxPts(l){let x=l[1]*10,y=l[2]*10;const p=[[x,y]];for(let i=3;i<l.length;i+=2){x+=l[i]*10;y+=l[i+1]*10;p.push([x,y])}return p}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
+ return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function pick(code){const r=rng(code), by={river:[],road:[],canal:[]};
+ DATA.items.forEach((it,i)=>by[it.t]&&by[it.t].push(i));
+ const types=Object.keys(by).filter(t=>by[t].length), seen=new Set(), out=[];
+ while(out.length<N){const t=types[Math.floor(r()*types.length)], arr=by[t], i=arr[Math.floor(r()*arr.length)];
+  if(seen.has(i)&&seen.size<DATA.items.length)continue;seen.add(i);out.push(i)}
+ return out}
+function pts(it){let x=it.o[0],y=it.o[1];const p=[[x,y]];for(let i=0;i<it.d.length;i+=2){x+=it.d[i]*10;y+=it.d[i+1]*10;p.push([x,y])}return p}
+function label(it){if(it.t!=='road')return it.n||NAMES[it.t];return it.n+(it.c?' ('+it.c+')':'')}
+async function load(){if(DATA)return;$('#msg').hidden=false;
+ const [a,b]=await Promise.all([fetch('segments.json').then(r=>r.json()),fetch('outline.json').then(r=>r.json())]);DATA=a;OUT=b;$('#msg').hidden=true}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+async function start(code){await load();code=(code||newCode()).toUpperCase();location.hash=code;
+ game={code,ids:pick(code),i:0,res:[]};show('game');round()}
+function dots(){$('#dots').innerHTML=game?Array.from({length:N},(_,i)=>`<i class="${game.res[i]===true?'good':game.res[i]===false?'bad':i===game.i?'now':''}"></i>`).join(''):''}
+function draw(color,anim){const it=DATA.items[game.ids[game.i]], svg=$('#svg'), w=svg.clientWidth, h=svg.clientHeight, p=pts(it), rev=game.res[game.i]!==undefined;
+ const xs=p.map(q=>q[0]), ys=p.map(q=>q[1]), cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2, k=0.86*Math.min(w,h)/DATA.L;
+ const d=p.map((q,j)=>(j?'L':'M')+(w/2+(q[0]-cx)*k).toFixed(1)+' '+(h/2-(q[1]-cy)*k).toFixed(1)).join('');
+ const km=1000*k, X=x=>(w/2+(x-cx)*k).toFixed(1), Y=y=>(h/2-(y-cy)*k).toFixed(1);
+ const cl=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>(j?'L':'M')+X(q[0])+' '+Y(q[1])).join('')}" stroke="${rev?`var(--${TC[l[0]]})`:'#8a94a0'}"/>`).join('');
+ const al=(game.area||[]).map(e=>`<path d="${areaD(e,X,Y)}" fill="${AC[e[0]]}"/>`).join('');
+ svg.innerHTML=`<g id="area" fill-rule="evenodd" opacity=".55">${al}</g><g id="ctx" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${rev?.55:.4}">${cl}</g><path id="ln" d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <g fill="var(--muted)" font-size="12"><path d="M16 ${h-18}h${km.toFixed(1)}" stroke="var(--muted)" stroke-width="2"/><text x="16" y="${h-26}">1 km</text></g>`;
+ const ln=$('#ln'), len=ln.getTotalLength();
+ if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;ln.getBoundingClientRect();ln.style.transition='stroke-dashoffset 1.2s ease-out';ln.style.strokeDashoffset=0}}
+function inset(it,on){const s=$('#inset');if(!on){s.classList.remove('on');return}
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;OUT.forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
+ const k=96/Math.max(x1-x0,y1-y0), X=x=>2+(x-x0)*k, Y=y=>98-(y-y0)*k;
+ const m=pts(it)[Math.floor(pts(it).length/2)];
+ s.innerHTML=OUT.map(r=>`<path d="${r.map(([x,y],j)=>(j?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)).join('')}Z" fill="#2c323a" stroke="#3d454f" stroke-width=".5"/>`).join('')+
+ `<circle cx="${X(m[0]/1000).toFixed(1)}" cy="${Y(m[1]/1000).toFixed(1)}" r="3.2" fill="var(--${it.t})" stroke="#111418" stroke-width="1"/>`;s.classList.add('on')}
+async function loadClues(){const id=game.ids[game.i];[game.area,game.ctx]=await Promise.all([mode==='areas'?areaOf(id):[],mode==='lines'?ctxOf(id):[]]);if(game.i+1<N)(mode==='areas'?getArea:getCtx)(game.ids[game.i+1])}
+async function round(){const id=game.ids[game.i];await loadClues();dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
+ document.querySelectorAll('#answers button').forEach(b=>{b.disabled=false;b.className=''});inset(it,false);hideMap();draw('var(--ink)',true)}
+function answer(t){const it=DATA.items[game.ids[game.i]];if(game.res[game.i]!==undefined)return;const ok=t===it.t;game.res[game.i]=ok;dots();
+ document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true;if(b.dataset.t===it.t)b.classList.add('right');if(b.dataset.t===t)b.classList.add('pick')});
+ draw(`var(--${it.t})`,false);drawMap(it);inset(it,true);
+ const end=(DATA.L/it.s/1000).toFixed(1), last=game.i===N-1;
+ $('#q').textContent=ok?'Right.':`No, it's a ${it.t}.`;
+ $('#reveal').innerHTML=`<div class="txt"><b>${esc(label(it))}</b><small>5 km of line, ${end} km end to end. <a href="https://www.openstreetmap.org/#map=13/${it.ll[1]}/${it.ll[0]}" target="_blank" rel="noopener">See it on OpenStreetMap</a></small></div><button id="next">${last?'See score':'Next'}</button>`;
+ $('#next').onclick=()=>{if(last)finish();else{game.i++;round()}};$('#next').focus()}
+function finish(){const s=game.res.filter(Boolean).length;show('end');
+ $('#score').textContent=`${s} out of ${N}`;
+ $('#verdict').textContent=s>=9?'You read the land like a surveyor.':s>=7?'A good eye for a bend.':s>=5?'Some of those were sneaky.':'Canals and rivers can be hard to tell apart.';
+ $('#list').innerHTML=game.ids.map((id,i)=>{const it=DATA.items[id];return`<li><i>${game.res[i]?'✓':'✗'}</i><span style="color:var(--${it.t})">${NAMES[it.t]}</span> ${esc(label(it))}<a href="https://www.openstreetmap.org/#map=13/${it.ll[1]}/${it.ll[0]}" target="_blank" rel="noopener">map</a></li>`}).join('')}
+
+// OSGB36 grid (m) -> WGS84 lon/lat (Helmert, good to a few metres)
+function bng2ll(E,N){const a=6377563.396,b=6356256.909,F0=0.9996012717,p0=49*Math.PI/180,l0=-2*Math.PI/180,N0=-100000,E0=400000,e2=1-b*b/(a*a),n=(a-b)/(a+b),n2=n*n,n3=n2*n;
+ let p=p0,M=0;do{p=(N-N0-M)/(a*F0)+p;const dp=p-p0,sp=p+p0;M=b*F0*((1+n+1.25*n2+1.25*n3)*dp-(3*n+3*n2+2.625*n3)*Math.sin(dp)*Math.cos(sp)+(1.875*n2+1.875*n3)*Math.sin(2*dp)*Math.cos(2*sp)-35/24*n3*Math.sin(3*dp)*Math.cos(3*sp))}while(Math.abs(N-N0-M)>=1e-5);
+ const s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),nu=a*F0/Math.sqrt(1-e2*s*s),rho=a*F0*(1-e2)/Math.pow(1-e2*s*s,1.5),eta2=nu/rho-1,t2=t*t,t4=t2*t2,t6=t4*t2,sec=1/c,
+ VII=t/(2*rho*nu),VIII=t/(24*rho*nu**3)*(5+3*t2+eta2-9*t2*eta2),IX=t/(720*rho*nu**5)*(61+90*t2+45*t4),X=sec/nu,XI=sec/(6*nu**3)*(nu/rho+2*t2),XII=sec/(120*nu**5)*(5+28*t2+24*t4),XIIA=sec/(5040*nu**7)*(61+662*t2+1320*t4+720*t6),dE=E-E0;
+ const lat=p-VII*dE**2+VIII*dE**4-IX*dE**6, lon=l0+X*dE-XI*dE**3+XII*dE**5-XIIA*dE**7;
+ const sl=Math.sin(lat),cl=Math.cos(lat),v=a/Math.sqrt(1-e2*sl*sl),x=v*cl*Math.cos(lon),y=v*cl*Math.sin(lon),z=(1-e2)*v*sl;
+ const k=-20.4894e-6,rx=0.1502/206264.806,ry=0.2470/206264.806,rz=0.8421/206264.806,
+ x2=446.448+(1+k)*x-rz*y+ry*z,y2=-125.157+rz*x+(1+k)*y-rx*z,z2=542.060-ry*x+rx*y+(1+k)*z;
+ const A=6378137,B=6356752.3141,f2=1-B*B/(A*A),pp=Math.sqrt(x2*x2+y2*y2);let la=Math.atan2(z2,pp*(1-f2)),la0;
+ do{la0=la;const vv=A/Math.sqrt(1-f2*Math.sin(la)**2);la=Math.atan2(z2+f2*vv*Math.sin(la),pp)}while(Math.abs(la-la0)>1e-12);
+ return[Math.atan2(y2,x2)*180/Math.PI,la*180/Math.PI]}
+function merc([lon,lat],z){const w=256*2**z,s=Math.sin(lat*Math.PI/180);return[(lon+180)/360*w,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*w]}
+function drawMap(it){const svg=$('#svg'),w=svg.clientWidth,h=svg.clientHeight,ll=pts(it).map(q=>bng2ll(q[0],q[1]));
+ const k=0.86*Math.min(w,h)/DATA.L,lat=it.ll[1],zf=Math.log2(k*2*Math.PI*6378137*Math.cos(lat*Math.PI/180)/256),z=Math.min(17,Math.ceil(zf)),sc=2**(zf-z);
+ const m=ll.map(q=>merc(q,zf)),xs=m.map(q=>q[0]),ys=m.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+ const ox=cx-w/2,oy=cy-h/2,ts=256*sc,t0x=Math.floor(ox/ts),t0y=Math.floor(oy/ts),t1x=Math.floor((ox+w)/ts),t1y=Math.floor((oy+h)/ts);let im='';
+ for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++)im+=`<img alt="" onerror="this.remove()" src="https://tile.openstreetmap.org/${z}/${tx}/${ty}.png" style="left:${(tx*ts-ox).toFixed(1)}px;top:${(ty*ts-oy).toFixed(1)}px;width:${(ts+.5).toFixed(1)}px;height:${(ts+.5).toFixed(1)}px">`;
+ $('#tiles').innerHTML=im;$('#tiles').classList.add('on');$('#attr').classList.add('on');
+ const d=m.map((q,j)=>(j?'L':'M')+(q[0]-ox).toFixed(1)+' '+(q[1]-oy).toFixed(1)).join('');
+ $('#area').innerHTML='';$('#ctx').innerHTML=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>{const r=merc(bng2ll(q[0],q[1]),zf);return(j?'L':'M')+(r[0]-ox).toFixed(1)+' '+(r[1]-oy).toFixed(1)}).join('')}" stroke="var(--${TC[l[0]]})"/>`).join('');$('#ctx').setAttribute('opacity','.7');$('#ctx').setAttribute('stroke-width','2');
+ const g=$('#ln');g.setAttribute('d',d);g.style.transition='none';g.style.strokeDasharray='';g.style.strokeDashoffset='';
+ const cas=g.cloneNode();cas.id='cas';cas.setAttribute('stroke','#111418');cas.setAttribute('stroke-width','7');cas.setAttribute('opacity','.75');g.before(cas)}
+function hideMap(){$('#tiles').classList.remove('on');$('#attr').classList.remove('on');setTimeout(()=>{if(!$('#tiles').classList.contains('on'))$('#tiles').innerHTML=''},500)}
+$('#rk-menu').onclick=()=>{const o=$('#rk-top').classList.toggle('open');$('#rk-menu').setAttribute('aria-expanded',o)};
+{const sub=$('#rk-sub'),on=sub.querySelector('a.on');if(sub.scrollWidth>sub.clientWidth)sub.scrollLeft=on.offsetLeft-40}
+document.querySelectorAll('#answers button').forEach(b=>b.onclick=()=>answer(b.dataset.t));
+function setMode(m){mode=m;try{localStorage.setItem('rrc-clue',m)}catch(e){}document.querySelectorAll('#clue button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#leg').style.display=m==='areas'?'':'none'}
+setMode(mode);document.querySelectorAll('#clue button').forEach(b=>b.onclick=async()=>{setMode(b.dataset.m);if(!game)return;await loadClues();const it=DATA.items[game.ids[game.i]];if(game.res[game.i]===undefined)draw('var(--ink)',false);else{draw(`var(--${it.t})`,false);drawMap(it)}});
+addEventListener('keydown',e=>{if(!$('#game').classList.contains('on'))return;const m={'1':'river','2':'road','3':'canal',r:'river',o:'road',c:'canal'}[e.key.toLowerCase()];if(m)answer(m);else if(e.key==='Enter'&&$('#next'))$('#next').click()});
+$('#play').onclick=()=>start();$('#again').onclick=()=>start();
+$('#go').onclick=()=>{const c=$('#code').value.trim();if(/^[A-Za-z0-9]{6}$/.test(c))start(c)};
+$('#code').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(game.code);$('#copy').textContent='Copied '+game.code}catch(e){$('#copy').textContent='Code: '+game.code}};
+const ro=new ResizeObserver(()=>{if(!game||!$('#game').classList.contains('on'))return;const it=DATA.items[game.ids[game.i]];if(game.res[game.i]===undefined)draw('var(--ink)',false);else{draw(`var(--${it.t})`,false);drawMap(it)}});ro.observe($('#stage'));
+const h=location.hash.slice(1);if(/^[A-Za-z0-9]{6}$/.test(h))$('#code').value=h.toUpperCase();
+}
+</script>
+</body>
+</html>

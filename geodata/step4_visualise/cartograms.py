@@ -119,9 +119,10 @@ def _postcode_table(data_dir: Path, codes: list[str], variables: dict) -> pa.Tab
     codes = [*codes, *(k for v in variables.values() for k in (v.get("blank_where") or {}) if k in lnames)]
     fnames = set(pq.read_schema(feat_f).names) if feat_f.exists() else set()
     rates = {c: v for c, v in variables.items() if v.get("rate")}
+    want_cty = "cty_code" in codes and "cty_code" not in lnames   # ceremonial counties: placed from coordinates
     lcols = [POSTCODE_KEY, *(c for c in codes if c in lnames),
              *(c for c in ["uprn_count", "oa21cd", *POP_COLS.values()] if c in lnames),
-             *(["easting", "northing"] if rates else []),
+             *(["easting", "northing"] if rates or want_cty else []),
              *(c for c in variables if c in lnames and c not in fnames and c not in rates)]
     lt = pq.read_table(lookup_f, columns=list(dict.fromkeys(lcols)))
     if fnames:
@@ -134,6 +135,12 @@ def _postcode_table(data_dir: Path, codes: list[str], variables: dict) -> pa.Tab
         for c in ft.column_names[1:]:
             lt = lt.append_column(c, ft[c].take(idx))
     lt = _postcode_people(lt)
+    if want_cty:
+        from .counties import county_of
+        xy = [pc.cast(lt[c], pa.float64()).to_numpy(zero_copy_only=False) for c in ("easting", "northing")]
+        cty = county_of(data_dir, *xy)
+        if cty is not None:
+            lt = lt.append_column("cty_code", pa.array(cty, type=pa.string()))
     if rates:
         lt = _rate_counts(data_dir, lt, rates)
     return _mask_countries(lt, variables)
@@ -458,6 +465,8 @@ def var_meta(col: str, spec: dict) -> dict:
     m = {"key": col, "label": spec["label"]}
     if spec.get("scale"):
         m["scale"] = spec["scale"]
+    if spec.get("legend_note"):   # replaces the scale's default legend note, e.g. what the two colours mean
+        m["note"] = spec["legend_note"]
     return m
 
 

@@ -41,6 +41,8 @@ joins:
   # --- postcode-level datasets ----------------------------------------------
   - {name: electricity, type: postcode, file: energy_postcode/electricity.parquet}
   - {name: gas, type: postcode, file: energy_postcode/gas.parquet}
+  - {name: gas_share, type: postcode, file: energy_postcode/gas_share.parquet,
+     note: gas meters as a % of electricity meters (share of homes on mains gas; 0 where DESNZ has no gas row)}
   - {name: uprn_count, type: summary, summary: uprn_count, file: ons_nsul/nsul.parquet,
      note: number of addresses (UPRNs) in the postcode}
   - {name: land_registry, type: summary, summary: land_registry, standard_only: true,
@@ -119,7 +121,16 @@ joins:
   # energy certificates (latest per home, England and Wales): the postcode (3+ homes) and its LSOA
   - {name: epc_postcode, type: postcode, file: epc/epc_postcode.parquet, prefix: epc_, optional: true}
   - {name: epc_lsoa, type: area, spine_col: lsoa21cd, file: epc/epc_lsoa.parquet, prefix: epc_lsoa_, optional: true}
+  # road collisions located in the postcode's LSOA and MSOA (STATS19, years extracted): % dark, 60+ mph, weekend, rain/snow
+  - {name: collisions_lsoa, type: area, spine_col: lsoa21cd, file: road_safety/collision_lsoa.parquet, prefix: lsoa_, optional: true}
+  - {name: collisions_msoa, type: area, spine_col: msoa21cd, file: road_safety/collision_msoa.parquet, prefix: msoa_, optional: true}
   # Scotland has no street-level crime (police.uk covers England, Wales and NI): council-area rates instead
+  # tap water (Stream, each company's latest 12 months; England and Wales, not every company publishes):
+  # mean result of the samples in the postcode's LSOA and, pooled, in its MSOA (few samples per LSOA)
+  - {name: tap_water_lsoa, type: area, spine_col: lsoa21cd, file: tap_water/lsoa.parquet, optional: true,
+     note: "tap water samples in the postcode's LSOA (Stream; company's latest 12 months)"}
+  - {name: tap_water_msoa, type: area, spine_col: msoa21cd, file: tap_water/msoa.parquet, optional: true,
+     note: "tap water samples in the postcode's MSOA, pooled (Stream; company's latest 12 months)"}
   - {name: scotland_crime, type: area, spine_col: lad26cd, key: lad_code, file: scotland_crime/council_crime.parquet,
      columns: [all_crimes, violence, dishonesty, housebreaking, vehicle_crime, shoplifting, vandalism, fire_raising, drugs],
      prefix: scot_crime_}
@@ -168,6 +179,15 @@ joins:
   - {name: geosure_running_sand, type: polygon, file: os_open/gb_hex_5km_geosure__gb_hex_5km_gs_runningsand_v8.parquet,
      columns: [class], rename: {class: geosure_running_sand}, flag: false}
 
+  # river water body catchment the postcode is in, with its 2025 WFD classification (EA, England). Scores
+  # 5 High .. 1 Bad; *_pct are 100 / 0 so area averages are shares; blank in coastal catchments (no river)
+  - {name: wfd_catchment, type: polygon, file: wfd_status/river_catchments.parquet, flag: false,
+     columns: [water_body_id, water_body_name, eco_score, overall_score, phosphate_score, eco_good_pct,
+               priority_substances_pass_pct],
+     rename: {water_body_id: wfd_water_body_id, water_body_name: wfd_water_body_name, eco_score: wfd_eco_score,
+              overall_score: wfd_overall_score, phosphate_score: wfd_phosphate_score, eco_good_pct: wfd_eco_good_pct,
+              priority_substances_pass_pct: wfd_priority_substances_pass_pct},
+     note: "river catchment of the postcode, EA WFD 2025 classification (England)"}
   # BGS Geology 625k: the rock under the postcode (simple type, named unit, period) and any superficial deposit on top
   - {name: geology_bedrock, type: polygon, file: bgs_geology/bedrock.parquet, columns: [geol_class, unit, period, age_ma],
      rename: {geol_class: geol_bedrock_class, unit: geol_bedrock_unit, period: geol_bedrock_period, age_ma: geol_bedrock_age_ma},

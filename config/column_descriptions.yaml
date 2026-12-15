@@ -117,6 +117,21 @@ columns:
   pt_pubs_bars: pubs, bars and nightclubs (Food Standards Agency hygiene ratings)
   pt_restaurants_cafes: restaurants, cafes and canteens (Food Standards Agency hygiene ratings)
   pt_supermarkets: supermarkets and hypermarkets (Food Standards Agency hygiene ratings)
+  pt_grocery_stores: grocery stores and supermarkets of the main chains, any size (GEOLYTIX Retail Points, Great Britain)
+  pt_large_supermarkets: large supermarkets, 1,400 m² or more (size bands C and D) (GEOLYTIX Retail Points, Great Britain)
+  pt_tesco: Tesco stores, any format (GEOLYTIX Retail Points, Great Britain)
+  pt_sainsburys: Sainsbury's stores, any format (GEOLYTIX Retail Points, Great Britain)
+  pt_asda: Asda stores, any format (GEOLYTIX Retail Points, Great Britain)
+  pt_morrisons: Morrisons stores, including Morrisons Daily (GEOLYTIX Retail Points, Great Britain)
+  pt_aldi: Aldi stores (GEOLYTIX Retail Points, Great Britain)
+  pt_lidl: Lidl stores (GEOLYTIX Retail Points, Great Britain)
+  pt_coop: Co-op food stores, all co-operative societies (GEOLYTIX Retail Points, Great Britain)
+  pt_waitrose: Waitrose stores, including Little Waitrose (GEOLYTIX Retail Points, Great Britain)
+  pt_m_and_s: M&S food stores, including Simply Food and petrol station shops (GEOLYTIX Retail Points, Great Britain)
+  pt_iceland: Iceland and The Food Warehouse stores (GEOLYTIX Retail Points, Great Britain)
+  pt_booths: Booths stores, mostly in Lancashire, Cumbria and Yorkshire (GEOLYTIX Retail Points, Great Britain)
+  booths_vs_waitrose_km: "Booths or Waitrose: how much nearer (km) the nearest Booths is than the nearest Waitrose, straight line; negative = Waitrose nearer; capped at +/-30 km (derived in the maps from dist_waitrose_m and dist_booths_m; GEOLYTIX, Great Britain)"
+  grocery_brands_within_5km: "Number of the 11 main supermarket brands (Tesco, Sainsbury's, Asda, Morrisons, Aldi, Lidl, Co-op, Waitrose, M&S, Iceland, Booths) with a store within 5 km of the postcode (straight line; GEOLYTIX Retail Points, Great Britain)"
   pt_park_entrances: entrances to parks and other greenspaces (OS Open Greenspace access points)
   pt_property_sales: standard residential house sales (Land Registry Price Paid, since January 2020)
   pt_sales: standard residential house sales (Land Registry Price Paid, since January 2020)
@@ -146,6 +161,13 @@ columns:
   pt_wind_farms: onshore wind farms, built or consented (DESNZ Renewable Energy Planning Database, UK)
   pt_solar_farms: ground-mounted solar farms, built or consented (DESNZ Renewable Energy Planning Database, UK)
   pt_energy_from_waste: energy-from-waste incinerators, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_landfill_gas: landfill gas power sites, built or consented, which mark large landfills (DESNZ REPD, UK)
+  pt_battery_storage: battery storage sites, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_anaerobic_digestion: anaerobic digestion plants, built or consented (DESNZ Renewable Energy Planning Database, UK)
+  pt_fuel_stations: open petrol stations (Fuel Finder, UK)
+  pt_supermarket_fuel: open supermarket petrol stations (Fuel Finder, UK)
+  pt_fuel_e10: open petrol stations selling E10 petrol (Fuel Finder, UK)
+  pt_fuel_e10_price: E10 petrol prices of open petrol stations (Fuel Finder, UK)
   pt_green_belt: green belt (planning.data.gov.uk, England)
 
   # --- ONS National Statistics Postcode Lookup (NSPL) ------------------------
@@ -198,6 +220,7 @@ columns:
   gas_total_cons_kwh: Total domestic gas use in the postcode (kWh per year)
   gas_mean_cons_kwh: Mean domestic gas use per meter (kWh per year)
   gas_median_cons_kwh: Median domestic gas use per meter (kWh per year)
+  gas_grid_pct: "Domestic gas meters as a % of domestic electricity meters in the postcode: a stand-in for the share of homes on mains gas (0 where DESNZ publishes no gas row, i.e. fewer than 5 gas meters; capped at 100)"
   # --- NHS services in the postcode ------------------------------------------
   gp_practices_count: Number of GP practices in the postcode (NHS ODS, active)
   pharmacies_count: Number of pharmacies in the postcode (NHS ODS, active)
@@ -322,6 +345,22 @@ patterns:
   - ['^epc_(lsoa_)?flat_pct$', '% of homes with an EPC that are flats or maisonettes (postcode or LSOA)']
   - ['^epc_(lsoa_)?detached_pct$', '% of homes with an EPC that are detached (postcode or LSOA)']
   - ['^epc_(lsoa_)?(private|social)_rented_pct$', '% of homes with an EPC that were {2} rented when last assessed (postcode or LSOA)']
+  - ['^epc_(lsoa_)?co2_per_m2_median$', 'Median CO2 emissions of homes per m² of floor area (kg a year, latest EPCs; postcode or LSOA)']
+  - ['^epc_(lsoa_)?heat_pump_pct$', '% of homes whose main heating is a heat pump (air, ground or water source; latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?solar_pv_pct$', '% of homes with solar panels (photovoltaic share of roof above 0; latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?open_fireplace_pct$', '% of homes with at least one open fireplace (latest EPC; many 2025-26 certificates do not record it; postcode or LSOA)']
+  - ['^epc_(lsoa_)?double_or_better_glazing_pct$', '% of homes with every window double or triple glazed (latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?mains_gas_connected_pct$', '% of homes with a mains gas connection (EPC mains gas flag; postcode or LSOA)']
+  - ['^epc_(lsoa_)?fuel_mains_gas_pct$', '% of homes heated mainly by mains gas, including community gas schemes (latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?fuel_electric_pct$', '% of homes heated mainly by electricity, heat pumps included (latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?fuel_oil_pct$', '% of homes heated mainly by heating oil (latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?fuel_lpg_pct$', '% of homes heated mainly by LPG, bulk or bottled (latest EPC; postcode or LSOA)']
+  - ['^epc_(lsoa_)?fuel_solid_pct$', '% of homes heated mainly by solid fuel: coal, anthracite, wood or biomass (latest EPC; postcode or LSOA)']
+  - ['^(lsoa|msoa)_collisions$', 'Road collisions located in the postcode''s {1} (DfT STATS19, the years extracted)']
+  - ['^(lsoa|msoa)_collisions_dark_pct$', '% of road collisions in the postcode''s {1} that happened in darkness (STATS19; blank under 10 collisions)']
+  - ['^(lsoa|msoa)_collisions_60mph_pct$', '% of road collisions in the postcode''s {1} on roads with a 60 or 70 mph limit (STATS19; blank under 10 collisions)']
+  - ['^(lsoa|msoa)_collisions_weekend_pct$', '% of road collisions in the postcode''s {1} on a Saturday or Sunday (STATS19; blank under 10 collisions)']
+  - ['^(lsoa|msoa)_collisions_rain_snow_pct$', '% of road collisions in the postcode''s {1} in rain or snow (STATS19; blank under 10 collisions)']
   - ['^noise_road_lden_db$', 'Road traffic noise at the postcode: lower bound (dB) of the loudest 5 dB Lden band it falls in - the day-evening-night annual average, evenings and nights weighted as louder (Defra strategic noise maps, England, round 3, 2017); blank = below 55 dB or not modelled']
   - ['^noise_rail_lden_db$', 'Railway noise at the postcode: lower bound (dB) of the loudest 5 dB Lden band (Defra strategic noise maps, England, round 3, 2017); blank = below 55 dB or not modelled']
   - ['^scot_crime_all_crimes$', 'Scotland only: all crimes recorded per 10,000 people in the postcode''s council area, latest financial year (Scottish Government recorded crime; there is no street-level crime data for Scotland)']

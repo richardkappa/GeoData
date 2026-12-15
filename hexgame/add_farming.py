@@ -16,6 +16,7 @@ import geopandas as gpd, h3, numpy as np, pandas as pd, pyproj, shapely
 d, data_dir = sys.argv[1], sys.argv[2]
 DRY = "--dry-run" in sys.argv
 PICK = 2                     # stats per family
+ALWAYS = ["sheep"]           # added on request (Richard, 11 Dec) whatever the regional score
 CROPS = {   # id: (name, crome_1km column)
     "wheat": ("Land growing wheat", "pct_wheat"), "barley": ("Land growing barley", "pct_barley"),
     "oilseed_rape": ("Land growing oilseed rape", "pct_oilseed_rape"), "oats": ("Land growing oats", "pct_oats"),
@@ -96,6 +97,8 @@ for fam in ("crop", "survey"):
         n += 1
         if n == PICK:
             break
+for s in ALWAYS:
+    if s not in picked: picked.append(s)
 print("picked:", picked)
 if DRY:
     sys.exit(0)
@@ -106,7 +109,7 @@ for sid in picked:
     dec = 1 if np.nanmax(v) < 1000 else 0
     vals = [None if not np.isfinite(t) else round(float(t), dec) for t in v]
     have = [t for t in vals if t is not None]
-    m = {"id": sid, "name": name, "unit": unit, "source": source, "role": "answer", "cells": len(have), "filled": 0,
+    m = {"id": sid, "name": name, "unit": unit, "source": source, "role": "answer", "dict": (SURVEY[sid][2] if sid in SURVEY else CROPS[sid][1]), "cells": len(have), "filled": 0,
          "min": min(have), "max": max(have), "median": float(np.median(have))}
     json.dump({**m, "values": vals}, open(os.path.join(d, f"{sid}.json"), "w", encoding="utf-8"), separators=(",", ":"))
     ids = [t["id"] for t in meta["stats"]]

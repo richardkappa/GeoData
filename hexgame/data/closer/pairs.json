@@ -1,0 +1,475 @@
+{
+"layers": {
+"iceland": {
+"label": "Iceland",
+"noun": "Iceland",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 927
+},
+"morrisons": {
+"label": "Morrisons",
+"noun": "Morrisons",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1743
+},
+"booths": {
+"label": "Booths",
+"noun": "Booths",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 25
+},
+"wind_farm": {
+"label": "A wind farm",
+"noun": "wind farm",
+"source": "DESNZ Renewable Energy Planning Database",
+"dict": "dist_wind_farms_m",
+"count": 702
+},
+"crop_oilseed_rape": {
+"label": "A field of oilseed rape",
+"noun": "field of oilseed rape",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_oilseed_rape_2km",
+"count": 39553
+},
+"lidl": {
+"label": "Lidl",
+"noun": "Lidl",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1017
+},
+"asda": {
+"label": "Asda",
+"noun": "Asda",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1103
+},
+"greggs": {
+"label": "Greggs",
+"noun": "Greggs",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 2753
+},
+"costa": {
+"label": "Costa",
+"noun": "Costa",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 2638
+},
+"crop_barley": {
+"label": "A field of barley",
+"noun": "field of barley",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_barley_2km",
+"count": 48571
+},
+"crop_oats": {
+"label": "A field of oats",
+"noun": "field of oats",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_oats_2km",
+"count": 4369
+},
+"crop_maize": {
+"label": "A field of maize",
+"noun": "field of maize",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_maize_2km",
+"count": 38717
+},
+"mcdonalds": {
+"label": "McDonald's",
+"noun": "McDonald's",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 1445
+},
+"gp": {
+"label": "A GP surgery",
+"noun": "GP surgery",
+"source": "NHS ODS",
+"dict": "dist_gp_practices_m",
+"count": 6558
+},
+"crop_wheat": {
+"label": "A field of wheat",
+"noun": "field of wheat",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_wheat_2km",
+"count": 224360
+},
+"kfc": {
+"label": "KFC",
+"noun": "KFC",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 933
+},
+"crop_potatoes": {
+"label": "A field of potatoes",
+"noun": "field of potatoes",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_potatoes_2km",
+"count": 11580
+},
+"coop": {
+"label": "Co-op",
+"noun": "Co-op",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 3600
+},
+"m_and_s": {
+"label": "M&S food",
+"noun": "M&S",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1016
+},
+"crop_sugar_beet": {
+"label": "A field of sugar beet",
+"noun": "field of sugar beet",
+"source": "RPA Crop Map of England 2025",
+"dict": "share_crop_sugar_beet_2km",
+"count": 15872
+},
+"primary": {
+"label": "A primary school",
+"noun": "primary school",
+"source": "DfE Get Information about Schools",
+"dict": "dist_primary_schools_m",
+"count": 16649
+},
+"subway": {
+"label": "Subway",
+"noun": "Subway",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 1932
+},
+"solar_farm": {
+"label": "A solar farm",
+"noun": "solar farm",
+"source": "DESNZ Renewable Energy Planning Database",
+"dict": "dist_solar_farms_m",
+"count": 1221
+},
+"station": {
+"label": "A railway station",
+"noun": "station",
+"source": "DfT NaPTAN",
+"dict": "dist_rail_stations_m",
+"count": 2671
+},
+"tesco": {
+"label": "Tesco",
+"noun": "Tesco",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 2908
+},
+"golf": {
+"label": "A golf course",
+"noun": "golf course",
+"source": "Sport England Active Places",
+"dict": "active_places",
+"count": 2776
+},
+"church": {
+"label": "A listed church",
+"noun": "listed church",
+"source": "Historic England listed buildings",
+"dict": "dist_listed_buildings_m",
+"count": 12749
+},
+"pool": {
+"label": "A swimming pool",
+"noun": "swimming pool",
+"source": "Sport England Active Places",
+"dict": "walk_swimming_pools_m",
+"count": 4705
+},
+"sainsburys": {
+"label": "Sainsbury's",
+"noun": "Sainsbury's",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1497
+},
+"takeaway_low": {
+"label": "A takeaway rated 0 to 2 for hygiene",
+"noun": "takeaway rated 0-2",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 2945
+},
+"pub": {
+"label": "A pub",
+"noun": "pub",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 33974
+},
+"waitrose": {
+"label": "Waitrose",
+"noun": "Waitrose",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 430
+},
+"takeaway_5": {
+"label": "A takeaway rated 5 for hygiene",
+"noun": "takeaway rated 5",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 30864
+},
+"starbucks": {
+"label": "Starbucks",
+"noun": "Starbucks",
+"source": "FSA food hygiene ratings",
+"dict": "fsa",
+"count": 1401
+},
+"aldi": {
+"label": "Aldi",
+"noun": "Aldi",
+"source": "GEOLYTIX Retail Points",
+"dict": "dist_tesco_m",
+"count": 1088
+}
+},
+"pairs": [
+{
+"id": "pub-church",
+"a": "pub",
+"b": "church",
+"where": "England",
+"share_a": 0.756,
+"n": 240
+},
+{
+"id": "takeaway_low-takeaway_5",
+"a": "takeaway_low",
+"b": "takeaway_5",
+"where": "England and Wales",
+"share_a": 0.079,
+"n": 240
+},
+{
+"id": "crop_wheat-crop_barley",
+"a": "crop_wheat",
+"b": "crop_barley",
+"where": "England",
+"share_a": 0.729,
+"n": 240
+},
+{
+"id": "aldi-lidl",
+"a": "aldi",
+"b": "lidl",
+"where": "England and Wales",
+"share_a": 0.519,
+"n": 240
+},
+{
+"id": "booths-waitrose",
+"a": "booths",
+"b": "waitrose",
+"where": "England and Wales",
+"share_a": 0.047,
+"n": 240
+},
+{
+"id": "tesco-sainsburys",
+"a": "tesco",
+"b": "sainsburys",
+"where": "England and Wales",
+"share_a": 0.695,
+"n": 240
+},
+{
+"id": "m_and_s-iceland",
+"a": "m_and_s",
+"b": "iceland",
+"where": "England and Wales",
+"share_a": 0.466,
+"n": 240
+},
+{
+"id": "greggs-mcdonalds",
+"a": "greggs",
+"b": "mcdonalds",
+"where": "England and Wales",
+"share_a": 0.652,
+"n": 240
+},
+{
+"id": "costa-starbucks",
+"a": "costa",
+"b": "starbucks",
+"where": "England and Wales",
+"share_a": 0.708,
+"n": 240
+},
+{
+"id": "kfc-mcdonalds",
+"a": "kfc",
+"b": "mcdonalds",
+"where": "England and Wales",
+"share_a": 0.357,
+"n": 240
+},
+{
+"id": "station-mcdonalds",
+"a": "station",
+"b": "mcdonalds",
+"where": "England and Wales",
+"share_a": 0.555,
+"n": 240
+},
+{
+"id": "wind_farm-solar_farm",
+"a": "wind_farm",
+"b": "solar_farm",
+"where": "England and Wales",
+"share_a": 0.243,
+"n": 240
+},
+{
+"id": "golf-pool",
+"a": "golf",
+"b": "pool",
+"where": "England and Wales",
+"share_a": 0.247,
+"n": 240
+},
+{
+"id": "church-primary",
+"a": "church",
+"b": "primary",
+"where": "England",
+"share_a": 0.297,
+"n": 240
+},
+{
+"id": "crop_potatoes-crop_sugar_beet",
+"a": "crop_potatoes",
+"b": "crop_sugar_beet",
+"where": "England",
+"share_a": 0.785,
+"n": 240
+},
+{
+"id": "crop_oilseed_rape-crop_maize",
+"a": "crop_oilseed_rape",
+"b": "crop_maize",
+"where": "England",
+"share_a": 0.304,
+"n": 240
+},
+{
+"id": "crop_wheat-golf",
+"a": "crop_wheat",
+"b": "golf",
+"where": "England",
+"share_a": 0.51,
+"n": 240
+},
+{
+"id": "takeaway_low-mcdonalds",
+"a": "takeaway_low",
+"b": "mcdonalds",
+"where": "England and Wales",
+"share_a": 0.565,
+"n": 240
+},
+{
+"id": "takeaway_low-church",
+"a": "takeaway_low",
+"b": "church",
+"where": "England",
+"share_a": 0.256,
+"n": 240
+},
+{
+"id": "gp-pub",
+"a": "gp",
+"b": "pub",
+"where": "England and Wales",
+"share_a": 0.233,
+"n": 240
+},
+{
+"id": "morrisons-asda",
+"a": "morrisons",
+"b": "asda",
+"where": "England and Wales",
+"share_a": 0.598,
+"n": 240
+},
+{
+"id": "waitrose-m_and_s",
+"a": "waitrose",
+"b": "m_and_s",
+"where": "England and Wales",
+"share_a": 0.227,
+"n": 240
+},
+{
+"id": "crop_oats-crop_potatoes",
+"a": "crop_oats",
+"b": "crop_potatoes",
+"where": "England",
+"share_a": 0.466,
+"n": 240
+},
+{
+"id": "station-golf",
+"a": "station",
+"b": "golf",
+"where": "England and Wales",
+"share_a": 0.61,
+"n": 240
+},
+{
+"id": "subway-greggs",
+"a": "subway",
+"b": "greggs",
+"where": "England and Wales",
+"share_a": 0.389,
+"n": 240
+},
+{
+"id": "coop-station",
+"a": "coop",
+"b": "station",
+"where": "England and Wales",
+"share_a": 0.594,
+"n": 240
+},
+{
+"id": "crop_sugar_beet-wind_farm",
+"a": "crop_sugar_beet",
+"b": "wind_farm",
+"where": "England",
+"share_a": 0.462,
+"n": 240
+},
+{
+"id": "pub-primary",
+"a": "pub",
+"b": "primary",
+"where": "England and Wales",
+"share_a": 0.552,
+"n": 240
+}
+]
+}

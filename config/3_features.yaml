@@ -49,6 +49,32 @@ points:
   pubs_bars:         {file: fsa/food_hygiene.parquet, filter: {businesstype: Pub/bar/nightclub}}
   restaurants_cafes: {file: fsa/food_hygiene.parquet, filter: {businesstype: Restaurant/Cafe/Canteen}}
   supermarkets:      {file: fsa/food_hygiene.parquet, filter: {businesstype: Retailers - supermarkets/hypermarkets}}
+  # GEOLYTIX Retail Points (GB): grocery stores by brand and size band (A-D, see geodata/step1_extract/geolytix.py)
+  # countries: blank (null) for postcodes elsewhere, as the source only covers those (densities and nearest)
+  grocery_stores:    {file: geolytix/retail_points.parquet, countries: [E, W, S]}
+  large_supermarkets: {file: geolytix/retail_points.parquet, filter: {size_band: [C, D]}, countries: [E, W, S]}   # 1,400 m2 and over
+  tesco:             {file: geolytix/retail_points.parquet, filter: {brand: Tesco}, countries: [E, W, S]}
+  sainsburys:        {file: geolytix/retail_points.parquet, filter: {brand: "Sainsbury's"}, countries: [E, W, S]}
+  asda:              {file: geolytix/retail_points.parquet, filter: {brand: Asda}, countries: [E, W, S]}
+  morrisons:         {file: geolytix/retail_points.parquet, filter: {brand: Morrisons}, countries: [E, W, S]}
+  aldi:              {file: geolytix/retail_points.parquet, filter: {brand: Aldi}, countries: [E, W, S]}
+  lidl:              {file: geolytix/retail_points.parquet, filter: {brand: Lidl}, countries: [E, W, S]}
+  coop:              {file: geolytix/retail_points.parquet, filter: {brand: Co-op}, countries: [E, W, S]}
+  waitrose:          {file: geolytix/retail_points.parquet, filter: {brand: Waitrose}, countries: [E, W, S]}
+  m_and_s:           {file: geolytix/retail_points.parquet, filter: {brand: M&S}, countries: [E, W, S]}
+  iceland:           {file: geolytix/retail_points.parquet, filter: {brand: Iceland}, countries: [E, W, S]}
+  booths:            {file: geolytix/retail_points.parquet, filter: {brand: Booths}, countries: [E, W, S]}
+  # water quality (England; geodata/step1_extract/water.py). Storm overflows: EA Event Duration Monitoring, latest
+  # year. "Heavy" = 60 or more spills in the year, the EA's trigger for an operational review of the overflow
+  storm_overflows:   {file: storm_overflows/overflows.parquet, countries: [E]}
+  storm_overflows_heavy: {file: storm_overflows/overflows.parquet, filter: {high_spill: Y}, countries: [E]}
+  storm_spill_hours: {file: storm_overflows/overflows.parquet, weight: spill_hours, countries: [E],
+                      what: 'hours that storm overflows spilled in 2025 (EA Event Duration Monitoring), summed over the overflows'}
+  storm_spill_count: {file: storm_overflows/overflows.parquet, weight: spill_count, countries: [E],
+                      what: 'storm overflow spills counted in 2025 (EA 12/24-hour counting), summed over the overflows'}
+  # designated bathing waters (sea, estuary, river and lake; EA England, NRW Wales) with their latest classification
+  bathing_waters:    {file: bathing_water/bathing_waters.parquet, countries: [E, W]}
+  bathing_waters_excellent: {file: bathing_water/bathing_waters.parquet, filter: {classification: Excellent}, countries: [E, W]}
   park_entrances:    {file: os_open/opengreenspace__access_point.parquet}
   property_sales:    {file: land_registry/price_paid.parquet}
   swimming_pools:    {file: active_places/swimming_pools.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
@@ -63,6 +89,39 @@ points:
   wind_farms:        {file: repd/repd_sites.parquet, filter: {tech: wind_onshore, status_group: [built, consented]}}
   solar_farms:       {file: repd/repd_sites.parquet, filter: {tech: solar_farm, status_group: [built, consented]}}
   energy_from_waste: {file: repd/repd_sites.parquet, filter: {tech: energy_from_waste, status_group: [built, consented]}}
+  landfill_gas:      {file: repd/repd_sites.parquet, filter: {tech: landfill_gas, status_group: [built, consented]}}   # power from landfill gas: marks large landfills
+  battery_storage:   {file: repd/repd_sites.parquet, filter: {tech: battery, status_group: [built, consented]}}
+  anaerobic_digestion: {file: repd/repd_sites.parquet, filter: {tech: anaerobic_digestion, status_group: [built, consented]}}
+  # petrol stations (Fuel Finder, UK): open forecourts; prices in pence a litre on the day of the CSV
+  fuel_stations:     {file: fuel_finder/forecourts.parquet, filter: {open: Y}}
+  supermarket_fuel:  {file: fuel_finder/forecourts.parquet, filter: {open: Y, supermarket: Y}}
+  fuel_e10:          {file: fuel_finder/forecourts.parquet, filter: {open: Y, has_e10: Y}}
+  fuel_e10_price:    {file: fuel_finder/forecourts.parquet, filter: {open: Y, has_e10: Y}, weight: e10_p,
+                      what: 'E10 petrol price (pence a litre, Fuel Finder) summed over forecourts'}
+  earthquakes:       {file: bgs_earthquakes/earthquakes.parquet}   # BGS epicentres, 1382 to date (heat maps; features use `events:`)
+  # OS Open Greenspace sites by function (Great Britain): polygons, counted at their centres
+  allotments:        {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Allotments Or Community Growing Spaces}, countries: [E, W, S]}
+  play_spaces:       {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Play Space}, countries: [E, W, S]}
+  cemeteries:        {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Cemetery}, countries: [E, W, S]}
+  golf_courses:      {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Golf Course}, countries: [E, W, S]}
+  tennis_courts:     {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Tennis Court}, countries: [E, W, S]}
+  bowling_greens:    {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Bowling Green}, countries: [E, W, S]}
+  religious_grounds: {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Religious Grounds}, countries: [E, W, S]}
+  # Historic England (England only)
+  scheduled_monuments: {file: historic_england/scheduled_monuments.parquet, countries: [E]}
+  listed_top_grades: {file: historic_england/listed_buildings.parquet, filter: {grade: [I, II*]}, countries: [E],
+                      what: 'listed buildings of grade I or II* (Historic England)'}
+  # STATS19 collisions by conditions (shares under rates:). Codes: light 4-7 = dark; day 1 Sunday, 7 Saturday;
+  # weather 2, 3, 5, 6 = rain or snow (with or without high winds)
+  collisions_dark:   {file: road_safety/collision.parquet, filter: {light_conditions: [4, 5, 6, 7]}}
+  collisions_60mph:  {file: road_safety/collision.parquet, filter: {speed_limit: [60, 70]}}
+  collisions_weekend: {file: road_safety/collision.parquet, filter: {day_of_week: [1, 7]}}
+  collisions_rain_snow: {file: road_safety/collision.parquet, filter: {weather_conditions: [2, 3, 5, 6]}}
+  # Land Registry sales in the latest 5 years of the file (shares under rates:; England and Wales)
+  sales_5y:          {file: land_registry/price_paid.parquet, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
+  sales_5y_leasehold: {file: land_registry/price_paid.parquet, filter: {duration: L}, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
+  sales_5y_flats:    {file: land_registry/price_paid.parquet, filter: {property_type: F}, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
+  sales_5y_new_build: {file: land_registry/price_paid.parquet, filter: {old_new: Y}, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
 
 # --- 1. densities: counts within each radius (+ residents/households/addresses) ---
 densities:
@@ -70,8 +129,20 @@ densities:
   points: [crimes, burglary, violent_crime, antisocial, vehicle_crime, stop_search, collisions,
            collisions_ksi, schools, rail_stations, bus_stops, listed_buildings, gp_practices,
            pharmacies, care_homes, takeaways, pubs_bars, restaurants_cafes, supermarkets, property_sales,
-           grass_pitches, gyms, brownfield_land]
+           grass_pitches, gyms, brownfield_land,
+           grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
+           coop, waitrose, m_and_s, iceland, booths,
+           storm_overflows, storm_spill_hours, storm_spill_count,
+           fuel_stations, fuel_e10, fuel_e10_price,
+           allotments, play_spaces, cemeteries, golf_courses, tennis_courts, bowling_greens, religious_grounds,
+           scheduled_monuments, listed_top_grades,
+           collisions_dark, collisions_60mph, collisions_weekend, collisions_rain_snow,
+           sales_5y, sales_5y_leasehold, sales_5y_flats, sales_5y_new_build]
   denominators: [residents, households, addresses]
+  # number of these point sets with at least one point within the radius
+  distinct:
+    grocery_brands: {points: [tesco, sainsburys, asda, morrisons, aldi, lidl, coop, waitrose, m_and_s, iceland, booths],
+                     radius: 5000, what: 'main supermarket brands (GEOLYTIX: Tesco, Sainsbury''s, Asda, Morrisons, Aldi, Lidl, Co-op, Waitrose, M&S, Iceland, Booths)'}
 
 # --- 6. rates (numerator / denominator within the same radius) --------------
 rates:
@@ -85,6 +156,16 @@ rates:
   - {name: sales_per_100_addresses, numerator: property_sales, denominator: addresses, per: 100}
   - {name: takeaways_per_10000_residents, numerator: takeaways, denominator: residents, per: 10000}
   - {name: gp_practices_per_10000_residents, numerator: gp_practices, denominator: residents, per: 10000}
+  # mean E10 price of the forecourts within the radius (pence a litre; null if none)
+  - {name: fuel_e10_mean_price, numerator: fuel_e10_price, denominator: fuel_e10, per: 1, min_denominator: 1}
+  # shares (%) of the collisions / sales within the radius (null if fewer than min_denominator)
+  - {name: collisions_dark_pct, numerator: collisions_dark, denominator: collisions, per: 100, min_denominator: 20}
+  - {name: collisions_60mph_pct, numerator: collisions_60mph, denominator: collisions, per: 100, min_denominator: 20}
+  - {name: collisions_weekend_pct, numerator: collisions_weekend, denominator: collisions, per: 100, min_denominator: 20}
+  - {name: collisions_rain_snow_pct, numerator: collisions_rain_snow, denominator: collisions, per: 100, min_denominator: 20}
+  - {name: sales_leasehold_pct, numerator: sales_5y_leasehold, denominator: sales_5y, per: 100, min_denominator: 20}
+  - {name: sales_flats_pct, numerator: sales_5y_flats, denominator: sales_5y, per: 100, min_denominator: 20}
+  - {name: sales_new_build_pct, numerator: sales_5y_new_build, denominator: sales_5y, per: 100, min_denominator: 20}
 
 # --- 2. nearest (straight line) ---------------------------------------------
 nearest:
@@ -93,7 +174,11 @@ nearest:
   points: [rail_stations, bus_stops, metro_tram, ferry_terminals, airports, motorway_junctions,
            schools, primary_schools, secondary_schools, gp_practices, pharmacies, dentists,
            hospitals_ae, care_homes, supermarkets, listed_buildings, brownfield_land, wind_farms,
-           solar_farms, energy_from_waste]
+           solar_farms, energy_from_waste,
+           grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
+           coop, waitrose, m_and_s, iceland, booths,
+           storm_overflows, storm_overflows_heavy, bathing_waters, bathing_waters_excellent,
+           fuel_stations, supermarket_fuel, landfill_gas, battery_storage, anaerobic_digestion]
   second_nearest: [primary_schools, secondary_schools, gp_practices, supermarkets, rail_stations]
   lines:
     motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}}
@@ -112,6 +197,21 @@ nearest:
     aonb:              {file: natural_england/aonb.parquet}
     built_up_area:     {file: os_open/builtupareas__os_open_built_up_areas.parquet}
     green_belt:        {file: planning_data/green_belt.parquet}
+    # OS Open Greenspace by function (Great Britain; blank in Northern Ireland)
+    allotments:        {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Allotments Or Community Growing Spaces}, countries: [E, W, S]}
+    play_space:        {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Play Space}, countries: [E, W, S]}
+    cemetery:          {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Cemetery}, countries: [E, W, S]}
+    golf_course:       {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Golf Course}, countries: [E, W, S]}
+    tennis_court:      {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Tennis Court}, countries: [E, W, S]}
+    bowling_green:     {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Bowling Green}, countries: [E, W, S]}
+    religious_grounds: {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Religious Grounds}, countries: [E, W, S]}
+    # heritage and nature designations (Historic England, Natural England: England only, blank elsewhere)
+    scheduled_monument: {file: historic_england/scheduled_monuments.parquet, countries: [E]}
+    battlefield:       {file: historic_england/battlefields.parquet, countries: [E]}
+    national_nature_reserve: {file: natural_england/national_nature_reserves.parquet, countries: [E]}
+    sac:               {file: natural_england/special_areas_of_conservation.parquet, countries: [E]}
+    spa:               {file: natural_england/special_protection_areas.parquet, countries: [E]}
+    ramsar:            {file: natural_england/ramsar.parquet, countries: [E]}
 
 # --- 9. land cover share within radius + road density -----------------------
 landcover:
@@ -154,10 +254,34 @@ landcover:
     crop_sugar_beet:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: sugar_beet}, radii: [2000], countries: [E], what: sugar beet}
     crop_potatoes:     {file: crome/crome_hex.parquet, cells: true, filter: {crop: potatoes}, radii: [2000], countries: [E], what: potatoes}
     crop_peas:         {file: crome/crome_hex.parquet, cells: true, filter: {crop: peas}, radii: [2000], countries: [E], what: peas}
+    # river water body catchments (EA, 2025 classification): share of land within 2 km in catchments whose
+    # ecological status is good or high, and in any river catchment (the denominator; England only)
+    wfd_eco_good:      {file: wfd_status/river_catchments.parquet, filter: {eco_good: Y}, radii: [2000], countries: [E],
+                        what: 'in a river catchment of good or high ecological status (EA WFD 2025)'}
+    wfd_river_catchment: {file: wfd_status/river_catchments.parquet, filter: {water_body_type: River}, radii: [2000],
+                          countries: [E], what: 'in a classified river catchment (EA WFD; excludes coastal catchments)'}
     crop_vegetables:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: vegetables}, radii: [2000], countries: [E], what: vegetables}
   road_density:
     roads:       {file: os_open/openroads__road_link.parquet}
     major_roads: {file: os_open/openroads__road_link.parquet, filter: {road_classification: [Motorway, A Road]}}
+
+# --- events with a size: earthquakes (BGS UK earthquake catalogue) ----------------------------
+# counts: events at or over `min` (and from `from_year`) within `radius`; max: the largest `value` on record
+# within `radius` (blank = none); nearest: straight-line metres to the nearest event at or over `min`.
+# Offshore events count. From 1980 the BGS network records every UK earthquake of magnitude 2 and over
+events:
+  earthquakes:
+    file: bgs_earthquakes/earthquakes.parquet
+    value: ml
+    radius: 50000
+    counts:
+      - {name: quakes_m2_within_50km, min: 2.0, from_year: 1980,
+         note: 'Earthquakes of magnitude 2.0 or more (ML) within 50 km of the postcode, 1980 to date, natural and induced (BGS UK earthquake catalogue)'}
+    max: {name: quake_max_ml_within_50km,
+          note: 'Largest earthquake on record within 50 km of the postcode (local magnitude ML, 1382 to date; magnitudes before 1970 estimated from felt reports; BGS)'}
+    nearest:
+      - {name: dist_quake_m4_m, min: 4.0,
+         note: 'Straight-line distance (m) to the nearest recorded earthquake of magnitude 4.0 or more (ML, 1382 to date; BGS)'}
 
 # --- gridded values at each postcode (nearest square centre within max_distance_m) --------------
 grid_values:
@@ -215,6 +339,38 @@ assign:
     point_key: urn
     lookup: {file: school_results/school_results.parquet, key: urn, value: ks4_attainment8}
     note: Average Attainment 8 score (GCSE) of the nearest secondary school with results
+  # water quality (England): the nearest storm overflow and bathing water
+  nearest_storm_overflow_spill_hours:
+    points: storm_overflows
+    point_key: id
+    lookup: {file: storm_overflows/overflows.parquet, key: id, value: spill_hours}
+    note: 'Hours the nearest storm overflow spilled in 2025 (EA Event Duration Monitoring; England)'
+  nearest_heavy_overflow_spill_hours:
+    points: storm_overflows_heavy
+    point_key: id
+    lookup: {file: storm_overflows/overflows.parquet, key: id, value: spill_hours}
+    note: 'Hours the nearest heavily spilling storm overflow (60+ spills in 2025) spilled in 2025 (EA EDM; England)'
+  nearest_bathing_water_score:
+    points: bathing_waters
+    point_key: id
+    lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: class_score}
+    note: 'Latest classification of the nearest bathing water: 4 Excellent, 3 Good, 2 Sufficient, 1 Poor (EA and NRW; England and Wales)'
+  nearest_bathing_water_name:
+    points: bathing_waters
+    point_key: id
+    lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: name}
+    note: 'Name of the nearest designated bathing water (EA and NRW; England and Wales)'
+  # petrol: price and brand of the nearest forecourt selling E10 (Fuel Finder)
+  nearest_fuel_e10_price:
+    points: fuel_e10
+    point_key: id
+    lookup: {file: fuel_finder/forecourts.parquet, key: id, value: e10_p}
+    note: 'E10 petrol price at the nearest petrol station selling it (pence a litre; Fuel Finder, 14 Dec 2026)'
+  nearest_fuel_brand:
+    points: fuel_stations
+    point_key: id
+    lookup: {file: fuel_finder/forecourts.parquet, key: id, value: brand}
+    note: 'Brand of the nearest petrol station (Fuel Finder)'
 
 # --- 10. water: height above the nearest river ------------------------------
 water:
@@ -272,6 +428,15 @@ network:
       rail_footfall_within_15min_walk:     {mode: walk, minutes: 15, points: rail_station_usage, weight: entries_exits,
                                             countries: [E, W, S],
                                             what: 'entries and exits a year at the railway stations (ORR estimates of station usage)'}
+      # petrol (Fuel Finder CSV of 14 Dec 2026): stations, and the E10 price sum and sum of squares for the mean and spread
+      fuel_stations_within_15min_drive:    {mode: drive, minutes: 15, points: fuel_stations, snap_m: 1000,
+                                            what: 'open petrol stations (Fuel Finder, 14 Dec 2026)'}
+      fuel_e10_within_15min_drive:         {mode: drive, minutes: 15, points: fuel_e10, snap_m: 1000,
+                                            what: 'open petrol stations selling E10 (Fuel Finder, 14 Dec 2026)'}
+      fuel_e10_price_within_15min_drive:   {mode: drive, minutes: 15, points: fuel_e10, weight: e10_p, snap_m: 1000,
+                                            what: 'E10 prices (pence a litre) summed over the petrol stations (Fuel Finder, 14 Dec 2026)'}
+      fuel_e10_price_sq_within_15min_drive: {mode: drive, minutes: 15, points: fuel_e10, weight: e10_p_sq, snap_m: 1000,
+                                            what: 'squared E10 prices summed over the petrol stations (for the spread; Fuel Finder, 14 Dec 2026)'}
     # per head: a measure divided by the people within the same reach (min_population: blank below it)
     per_head:
       collisions_within_30min_drive_per_1000_people:     {of: collisions_within_30min_drive, per: population_within_30min_drive, scale: 1000,
@@ -284,6 +449,15 @@ network:
                                                           note: 'fires a year within a 30-minute drive per 1,000 people living within a 30-minute drive (England and Scotland)'}
       vehicle_crimes_within_30min_drive_per_1000_people: {of: vehicle_crimes_within_30min_drive, per: population_within_30min_drive, scale: 1000,
                                                           note: 'vehicle crimes within a 30-minute drive per 1,000 people living within a 30-minute drive (England, Wales and Northern Ireland)'}
+      # not per head: the mean E10 price of the petrol stations within a 15-minute drive (blank if none)
+      fuel_e10_mean_price_15min_drive:                   {of: fuel_e10_price_within_15min_drive, per: fuel_e10_within_15min_drive, scale: 1,
+                                                          min_population: 1,
+                                                          note: 'average E10 petrol price of the petrol stations within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)'}
+    # spread of a value over the points within the same reach (standard deviation; blank below min_n points)
+    spread:
+      fuel_e10_price_sd_15min_drive: {sum: fuel_e10_price_within_15min_drive, sum_sq: fuel_e10_price_sq_within_15min_drive,
+                                      count: fuel_e10_within_15min_drive, min_n: 3,
+                                      note: 'spread of E10 petrol prices (standard deviation, pence a litre) over the petrol stations within a 15-minute drive, where there are 3 or more (Fuel Finder, 14 Dec 2026)'}
 
 # --- 12. house price trend --------------------------------------------------
 house_prices:

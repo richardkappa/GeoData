@@ -183,6 +183,11 @@ def p_fsa(p):
     return headers_id(food.ALL_CSV), None
 
 
+def p_geolytix(p):
+    from geodata.step1_extract import geolytix
+    return headers_id(p.get("url") or geolytix.URL), None   # Drive gives Last-Modified and size
+
+
 def p_natural_england(p):
     from geodata.step1_extract import environment
     return "; ".join(arcgis_edit(v, environment.NE_ROOT) for v in layers(p).values()), None
@@ -315,6 +320,31 @@ def p_business_counts(p):
 
 def p_planning_data(p):
     return f"snapshot {dt.date.today():%Y-%m}", None      # updated continuously, no release dates
+
+
+def p_storm_overflows(p):
+    import re
+    d = dl.get_json("https://www.data.gov.uk/api/action/package_show",
+                    params={"id": "event-duration-monitoring-storm-overflows-annual-returns"})["result"]
+    yrs = sorted(int(m[1]) for r in d["resources"] if (m := re.search(r"EDM_(\d{4})_", r.get("url", ""))))
+    return f"latest return {yrs[-1] if yrs else '?'}; modified {d.get('metadata_modified', '')[:10]}", None
+
+
+def p_wfd_status(p):
+    from geodata.step1_extract import water
+    return headers_id(p.get("url") or water.WFD_URL), None
+
+
+def p_tap_water(p):
+    # each new company-year is a new Stream item, so a change in the count means new data
+    items = dl.get_json("https://www.streamwaterdata.co.uk/api/search/v1/collections/dataset/items",
+                        params={"q": "water quality", "limit": 100}).get("features", [])
+    titles = sorted(f["properties"].get("title", "") for f in items if "uality" in f["properties"].get("title", ""))
+    return f"{len(titles)} water quality datasets on Stream", None
+
+
+def p_bathing_water(p):
+    return f"snapshot {dt.date.today():%Y-%m}", None      # classes change once a year (November)
 
 
 PROBES = {k[2:]: v for k, v in globals().items() if k.startswith("p_")}

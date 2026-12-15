@@ -221,6 +221,10 @@ sources:
   fsa:                    # Food Standards Agency hygiene ratings (UK)
     enabled: true
 
+  geolytix:               # GEOLYTIX Retail Points: supermarkets by brand and size (GB kept)
+    enabled: true
+    url: null                     # Google Drive zip; null = the built-in link
+
   # --- Environment, heritage, climate -----------------------------------------
   natural_england:
     enabled: true
@@ -309,6 +313,12 @@ sources:
   bgs_geology:            # BGS Geology 625k (UK): bedrock and superficial deposits, 16 MB. OGL
     enabled: true
 
+  bgs_earthquakes:        # BGS UK earthquake catalogue (1382 to date), ~14,000 events from the BGS database search
+    enabled: true                 # free with acknowledgement: "Contains British Geological Survey materials © UKRI"
+
+  fuel_finder:            # Fuel Finder (DESNZ): every UK petrol station with prices, ~8,200. OGL. The download link is
+    enabled: true                 # made in the browser: save the CSV into data/1_raw/fuel_finder/ (newest is used)
+
   # --- farming ------------------------------------------------------------------
   crome:                  # RPA Crop Map of England: ~32m hexagons (0.42 ha), CSV by county from the Defra WFS (~2 GB). OGL
     enabled: true
@@ -332,3 +342,17 @@ sources:
       wales:                      # no newer council figures are published; 2020 was a cut-down survey without grassland
         url: https://www.gov.wales/sites/default/files/statistics-and-research/2021-09/agricultural-small-area-statistics-2002-2020-tables-637.ods
         year: 2019
+
+  # --- water quality (geodata/step1_extract/water.py) ----------------------------
+  storm_overflows:        # EA Event Duration Monitoring annual returns: storm overflow spills (England). OGL
+    enabled: true
+    years: [2025, 2024]           # newest first: features use the newest; older years are extra columns
+  wfd_status:             # EA river water body catchments, 2025 WFD classification (England). OGL
+    enabled: true
+    url: null                     # null = the built-in Cycle 4 (2025) simplified GeoPackage
+  tap_water:              # Stream domestic tap water samples by LSOA (England and Wales). CC BY 4.0, credit each company
+    enabled: true
+    months: 12                    # each company's latest 12 months of published samples
+    datasets: null                # {company: FeatureServer layer URL}; null = the built-in list (TAP_DATASETS)
+  bathing_water:          # EA (England) and NRW (Wales) bathing water classifications. OGL
+    enabled: true

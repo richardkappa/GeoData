@@ -60,7 +60,7 @@ def _load_layer(data_dir: Path, spec: dict):
         return None
     names = pq.read_schema(path).names
     filt = spec.get("filter") or {}
-    extra = [c for c in {*filt, spec.get("by")} if c and c in names]
+    extra = [c for c in {*filt, spec.get("by"), *(spec.get("tip") or [])} if c and c in names]
     if "geometry" in names:
         gdf = gpd.read_parquet(path, columns=[*extra, "geometry"])
     else:   # plain easting/northing tables (section 1 gives every point table these: geodata/geocode.py)
@@ -198,10 +198,18 @@ def build_minimap_explorer(data_dir: Path, out_dir: Path, locs: dict, cfg: dict,
                 sub = gdf.cx[big[0]:big[2], big[1]:big[3]]
                 if spec["kind"] == "point":
                     pts = []
+                    by, tip = spec.get("by"), [t for t in (spec.get("tip") or []) if t in sub.columns]
+                    if by and len(sub):   # styled by a column: keep only the values that have a style
+                        sub = sub[sub[by].astype(str).isin(list(spec.get("styles", {})))]
                     if len(sub):
                         c = sub.geometry.centroid if not sub.geom_type.eq("Point").all() else sub.geometry
                         lon, lat = to_ll.transform(c.x.to_numpy(), c.y.to_numpy())
                         pts = np.round(np.column_stack([lat, lon]), 5).tolist()
+                        if by or tip:   # [lat, lon, style key, hover text]
+                            keys = sub[by].astype(str).tolist() if by else [None] * len(pts)
+                            tips = [" · ".join(str(v) for v in r if v is not None and str(v) not in ("", "nan", "None"))
+                                    for r in sub[tip].itertuples(index=False)] if tip else [None] * len(pts)
+                            pts = [[*p, k, t] for p, k, t in zip(pts, keys, tips)]
                     out_layers.append(pts)
                 else:
                     by = spec.get("by")
