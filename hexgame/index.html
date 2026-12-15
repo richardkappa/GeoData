@@ -132,13 +132,14 @@
   <div class="card" id="home">
     <div id="htypes">
       <h2>England and Wales statistics map games</h2>
-      <div class="small" style="margin-top:0">Six games on the maps of England and Wales. Pick one.</div>
+      <div class="small" style="margin-top:0">Seven games on the maps of England and Wales. Pick one.</div>
       <div class="homebtns">
         <button class="htype" id="tstat">Which statistic is this?<span>Guess which statistic raised the map, from four choices.</span></button>
         <button class="htype" id="thl">Higher or lower<span>Two counties, one statistic: pick the one that scores higher.</span></button>
         <button class="htype" id="tclue">Name the counties<span>Every county lights up in turn: name it.</span></button>
         <button class="htype" id="twarp">Warped map<span>The counties are stretched by one statistic: guess which.</span></button>
         <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
+        <button class="htype" id="tpetrol">Where is petrol cheaper?<span>Two towns: which has cheaper E10 petrol within a 15-minute drive?</span></button>
         <button class="htype" id="triver">River, road or canal?<span>Five kilometres of line with no map: is it a river, a road or a canal?</span></button>
       </div>
     </div>
@@ -274,10 +275,14 @@ function newWarp(chal) { return (chal ? 'V' : 'W') + newCode(); }
 // a closer-to-which code is 'N' plus six characters (ten spots) or 'K' plus six (challenge)
 const isNear = code => code.length === 7 && (code[0] === 'N' || code[0] === 'K'), NEAR_ROUNDS = 10;
 function newNear(chal) { return (chal ? 'K' : 'N') + newCode(); }
+// a where-is-petrol-cheaper code is 'P' plus six characters (ten pairs of towns) or 'G' plus six (challenge)
+const isPetrol = code => code.length === 7 && (code[0] === 'P' || code[0] === 'G'), PETROL_ROUNDS = 10, PETROL_CHAL = 60;
+function newPetrol(chal) { return (chal ? 'G' : 'P') + newCode(); }
 
 function makeGame(code) {
   const rng = mulberry32(hashStr('hexstats-v1:' + code));
   if (isNear(code)) return { code, rounds: [], i: 0, n: 0, near: true, chal: code[0] === 'K' };   // filled in by prepNear
+  if (isPetrol(code)) return { code, rounds: [], i: 0, n: 0, petrol: true, chal: code[0] === 'G' };   // filled in by prepPetrol
   if (isWarp(code)) return { code, rounds: [], i: 0, n: 0, warp: true, chal: code[0] === 'V' };   // filled in by prepWarp
   if (isCty(code)) return { code, rounds: [], i: 0, n: 0, cty: true, expert: code[0] === 'R' };   // counties filled in by prepCty
   if (isHL(code)) {
@@ -676,6 +681,95 @@ function nearChoose(k) {
   showNear(r);
 }
 
+// ---- where is petrol cheaper? two towns and the average E10 price at the petrol stations within a 15-minute
+// drive (data/petrol/towns.json, built by build_petrol.py from the Fuel Finder CSV): towns as
+// [name, lat, lng, pence a litre, stations within 15 minutes, residents]. The map is the same average per hexagon.
+let PETROL = null;
+async function loadPetrol() { if (!PETROL) PETROL = await fetch('data/petrol/towns.json').then(r => r.json()); return PETROL; }
+const kmLL = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[1] - a[1]) * r / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin((b[2] - a[2]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const pence = v => (+v).toFixed(1) + 'p';
+async function prepPetrol(g) {
+  await loadPetrol();
+  const T = PETROL.towns, rng = mulberry32(hashStr('hexpetrol-v1:' + g.code)), n = g.chal ? PETROL_CHAL : PETROL_ROUNDS, used = new Set();
+  g.rounds = [];
+  // towns at least 25 km apart whose prices differ by a penny or more, each town once a game
+  for (let tries = 0; g.rounds.length < n && tries < 50000; tries++) {
+    const a = Math.floor(rng() * T.length), b = Math.floor(rng() * T.length);
+    if (a === b || used.has(a) || used.has(b) || Math.abs(T[a][3] - T[b][3]) < 1 || kmLL(T[a], T[b]) < 25) continue;
+    used.add(a); used.add(b);
+    g.rounds.push({ a, b, answer: T[a][3] < T[b][3] ? 'a' : 'b', pick: null });
+  }
+  g.n = g.rounds.length;
+}
+async function showPetrol(r) {
+  const s = await getJSON('e10_price.json'), rank = ranks(s.values);
+  current = { ...s, petrol: true, r, rows: cells.map((h, i) => ({ h, i, v: s.values[i], t: rank[i] })) };
+  render();
+}
+function renderPetrol() {
+  const r = current.r, T = PETROL.towns, key = [current.id, answered, game && game.code + game.i];
+  const layers = [new deck.H3HexagonLayer({
+    id: 'hex', data: current.rows, getHexagon: d => d.h, extruded: is3d && answered, highPrecision: true, coverage: 0.92, pickable: true,
+    getElevation: elev, getFillColor: d => !answered ? HIDE : d.t == null ? NODATA : rampColour(d.t),
+    material: { ambient: 0.55, diffuse: 0.6, shininess: 20 },
+    updateTriggers: { getElevation: key, getFillColor: key } })];
+  const pts = ['a', 'b'].map(k => { const t = T[r[k]];
+    return { pos: [t[2], t[1], answered && is3d ? 24000 : 1500], cheap: answered && r.answer === k,
+             text: k.toUpperCase() + ' · ' + t[0] + (answered ? ' · ' + pence(t[3]) : '') }; });
+  layers.push(new deck.ScatterplotLayer({ id: 'towns', data: pts, getPosition: d => d.pos, getRadius: 1, radiusMinPixels: 7, stroked: true,
+    getFillColor: d => d.cheap ? [47, 165, 101] : [255, 200, 70], getLineColor: [17, 20, 24], lineWidthMinPixels: 2,
+    parameters: { depthCompare: 'always', depthWriteEnabled: false }, updateTriggers: { getFillColor: key, getPosition: key } }));
+  layers.push(new deck.TextLayer({ id: 'townlab', data: pts, getPosition: d => d.pos, getText: d => d.text, characterSet: 'auto',
+    getSize: 14, getColor: [255, 255, 255], fontFamily: 'system-ui, sans-serif', fontWeight: 600, getPixelOffset: [0, -22],
+    background: true, getBackgroundColor: d => d.cheap ? [47, 165, 101, 235] : [17, 20, 24, 230], backgroundPadding: [6, 3],
+    parameters: { depthCompare: 'always', depthWriteEnabled: false }, updateTriggers: { getText: key, getBackgroundColor: key, getPosition: key } }));
+  deckgl.setProps({ layers });
+}
+async function startPetrolRound() {
+  const r = game.rounds[game.i], T = PETROL.towns;
+  answered = false; $('tip').style.display = 'none';
+  $('reveal').style.display = 'none'; $('next').style.display = 'none';
+  $('ramp').hidden = $('ends').hidden = true;
+  $('hlq').innerHTML = 'Where is E10 petrol cheaper?<b></b>';
+  $('hlq').querySelector('b').textContent = 'Average price at the petrol stations within a 15-minute drive';
+  const box = $('choices'); box.innerHTML = '';
+  for (const k of ['a', 'b']) {
+    const b = document.createElement('button'); b.textContent = k.toUpperCase() + ' · ' + T[r[k]][0]; b.dataset.id = k;
+    b.onclick = () => petrolChoose(k); box.appendChild(b);
+  }
+  drawDots();
+  await showPetrol(r);
+}
+function petrolChoose(k) {
+  if (answered) return;
+  const r = game.rounds[game.i], T = PETROL.towns, A = T[r.a], B = T[r.b];
+  r.pick = k; answered = true; save();
+  for (const b of $('choices').children) {
+    b.disabled = true;
+    if (b.dataset.id === r.answer) b.classList.add('good'); else if (b.dataset.id === k) b.classList.add('bad');
+  }
+  $('ramp').hidden = $('ends').hidden = false;
+  const rv = $('reveal'); rv.innerHTML = '';
+  const line = document.createElement('div');
+  line.innerHTML = (k === r.answer ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + '<span></span> <b></b>, <span></span> <b></b> a litre: <b></b> apart.';
+  const sp = line.querySelectorAll('span'), bs = line.querySelectorAll('b');
+  sp[0].textContent = A[0]; bs[1].textContent = pence(A[3]); sp[1].textContent = B[0]; bs[2].textContent = pence(B[3]);
+  bs[3].textContent = pence(Math.abs(A[3] - B[3]));
+  const fact = document.createElement('div');
+  fact.textContent = `${A[0]} has about ${A[4]} petrol stations within a 15-minute drive, ${B[0]} about ${B[4]}. ` +
+    `Across ${T.length} towns of England and Wales, the cheapest average is ${pence(PETROL.min)} and the dearest ${pence(PETROL.max)}.`;
+  const src = document.createElement('div');
+  src.append(PETROL.source + ', as at ' + PETROL.asof + '. ');
+  const dl = document.createElement('a'); dl.textContent = 'Source data in the data dictionary';
+  dl.href = '../variables.html#' + encodeURIComponent(PETROL.dict); dl.target = '_blank'; dl.rel = 'noopener';
+  src.append(dl, '. The map shows the same average for each hexagon, lowest (cheapest) darkest. Tap a hexagon to see its value.');
+  rv.append(line, fact, src); rv.style.display = 'block';
+  $('next').textContent = over() ? 'See your score' : 'Next pair';
+  $('next').style.display = 'block';
+  drawDots();
+  showPetrol(r);
+}
+
 // ---- map ----
 function rampColour(t) { const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1), i = Math.floor(x), f = x - i, a = RAMP[i], b = RAMP[Math.min(i + 1, RAMP.length - 1)]; return [0,1,2].map(k => Math.round(a[k] + (b[k] - a[k]) * f)); }
 function fmt(v, unit) {
@@ -722,6 +816,7 @@ function ctyColour(i) {
 const elev = d => d.t == null ? 0 : 600 + d.t * 22000;
 function render() {
   if (current.near) return renderNear();
+  if (current.petrol) return renderPetrol();
   const pair = marks ? [marks.a, marks.b] : [], key = [current.id, hidden, marks && marks.key, game && game.cty ? game.i + ':' + answered + ':' + played().length : 0];
   const layers = [current.la
     ? new deck.GeoJsonLayer({
@@ -797,7 +892,7 @@ function drawDots() {
   $('dots').innerHTML = game.chal || game.cty ? '' : game.rounds.map((r, k) =>
     `<i class="${r.pick == null ? (k === game.i ? 'now' : '') : (r.pick === r.answer ? 'good' : 'bad')}"></i>`).join('');
   $('round').textContent = game.i >= game.n ? 'Finished'
-    : game.chal ? `Challenge: streak ${right()}` : game.cty ? `County ${game.i + 1} of ${game.n}, ${right()} right` : `${game.near ? 'Spot' : game.hl ? 'Pair' : 'Map'} ${game.i + 1} of ${game.n}`;
+    : game.chal ? `Challenge: streak ${right()}` : game.cty ? `County ${game.i + 1} of ${game.n}, ${right()} right` : `${game.near ? 'Spot' : game.hl || game.petrol ? 'Pair' : 'Map'} ${game.i + 1} of ${game.n}`;
 }
 function sourceLine(s, what = 'hexagon') {
   const src = document.createElement('div'); src.textContent = s.source + '. ';
@@ -808,9 +903,9 @@ function sourceLine(s, what = 'hexagon') {
 }
 // ---- higher or lower ----
 function showMode(g) {
-  const hl = !!(g && g.hl), ct = !!(g && g.cty), wp = !!(g && g.warp), nr = !!(g && g.near);
-  document.querySelector('h1').textContent = nr ? 'Closer to which?' : wp ? 'Warped map' : ct ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
-  $('hlq').hidden = !(hl || ct || wp || nr);
+  const hl = !!(g && g.hl), ct = !!(g && g.cty), wp = !!(g && g.warp), nr = !!(g && g.near), pt = !!(g && g.petrol);
+  document.querySelector('h1').textContent = pt ? 'Where is petrol cheaper?' : nr ? 'Closer to which?' : wp ? 'Warped map' : ct ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
+  $('hlq').hidden = !(hl || ct || wp || nr || pt);
   if (!nr) { $('osm').hidden = true; if (nearView) { nearView = false; deckgl.setProps({ initialViewState: homeView() }); } }
   warpAnim++; $('ramp').hidden = $('ends').hidden = false;
   $('ctyform').hidden = true; $('choices').hidden = false;
@@ -861,6 +956,7 @@ function chooseHL(k) {
 }
 async function startRound() {
   if (game.near) return startNearRound();
+  if (game.petrol) return startPetrolRound();
   if (game.cty) return startCtyRound();
   if (game.warp) return startWarpRound();
   if (game.hl) return startHLRound();
@@ -904,15 +1000,19 @@ function finish() {
   $('final').textContent = game.chal ? String(score) : `${score} / ${game.n}`;
   $('grid').textContent = game.cty ? '' : played().map(r => r.pick !== r.answer ? '🟥' : '🟩').join('');
   $('code').textContent = game.code;
-  const what = game.cty ? 'counties in the same order' : game.near ? 'spots' : game.hl ? 'pairs' : 'maps';
+  const what = game.cty ? 'counties in the same order' : game.near ? 'spots' : game.hl || game.petrol ? 'pairs' : 'maps';
   $('codenote').textContent = game.chal ? `Share it and friends get the ${what} in the same order.` : game.cty ? `Share it and friends get the ${what}.` : `Share it and friends get the same ${game.n} ${what}.`;
   $('again').textContent = game.chal ? 'New challenge' : 'New game';
-  $('make2').hidden = game.chal || game.hl || game.cty || game.warp || game.near;   // a challenge ends here: no switching to a designed quiz
+  $('make2').hidden = game.chal || game.hl || game.cty || game.warp || game.near || game.petrol;   // a challenge ends here: no switching to a designed quiz
   const ol = $('recap'); ol.innerHTML = '';
   // name the counties lists only the misses
   for (const r of game.cty ? played().filter(r => r.pick !== r.answer) : played()) {
     const li = document.createElement('li'), b = document.createElement('b');
-    if (game.near) {
+    if (game.petrol) {
+      const T = PETROL.towns, w = T[r[r.answer]], l = T[r[r.answer === 'a' ? 'b' : 'a']];
+      b.textContent = w[0];
+      li.append(b, ` (${pence(w[3])}) cheaper than ${l[0]} (${pence(l[3])})`);
+    } else if (game.near) {
       const L = NEAR.layers, p = nearMeta(r.pair), s = r.spot;
       b.textContent = s[3];
       li.append(b, `: ${lcLabel(L[p[r.answer]].label)} (${km(Math.min(s[5], s[6]))}) over ${lcLabel(L[p[r.answer === 'a' ? 'b' : 'a']].label)} (${km(Math.max(s[5], s[6]))})`);
@@ -932,10 +1032,10 @@ function finish() {
 function shareText() {
   const score = right();
   const url = location.href.split('#')[0] + '#' + game.code;
-  const title = game.near ? 'Closer to which?' : game.warp ? 'Warped map' : game.hl ? 'Higher or lower' : 'Which statistic is this?';
+  const title = game.petrol ? 'Where is petrol cheaper?' : game.near ? 'Closer to which?' : game.warp ? 'Warped map' : game.hl ? 'Higher or lower' : 'Which statistic is this?';
   if (game.cty) return `Name the counties (${ctyMode()}): ${score}/${game.n}\nGame ${game.code}: ${url}`;
   const head = game.chal ? `${title} Challenge streak: ${score}`
-    : game.hl ? `Higher or lower: ${score}/${game.n}` : game.near ? `Closer to which? ${score}/${game.n}` : game.warp ? `Warped map: ${score}/${game.n}` : `Which statistic is this?${game.custom ? ' (designed quiz)' : ''} ${score}/${game.n}`;
+    : game.petrol ? `Where is petrol cheaper? ${score}/${game.n}` : game.hl ? `Higher or lower: ${score}/${game.n}` : game.near ? `Closer to which? ${score}/${game.n}` : game.warp ? `Warped map: ${score}/${game.n}` : `Which statistic is this?${game.custom ? ' (designed quiz)' : ''} ${score}/${game.n}`;
   return `${head}\n${$('grid').textContent}\nGame ${game.code}: ${url}`;
 }
 
@@ -952,8 +1052,9 @@ async function begin(code) {
   if (game.cty) await prepCty(game);
   if (game.warp) await prepWarp(game);
   if (game.near) await prepNear(game);
+  if (game.petrol) await prepPetrol(game);
   const saved = restore(code), picks = saved && saved.picks;
-  const okPick = (p, k) => game.cty ? typeof p === 'string' && (p[0] === '?' || names[+p] != null) : game.hl || game.near ? p === 'a' || p === 'b' : byId[p];
+  const okPick = (p, k) => game.cty ? typeof p === 'string' && (p[0] === '?' || names[+p] != null) : game.hl || game.near || game.petrol ? p === 'a' || p === 'b' : byId[p];
   if (picks) picks.forEach((p, k) => { if (p != null && game.rounds[k] && okPick(p, k)) { game.rounds[k].pick = p; } });
   if (game.hl) for (let k = 0; k < game.rounds.length && game.rounds[k].pick != null; k++) await prepRound(game, k);
   if (game.near) for (let k = 0; k < game.rounds.length && game.rounds[k].pick != null; k++) await prepNearRound(game.rounds[k]);
@@ -964,6 +1065,7 @@ async function begin(code) {
     const last = played().pop();
     if (game.cty) { $('ramp').hidden = $('ends').hidden = true; await showCounties(); }
     else if (game.near) { answered = true; showNear(last); }
+    else if (game.petrol) { answered = true; await showPetrol(last); }
     else if (game.warp) { answered = true; await showWarp(last.answer); }
     else if (game.hl) { marks = { a: last.a, b: last.b, answer: last.answer, key: code + 'end' }; hidden = false; await showLA(last.stat); }
     else await showStat(last.answer);
@@ -978,11 +1080,13 @@ function showTypes(type) {
   homeType = type;
   $('htypes').hidden = !!type; $('hopts').hidden = !type; $('hcodeform').hidden = true;
   if (!type) return;
-  const hl = type === 'hl', cl = type === 'clue', wp = type === 'warp', nr = type === 'near';
+  const hl = type === 'hl', cl = type === 'clue', wp = type === 'warp', nr = type === 'near', pt = type === 'petrol';
   $('hrandom').textContent = cl ? 'Easy: multiple choice' : 'Play random game';
   $('hchal').textContent = cl ? 'Expert: type the name' : 'Challenge mode';
-  $('hoptstitle').textContent = nr ? 'Closer to which?' : wp ? 'Warped map' : cl ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
-  $('hoptsnote').textContent = nr
+  $('hoptstitle').textContent = pt ? 'Where is petrol cheaper?' : nr ? 'Closer to which?' : wp ? 'Warped map' : cl ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
+  $('hoptsnote').textContent = pt
+    ? 'Two towns light up. Which has cheaper E10 petrol, on average, at the petrol stations within a 15-minute drive? Prices from the government\'s Fuel Finder data on one day. Ten pairs a game, or in challenge mode, keep going until you get one wrong.'
+    : nr
     ? 'A yellow spot on the map, somewhere people live, and two kinds of place: a pub or a church, Aldi or Lidl, a field of wheat or of barley. Which is nearer the spot, as the crow flies? Ten spots a game, or in challenge mode, keep going until you get one wrong.'
     : wp
     ? 'The map of counties is stretched so each county\'s area grows with one statistic. Guess which, from four choices. Six maps a game, or in challenge mode, keep going until you get one wrong.'
@@ -990,10 +1094,10 @@ function showTypes(type) {
     ? 'All 55 ceremonial counties of England and Wales (Cumbria, Greater Manchester, Dyfed and the rest) light up one at a time, in a random order. Name each one: easy mode gives four names to pick from, expert mode means typing it.'
     : hl ? 'Two counties light up and you pick which is higher for one statistic. Ten pairs a game, or in challenge mode, keep going until you get one wrong.'
     : 'Each map raises the hexagons by one statistic. Guess which one, from four choices. Six maps a game, or in challenge mode, keep going until you get one wrong.';
-  $('hmake').hidden = hl || cl || wp || nr;
+  $('hmake').hidden = hl || cl || wp || nr || pt;
 }
 async function showHome() {
-  if (game) homeType = game.near ? 'near' : game.warp ? 'warp' : game.cty ? 'clue' : game.hl ? 'hl' : 'stat';   // back to the options of the game just played
+  if (game) homeType = game.petrol ? 'petrol' : game.near ? 'near' : game.warp ? 'warp' : game.cty ? 'clue' : game.hl ? 'hl' : 'stat';   // back to the options of the game just played
   game = null; answered = false; $('tip').style.display = 'none'; showMode(null);
   history.replaceState(null, '', location.pathname + location.search);
   for (const id of ['play', 'end', 'make']) $(id).style.display = 'none';
@@ -1057,10 +1161,11 @@ async function main() {
   stats = meta.stats; stats.forEach(s => byId[s.id] = s);
   $('msg').remove();
   $('next').onclick = () => { if (over()) finish(); else { game.i++; startRound(); } };
-  $('again').onclick = () => begin(game.near ? newNear(game.chal) : game.warp ? newWarp(game.chal) : game.cty ? newCty(game.expert) : game.hl ? newHL(game.chal) : game.chal ? newChallenge() : newCode());
+  $('again').onclick = () => begin(game.petrol ? newPetrol(game.chal) : game.near ? newNear(game.chal) : game.warp ? newWarp(game.chal) : game.cty ? newCty(game.expert) : game.hl ? newHL(game.chal) : game.chal ? newChallenge() : newCode());
   $('tclue').onclick = () => showTypes('clue');
   $('twarp').onclick = () => showTypes('warp');
   $('tnear').onclick = () => showTypes('near');
+  $('tpetrol').onclick = () => showTypes('petrol');
   $('triver').onclick = () => { location.href = 'river/'; };
   $('ctyform').onsubmit = e => { e.preventDefault(); typeCounty(); };
   $('tstat').onclick = () => showTypes('stat');
@@ -1087,8 +1192,8 @@ async function main() {
     setTimeout(() => $('share').textContent = 'Copy result', 1800);
   };
   $('codeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('codein').value); if (c) { $('codein').value = ''; begin(c); } };
-  $('hrandom').onclick = () => begin(homeType === 'near' ? newNear(false) : homeType === 'warp' ? newWarp(false) : homeType === 'clue' ? newCty(false) : homeType === 'hl' ? newHL(false) : newCode());
-  $('hchal').onclick = () => begin(homeType === 'near' ? newNear(true) : homeType === 'warp' ? newWarp(true) : homeType === 'clue' ? newCty(true) : homeType === 'hl' ? newHL(true) : newChallenge());
+  $('hrandom').onclick = () => begin(homeType === 'petrol' ? newPetrol(false) : homeType === 'near' ? newNear(false) : homeType === 'warp' ? newWarp(false) : homeType === 'clue' ? newCty(false) : homeType === 'hl' ? newHL(false) : newCode());
+  $('hchal').onclick = () => begin(homeType === 'petrol' ? newPetrol(true) : homeType === 'near' ? newNear(true) : homeType === 'warp' ? newWarp(true) : homeType === 'clue' ? newCty(true) : homeType === 'hl' ? newHL(true) : newChallenge());
   $('hmake').onclick = openMake;
   $('hcode').onclick = () => { $('hcodeform').hidden = false; $('hcodein').focus(); };
   $('hcodeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('hcodein').value); if (c) { $('hcodein').value = ''; begin(c); } };

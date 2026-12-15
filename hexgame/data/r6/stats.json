@@ -418,7 +418,7 @@
     "coal",
     "fires",
     "car_age",
-    "quake_m4_dist"
+    "e10_price"
    ]
   },
   {
@@ -959,12 +959,12 @@
    "median": 14.9,
    "regional": 0.1,
    "similar": [
+    "e10_price",
     "heat_pumps",
     "open_fires",
     "coal",
     "oil_heating",
-    "quakes",
-    "sunshine"
+    "quakes"
    ]
   },
   {
@@ -1555,6 +1555,50 @@
     "owned_outright",
     "mot_fail",
     "aged_20s"
+   ]
+  },
+  {
+   "id": "e10_price",
+   "name": "Average price of E10 petrol",
+   "unit": "p a litre",
+   "source": "Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, as at 14 December 2026",
+   "role": "answer",
+   "dict": "fuel_e10_mean_price_15min_drive",
+   "cells": 4082,
+   "filled": 0,
+   "min": 140.9,
+   "max": 184.2,
+   "median": 150.4,
+   "regional": 0.29,
+   "similar": [
+    "fires",
+    "house_price",
+    "e10_spread",
+    "takeaways",
+    "work_from_home",
+    "max_temp"
+   ]
+  },
+  {
+   "id": "e10_spread",
+   "name": "Spread of E10 petrol prices nearby",
+   "unit": "p a litre",
+   "source": "Fuel Finder (DESNZ): standard deviation of E10 prices at the petrol stations within a 15-minute drive (3 or more), as at 14 December 2026",
+   "role": "answer",
+   "dict": "fuel_e10_price_sd_15min_drive",
+   "cells": 3895,
+   "filled": 0,
+   "min": 0.0,
+   "max": 17.5,
+   "median": 3.9,
+   "regional": 0.14,
+   "similar": [
+    "motorway",
+    "e10_price",
+    "road_noise",
+    "no2",
+    "wind",
+    "coast"
    ]
   }
  ]
