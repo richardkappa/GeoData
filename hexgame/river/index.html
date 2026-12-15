@@ -111,7 +111,10 @@ footer{color:var(--muted);font-size:13px;padding:10px 16px 18px;text-align:cente
 {
 const $=s=>document.querySelector(s);
 const N=10, NAMES={river:'River',road:'Road',canal:'Canal'};
-let DATA=null, OUT=null, game=null;
+let DATA=null, OUT=null, game=null; const CTX={}, CH=30, TC=['river','road','canal'];
+function getCtx(id){const c=Math.floor(id/CH);if(!CTX[c])CTX[c]=fetch(`ctx/c${String(c).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);return CTX[c]}
+async function ctxOf(id){const a=await getCtx(id);return a[id%CH]||[]}
+function ctxPts(l){let x=l[1]*10,y=l[2]*10;const p=[[x,y]];for(let i=3;i<l.length;i+=2){x+=l[i]*10;y+=l[i+1]*10;p.push([x,y])}return p}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
@@ -130,11 +133,12 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 async function start(code){await load();code=(code||newCode()).toUpperCase();location.hash=code;
  game={code,ids:pick(code),i:0,res:[]};show('game');round()}
 function dots(){$('#dots').innerHTML=game?Array.from({length:N},(_,i)=>`<i class="${game.res[i]===true?'good':game.res[i]===false?'bad':i===game.i?'now':''}"></i>`).join(''):''}
-function draw(color,anim){const it=DATA.items[game.ids[game.i]], svg=$('#svg'), w=svg.clientWidth, h=svg.clientHeight, p=pts(it);
+function draw(color,anim){const it=DATA.items[game.ids[game.i]], svg=$('#svg'), w=svg.clientWidth, h=svg.clientHeight, p=pts(it), rev=game.res[game.i]!==undefined;
  const xs=p.map(q=>q[0]), ys=p.map(q=>q[1]), cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2, k=0.86*Math.min(w,h)/DATA.L;
  const d=p.map((q,j)=>(j?'L':'M')+(w/2+(q[0]-cx)*k).toFixed(1)+' '+(h/2-(q[1]-cy)*k).toFixed(1)).join('');
- const km=1000*k;
- svg.innerHTML=`<path id="ln" d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ const km=1000*k, X=x=>(w/2+(x-cx)*k).toFixed(1), Y=y=>(h/2-(y-cy)*k).toFixed(1);
+ const cl=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>(j?'L':'M')+X(q[0])+' '+Y(q[1])).join('')}" stroke="${rev?`var(--${TC[l[0]]})`:'#8a94a0'}"/>`).join('');
+ svg.innerHTML=`<g id="ctx" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${rev?.55:.4}">${cl}</g><path id="ln" d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
  <g fill="var(--muted)" font-size="12"><path d="M16 ${h-18}h${km.toFixed(1)}" stroke="var(--muted)" stroke-width="2"/><text x="16" y="${h-26}">1 km</text></g>`;
  const ln=$('#ln'), len=ln.getTotalLength();
  if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;ln.getBoundingClientRect();ln.style.transition='stroke-dashoffset 1.2s ease-out';ln.style.strokeDashoffset=0}}
@@ -144,7 +148,7 @@ function inset(it,on){const s=$('#inset');if(!on){s.classList.remove('on');retur
  const m=pts(it)[Math.floor(pts(it).length/2)];
  s.innerHTML=OUT.map(r=>`<path d="${r.map(([x,y],j)=>(j?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)).join('')}Z" fill="#2c323a" stroke="#3d454f" stroke-width=".5"/>`).join('')+
  `<circle cx="${X(m[0]/1000).toFixed(1)}" cy="${Y(m[1]/1000).toFixed(1)}" r="3.2" fill="var(--${it.t})" stroke="#111418" stroke-width="1"/>`;s.classList.add('on')}
-function round(){dots();const it=DATA.items[game.ids[game.i]];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
+async function round(){const id=game.ids[game.i];game.ctx=await ctxOf(id);if(game.i+1<N)getCtx(game.ids[game.i+1]);dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=false;b.className=''});inset(it,false);hideMap();draw('var(--ink)',true)}
 function answer(t){const it=DATA.items[game.ids[game.i]];if(game.res[game.i]!==undefined)return;const ok=t===it.t;game.res[game.i]=ok;dots();
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true;if(b.dataset.t===it.t)b.classList.add('right');if(b.dataset.t===t)b.classList.add('pick')});
@@ -178,6 +182,7 @@ function drawMap(it){const svg=$('#svg'),w=svg.clientWidth,h=svg.clientHeight,ll
  for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++)im+=`<img alt="" onerror="this.remove()" src="https://tile.openstreetmap.org/${z}/${tx}/${ty}.png" style="left:${(tx*ts-ox).toFixed(1)}px;top:${(ty*ts-oy).toFixed(1)}px;width:${(ts+.5).toFixed(1)}px;height:${(ts+.5).toFixed(1)}px">`;
  $('#tiles').innerHTML=im;$('#tiles').classList.add('on');$('#attr').classList.add('on');
  const d=m.map((q,j)=>(j?'L':'M')+(q[0]-ox).toFixed(1)+' '+(q[1]-oy).toFixed(1)).join('');
+ $('#ctx').innerHTML=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>{const r=merc(bng2ll(q[0],q[1]),zf);return(j?'L':'M')+(r[0]-ox).toFixed(1)+' '+(r[1]-oy).toFixed(1)}).join('')}" stroke="var(--${TC[l[0]]})"/>`).join('');$('#ctx').setAttribute('opacity','.7');$('#ctx').setAttribute('stroke-width','2');
  const g=$('#ln');g.setAttribute('d',d);g.style.transition='none';g.style.strokeDasharray='';g.style.strokeDashoffset='';
  const cas=g.cloneNode();cas.id='cas';cas.setAttribute('stroke','#111418');cas.setAttribute('stroke-width','7');cas.setAttribute('opacity','.75');g.before(cas)}
 function hideMap(){$('#tiles').classList.remove('on');$('#attr').classList.remove('on');setTimeout(()=>{if(!$('#tiles').classList.contains('on'))$('#tiles').innerHTML=''},500)}
