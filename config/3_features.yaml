@@ -64,6 +64,17 @@ points:
   m_and_s:           {file: geolytix/retail_points.parquet, filter: {brand: M&S}, countries: [E, W, S]}
   iceland:           {file: geolytix/retail_points.parquet, filter: {brand: Iceland}, countries: [E, W, S]}
   booths:            {file: geolytix/retail_points.parquet, filter: {brand: Booths}, countries: [E, W, S]}
+  # water quality (England; geodata/step1_extract/water.py). Storm overflows: EA Event Duration Monitoring, latest
+  # year. "Heavy" = 60 or more spills in the year, the EA's trigger for an operational review of the overflow
+  storm_overflows:   {file: storm_overflows/overflows.parquet, countries: [E]}
+  storm_overflows_heavy: {file: storm_overflows/overflows.parquet, filter: {high_spill: Y}, countries: [E]}
+  storm_spill_hours: {file: storm_overflows/overflows.parquet, weight: spill_hours, countries: [E],
+                      what: 'hours that storm overflows spilled in 2025 (EA Event Duration Monitoring), summed over the overflows'}
+  storm_spill_count: {file: storm_overflows/overflows.parquet, weight: spill_count, countries: [E],
+                      what: 'storm overflow spills counted in 2025 (EA 12/24-hour counting), summed over the overflows'}
+  # EA designated bathing waters (sea, estuary, river and lake) with their latest classification
+  bathing_waters:    {file: bathing_water/bathing_waters.parquet, countries: [E]}
+  bathing_waters_excellent: {file: bathing_water/bathing_waters.parquet, filter: {classification: Excellent}, countries: [E]}
   park_entrances:    {file: os_open/opengreenspace__access_point.parquet}
   property_sales:    {file: land_registry/price_paid.parquet}
   swimming_pools:    {file: active_places/swimming_pools.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
@@ -87,7 +98,8 @@ densities:
            pharmacies, care_homes, takeaways, pubs_bars, restaurants_cafes, supermarkets, property_sales,
            grass_pitches, gyms, brownfield_land,
            grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
-           coop, waitrose, m_and_s, iceland, booths]
+           coop, waitrose, m_and_s, iceland, booths,
+           storm_overflows, storm_spill_hours, storm_spill_count]
   denominators: [residents, households, addresses]
   # number of these point sets with at least one point within the radius
   distinct:
@@ -116,7 +128,8 @@ nearest:
            hospitals_ae, care_homes, supermarkets, listed_buildings, brownfield_land, wind_farms,
            solar_farms, energy_from_waste,
            grocery_stores, large_supermarkets, tesco, sainsburys, asda, morrisons, aldi, lidl,
-           coop, waitrose, m_and_s, iceland, booths]
+           coop, waitrose, m_and_s, iceland, booths,
+           storm_overflows, storm_overflows_heavy, bathing_waters, bathing_waters_excellent]
   second_nearest: [primary_schools, secondary_schools, gp_practices, supermarkets, rail_stations]
   lines:
     motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}}
@@ -177,10 +190,34 @@ landcover:
     crop_sugar_beet:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: sugar_beet}, radii: [2000], countries: [E], what: sugar beet}
     crop_potatoes:     {file: crome/crome_hex.parquet, cells: true, filter: {crop: potatoes}, radii: [2000], countries: [E], what: potatoes}
     crop_peas:         {file: crome/crome_hex.parquet, cells: true, filter: {crop: peas}, radii: [2000], countries: [E], what: peas}
+    # river water body catchments (EA, 2025 classification): share of land within 2 km in catchments whose
+    # ecological status is good or high, and in any river catchment (the denominator; England only)
+    wfd_eco_good:      {file: wfd_status/river_catchments.parquet, filter: {eco_good: Y}, radii: [2000], countries: [E],
+                        what: 'in a river catchment of good or high ecological status (EA WFD 2025)'}
+    wfd_river_catchment: {file: wfd_status/river_catchments.parquet, filter: {water_body_type: River}, radii: [2000],
+                          countries: [E], what: 'in a classified river catchment (EA WFD; excludes coastal catchments)'}
     crop_vegetables:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: vegetables}, radii: [2000], countries: [E], what: vegetables}
   road_density:
     roads:       {file: os_open/openroads__road_link.parquet}
     major_roads: {file: os_open/openroads__road_link.parquet, filter: {road_classification: [Motorway, A Road]}}
+
+# --- events with a size: earthquakes (BGS UK earthquake catalogue) ----------------------------
+# counts: events at or over `min` (and from `from_year`) within `radius`; max: the largest `value` on record
+# within `radius` (blank = none); nearest: straight-line metres to the nearest event at or over `min`.
+# Offshore events count. From 1980 the BGS network records every UK earthquake of magnitude 2 and over
+events:
+  earthquakes:
+    file: bgs_earthquakes/earthquakes.parquet
+    value: ml
+    radius: 50000
+    counts:
+      - {name: quakes_m2_within_50km, min: 2.0, from_year: 1980,
+         note: 'Earthquakes of magnitude 2.0 or more (ML) within 50 km of the postcode, 1980 to date, natural and induced (BGS UK earthquake catalogue)'}
+    max: {name: quake_max_ml_within_50km,
+          note: 'Largest earthquake on record within 50 km of the postcode (local magnitude ML, 1382 to date; magnitudes before 1970 estimated from felt reports; BGS)'}
+    nearest:
+      - {name: dist_quake_m4_m, min: 4.0,
+         note: 'Straight-line distance (m) to the nearest recorded earthquake of magnitude 4.0 or more (ML, 1382 to date; BGS)'}
 
 # --- gridded values at each postcode (nearest square centre within max_distance_m) --------------
 grid_values:
@@ -238,6 +275,27 @@ assign:
     point_key: urn
     lookup: {file: school_results/school_results.parquet, key: urn, value: ks4_attainment8}
     note: Average Attainment 8 score (GCSE) of the nearest secondary school with results
+  # water quality (England): the nearest storm overflow and bathing water
+  nearest_storm_overflow_spill_hours:
+    points: storm_overflows
+    point_key: id
+    lookup: {file: storm_overflows/overflows.parquet, key: id, value: spill_hours}
+    note: 'Hours the nearest storm overflow spilled in 2025 (EA Event Duration Monitoring; England)'
+  nearest_heavy_overflow_spill_hours:
+    points: storm_overflows_heavy
+    point_key: id
+    lookup: {file: storm_overflows/overflows.parquet, key: id, value: spill_hours}
+    note: 'Hours the nearest heavily spilling storm overflow (60+ spills in 2025) spilled in 2025 (EA EDM; England)'
+  nearest_bathing_water_score:
+    points: bathing_waters
+    point_key: id
+    lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: class_score}
+    note: 'Latest classification of the nearest bathing water: 4 Excellent, 3 Good, 2 Sufficient, 1 Poor (EA; England)'
+  nearest_bathing_water_name:
+    points: bathing_waters
+    point_key: id
+    lookup: {file: bathing_water/bathing_waters.parquet, key: id, value: name}
+    note: 'Name of the nearest designated bathing water (EA; England)'
 
 # --- 10. water: height above the nearest river ------------------------------
 water:

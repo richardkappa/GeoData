@@ -109,12 +109,17 @@ def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
         except FileNotFoundError as e:
             log.warning("density %s skipped: %s", name, e)
             continue
-        res = disc_sums(grid.bin_points(P.x, P.y), grid, sp.x, sp.y, radii)
+        # weight: sum a column instead of counting points (e.g. spill hours of storm overflows)
+        w = pc.cast(P.table[spec["weight"]], pa.float64()).to_numpy(zero_copy_only=False) if spec.get("weight") else None
+        res = disc_sums(grid.bin_points(P.x, P.y, w), grid, sp.x, sp.y, radii)
         blank = _outside(sp, spec.get("countries"))   # points' source only covers these countries
         for r, v in res.items():
+            if w is not None:
+                v = np.round(v, 1)
             if blank is not None:
                 v = np.where(blank, np.nan, v.astype("f8"))
-            F.add(f"{name}_within_{_r(r)}", v, "density", f"{name} within {r} m")
+            what = f"sum of {spec['weight']} of {spec['file'].split('/')[0]}" if w is not None else name
+            F.add(f"{name}_within_{_r(r)}", v, "density", spec.get("what", what) + f" within {r} m")
             counts[(name, r)] = v
     for name in d.get("denominators", ["residents", "households", "addresses"]):
         if name not in pop:
@@ -499,6 +504,9 @@ def run_assign(F: Features, cfg, data_dir, full):
             continue
         d, i = nearest.nearest_points(F.spine.x, F.spine.y, P.x[ok], P.y[ok])
         values = vals.filter(pa.array(ok)).take(pa.array(i))
+        blank = _outside(F.spine, cfg["points"][spec["points"]].get("countries"))   # e.g. England-only sources
+        if blank is not None:
+            values = pc.if_else(pa.array(blank), pa.nulls(len(values), values.type), values)
         F.add(name, values, "assign", spec.get("note", f"{lk['value']} of the nearest {spec['points']}"))
         log.info("assign %s: %d of %d %s have a value", name, int(ok.sum()), len(ok), spec["points"])
 
@@ -537,6 +545,47 @@ def run_grid_values(F: Features, cfg, data_dir):
             v = t[c].to_numpy(zero_copy_only=False).astype("f8")[i]
             v[far] = np.nan
             F.add(out, np.round(v, int(gv.get("decimals", 2))), name, note)
+
+
+def run_events(F: Features, cfg, data_dir, full):
+    """Events with a size (earthquakes: `events:` in the config). Per point set: counts of events at or over a
+    size (and from a year) within `radius`, the largest size on record within `radius`, and straight-line
+    distances to the nearest event at or over a size. Events outside the postcode area count too (offshore)."""
+    from scipy.spatial import cKDTree
+    sp = F.spine
+    xy = np.column_stack([sp.x, sp.y])
+    for name, spec in (cfg.get("events") or {}).items():
+        vcol, ycol = spec.get("value", "ml"), spec.get("year", "year")
+        try:
+            P = load_points(data_dir, spec, full, columns=[vcol, ycol])
+        except FileNotFoundError as e:
+            log.warning("events %s skipped: %s", name, e)
+            continue
+        v = pc.cast(P.table[vcol], pa.float64()).to_numpy(zero_copy_only=False)
+        yr = pc.cast(P.table[ycol], pa.float64()).to_numpy(zero_copy_only=False)
+        exy = np.column_stack([P.x, P.y])
+        r = float(spec.get("radius", 50000))
+        for m in spec.get("counts", []) or []:
+            sel = np.isfinite(v) & (v >= float(m.get("min", -99))) & (yr >= float(m.get("from_year", -9999)))
+            n = cKDTree(exy[sel]).query_ball_point(xy, r, return_length=True, workers=-1) if sel.any() \
+                else np.zeros(len(xy))
+            F.add(m["name"], np.asarray(n, dtype="f8"), "events", m.get("note", f"{name} within {r:.0f} m"))
+        if spec.get("max"):
+            m = spec["max"]
+            out = np.full(len(xy), np.nan)
+            todo = np.arange(len(xy))
+            for val in np.unique(v[np.isfinite(v)])[::-1]:   # largest first: a postcode takes the first it reaches
+                if not len(todo):
+                    break
+                d, _ = cKDTree(exy[v >= val]).query(xy[todo], distance_upper_bound=r, workers=-1)
+                hit = np.isfinite(d)
+                out[todo[hit]] = val
+                todo = todo[~hit]
+            F.add(m["name"], out, "events", m.get("note", f"largest {vcol} of {name} within {r:.0f} m"))
+        for m in spec.get("nearest", []) or []:
+            sel = np.isfinite(v) & (v >= float(m.get("min", -99))) & (yr >= float(m.get("from_year", -9999)))
+            d, _ = cKDTree(exy[sel]).query(xy, workers=-1)
+            F.add(m["name"], np.round(d, 0), "events", m.get("note", f"metres to nearest {name}"))
 
 
 def run_climate(F: Features, cfg, data_dir):
@@ -851,6 +900,8 @@ def build(data_dir: Path, cfg: dict[str, Any]) -> tuple[pa.Table, pa.Table]:
         run_climate(F, cfg, data_dir)
     with io.Timer("grid values"):
         run_grid_values(F, cfg, data_dir)
+    with io.Timer("events"):
+        run_events(F, cfg, data_dir, full)
     with io.Timer("assign"):
         run_assign(F, cfg, data_dir, full)
     with io.Timer("network"):

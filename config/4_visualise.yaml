@@ -99,6 +99,10 @@ derived:
     uses: [voa_band_d_pct, voa_band_e_pct, voa_band_f_pct, voa_band_g_pct, voa_band_h_pct]
   green_belt_pct: {expr: in_green_belt * 100, uses: [in_green_belt], fill: {in_green_belt: 0}}
   # Booths or Waitrose: km further to the nearest Waitrose than to the nearest Booths (+ = Booths nearer), capped at 30
+  # river catchments: share of the land within 2 km that is in a classified river catchment which is good or high
+  wfd_eco_good_land_pct:
+    expr: share_wfd_eco_good_2km / share_wfd_river_catchment_2km * 100
+    uses: [share_wfd_eco_good_2km, share_wfd_river_catchment_2km]
   booths_vs_waitrose_km:
     expr: ((dist_waitrose_m - dist_booths_m) / 1000).clip(-30, 30)
     uses: [dist_waitrose_m, dist_booths_m]
@@ -287,6 +291,14 @@ minimaps:
                 Morrisons: {color: '#e7298a'}, Aldi: {color: '#66a61e'}, Lidl: {color: '#17becf'},
                 Co-op: {color: '#bcbd22'}, Waitrose: {color: '#1f3a93'}, M&S: {color: '#d62728'},
                 Iceland: {color: '#000000'}, Booths: {color: '#ff7f0e'}, Other: {color: '#aaaaaa'}}}
+    # storm overflows (EA EDM, England): 60+ spills in 2025 in red; bathing waters by latest class
+    - {name: Storm overflow, show: false, static: false, file: storm_overflows/overflows.parquet, kind: point, by: high_spill,
+       tip: [site_name, company, spill_count, spill_hours],
+       styles: {Y: {color: '#c0392b', s: 14, zorder: 8}, N: {color: '#7f8c8d', s: 6, zorder: 7}}}
+    - {name: Bathing water, show: false, static: false, file: bathing_water/bathing_waters.parquet, kind: point, by: classification,
+       tip: [name, classification, kind],
+       styles: {Excellent: {color: '#1a9850', marker: s, s: 26}, Good: {color: '#91cf60', marker: s, s: 26},
+                Sufficient: {color: '#fc8d59', marker: s, s: 26}, Poor: {color: '#d73027', marker: s, s: 26}}}
 
 # --- hex cartograms ---------------------------------------------------------
 # Postcode values averaged to each area (weighted by residents: Census 2021 ts001_total shared over each
@@ -446,6 +458,9 @@ cartograms:
     radon_class:                                  Radon potential class (1-6)
     dist_coast_m:                                 Distance to the coast (m)
     elevation_m:                                  Height above sea level (m)
+    quakes_m2_within_50km:                        'Earthquakes of magnitude 2 or more within 50 km (1980 to date; BGS)'
+    quake_max_ml_within_50km:                     'Largest earthquake on record within 50 km (magnitude ML, since 1382; BGS)'
+    dist_quake_m4_m:                              'Distance to the nearest magnitude 4+ earthquake on record (m; BGS)'
     share_greenspace_500m:                        Greenspace within 500 m (share of area)
     # climate
     climate_rainfall_mm_avg:                      Annual rainfall, 2023-25 average (mm)
@@ -470,6 +485,22 @@ cartograms:
     rent_pcm:                    {label: 'Average monthly private rent (£, local authority; England and Wales)', countries: [E, W]}
     rent_annual_change_pct:      {label: 'Private rent change over 12 months (%, local authority; England and Wales)', countries: [E, W]}
     msoa_jobs_per_resident:      {label: 'Jobs per resident (BRES / Census 2021, MSOA; England and Wales)', countries: [E, W]}
+    # water quality (added December 2026; geodata/step1_extract/water.py)
+    storm_spill_hours_within_5km: {label: 'Storm overflow spill hours within 5 km (2025; EA; England)', countries: [E]}
+    storm_overflows_within_5km:  {label: 'Storm overflows within 5 km (EA; England)', countries: [E]}
+    dist_storm_overflows_heavy_m: {label: 'Distance to the nearest storm overflow with 60+ spills in 2025 (m; England)', countries: [E]}
+    nearest_storm_overflow_spill_hours: {label: 'Hours the nearest storm overflow spilled in 2025 (EA; England)', countries: [E]}
+    wfd_eco_good_pct:            {label: 'Postcodes in a river catchment of good or high ecological status (%, EA 2025; England)', countries: [E]}
+    wfd_eco_good_land_pct:       {label: 'Land within 2 km in river catchments of good or high ecological status (%, EA 2025; England)', countries: [E]}
+    wfd_eco_score:               {label: 'Ecological status of the river catchment (5 High .. 1 Bad; EA 2025; England)', countries: [E]}
+    wfd_phosphate_score:         {label: 'Phosphate status of the river catchment (5 High .. 1 Bad; EA 2025; England)', countries: [E]}
+    tap_hardness_mgl_msoa:       {label: 'Tap water hardness (mg/l as CaCO3; MSOA; Yorkshire Water and Wessex Water only)', countries: [E]}
+    tap_nitrate_mgl_msoa:        {label: 'Nitrate in tap water (mg/l; MSOA; companies on Stream, England and Wales)', countries: [E, W]}
+    tap_lead_ugl_msoa:           {label: 'Lead in tap water (µg/l; MSOA; companies on Stream, England and Wales)', countries: [E, W]}
+    tap_conductivity_uscm_msoa:  {label: 'Tap water conductivity (µS/cm, rises with dissolved minerals; MSOA; England and Wales)', countries: [E, W]}
+    dist_bathing_waters_m:       {label: 'Distance to the nearest designated bathing water (m; EA; England)', countries: [E]}
+    dist_bathing_waters_excellent_m: {label: 'Distance to the nearest Excellent bathing water (m; EA; England)', countries: [E]}
+    nearest_bathing_water_score: {label: 'Class of the nearest bathing water (4 Excellent .. 1 Poor; EA; England)', countries: [E]}
   # several variables side by side on the same cartogram (small_multiples.html)
   small_multiples:
     layouts: [local_authorities, constituencies, msoa]
