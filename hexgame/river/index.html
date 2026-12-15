@@ -33,7 +33,10 @@ main{width:100%;max-width:760px;padding:0 16px 20px;flex:1}
 #svg{position:absolute;inset:0;width:100%;height:100%}
 #inset{position:absolute;right:10px;top:10px;width:26%;max-width:150px;opacity:0;transition:opacity .4s}
 #inset.on{opacity:1}
-#q{margin:14px 0 8px;color:var(--muted);text-align:center}
+#clue{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+#clue button{min-height:32px;padding:4px 10px;font-size:13px;border-radius:8px}#clue button.on{border-color:var(--blue);color:var(--ink);background:var(--panel2)}
+#leg{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap}#leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);opacity:.8;margin-right:-4px}
+#q{margin:8px 0 8px;color:var(--muted);text-align:center}
 #answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #answers button{font-weight:600;font-size:17px;min-height:54px;border-width:2px}
 #answers button[data-t=river]{border-color:var(--river)}#answers button[data-t=road]{border-color:var(--road)}#answers button[data-t=canal]{border-color:var(--canal)}
@@ -95,6 +98,7 @@ footer{color:var(--muted);font-size:13px;padding:10px 16px 18px;text-align:cente
  </section>
  <section id="game" class="screen">
   <div id="stage"><div id="tiles"></div><svg id="svg" role="img" aria-label="An unlabelled line"></svg><svg id="inset" viewBox="0 0 100 100" aria-hidden="true"></svg><div id="attr">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
+  <div id="clue"><span>Clues:</span><button data-m="areas">Woods, water, towns</button><button data-m="lines">Nearby lines</button><span id="leg"><i style="--c:#2e6b3e"></i>Woodland <i style="--c:#2f6a9e"></i>Water <i style="--c:#5a606a"></i>Built-up</span></div>
   <p id="q">River, road or canal?</p>
   <div id="answers"><button data-t="river">River</button><button data-t="road">Road</button><button data-t="canal">Canal</button></div>
   <div id="reveal"></div>
@@ -112,6 +116,10 @@ footer{color:var(--muted);font-size:13px;padding:10px 16px 18px;text-align:cente
 const $=s=>document.querySelector(s);
 const N=10, NAMES={river:'River',road:'Road',canal:'Canal'};
 let DATA=null, OUT=null, game=null; const CTX={}, CH=30, TC=['river','road','canal'];
+const AREA={},AC=['#2e6b3e','#2f6a9e','#5a606a'];let mode='areas';try{mode=localStorage.getItem('rrc-clue')||'areas'}catch(e){}
+function getArea(id){const c=Math.floor(id/CH);if(!AREA[c])AREA[c]=fetch(`area/a${String(c).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);return AREA[c]}
+async function areaOf(id){const a=await getArea(id);return a[id%CH]||[]}
+function areaD(e,X,Y){let i=2,d='';for(let r=0;r<e[1];r++){const n=e[i];let x=e[i+1]*10,y=e[i+2]*10;d+='M'+X(x)+' '+Y(y);for(let k=1;k<n;k++){x+=e[i+1+2*k]*10;y+=e[i+2+2*k]*10;d+='L'+X(x)+' '+Y(y)}d+='Z';i+=1+2*n}return d}
 function getCtx(id){const c=Math.floor(id/CH);if(!CTX[c])CTX[c]=fetch(`ctx/c${String(c).padStart(2,'0')}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]);return CTX[c]}
 async function ctxOf(id){const a=await getCtx(id);return a[id%CH]||[]}
 function ctxPts(l){let x=l[1]*10,y=l[2]*10;const p=[[x,y]];for(let i=3;i<l.length;i+=2){x+=l[i]*10;y+=l[i+1]*10;p.push([x,y])}return p}
@@ -138,7 +146,8 @@ function draw(color,anim){const it=DATA.items[game.ids[game.i]], svg=$('#svg'), 
  const d=p.map((q,j)=>(j?'L':'M')+(w/2+(q[0]-cx)*k).toFixed(1)+' '+(h/2-(q[1]-cy)*k).toFixed(1)).join('');
  const km=1000*k, X=x=>(w/2+(x-cx)*k).toFixed(1), Y=y=>(h/2-(y-cy)*k).toFixed(1);
  const cl=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>(j?'L':'M')+X(q[0])+' '+Y(q[1])).join('')}" stroke="${rev?`var(--${TC[l[0]]})`:'#8a94a0'}"/>`).join('');
- svg.innerHTML=`<g id="ctx" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${rev?.55:.4}">${cl}</g><path id="ln" d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ const al=(game.area||[]).map(e=>`<path d="${areaD(e,X,Y)}" fill="${AC[e[0]]}"/>`).join('');
+ svg.innerHTML=`<g id="area" fill-rule="evenodd" opacity=".55">${al}</g><g id="ctx" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${rev?.55:.4}">${cl}</g><path id="ln" d="${d}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
  <g fill="var(--muted)" font-size="12"><path d="M16 ${h-18}h${km.toFixed(1)}" stroke="var(--muted)" stroke-width="2"/><text x="16" y="${h-26}">1 km</text></g>`;
  const ln=$('#ln'), len=ln.getTotalLength();
  if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ln.style.strokeDasharray=len;ln.style.strokeDashoffset=len;ln.getBoundingClientRect();ln.style.transition='stroke-dashoffset 1.2s ease-out';ln.style.strokeDashoffset=0}}
@@ -148,7 +157,8 @@ function inset(it,on){const s=$('#inset');if(!on){s.classList.remove('on');retur
  const m=pts(it)[Math.floor(pts(it).length/2)];
  s.innerHTML=OUT.map(r=>`<path d="${r.map(([x,y],j)=>(j?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)).join('')}Z" fill="#2c323a" stroke="#3d454f" stroke-width=".5"/>`).join('')+
  `<circle cx="${X(m[0]/1000).toFixed(1)}" cy="${Y(m[1]/1000).toFixed(1)}" r="3.2" fill="var(--${it.t})" stroke="#111418" stroke-width="1"/>`;s.classList.add('on')}
-async function round(){const id=game.ids[game.i];game.ctx=await ctxOf(id);if(game.i+1<N)getCtx(game.ids[game.i+1]);dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
+async function loadClues(){const id=game.ids[game.i];[game.area,game.ctx]=await Promise.all([mode==='areas'?areaOf(id):[],mode==='lines'?ctxOf(id):[]]);if(game.i+1<N)(mode==='areas'?getArea:getCtx)(game.ids[game.i+1])}
+async function round(){const id=game.ids[game.i];await loadClues();dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=false;b.className=''});inset(it,false);hideMap();draw('var(--ink)',true)}
 function answer(t){const it=DATA.items[game.ids[game.i]];if(game.res[game.i]!==undefined)return;const ok=t===it.t;game.res[game.i]=ok;dots();
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true;if(b.dataset.t===it.t)b.classList.add('right');if(b.dataset.t===t)b.classList.add('pick')});
@@ -182,13 +192,15 @@ function drawMap(it){const svg=$('#svg'),w=svg.clientWidth,h=svg.clientHeight,ll
  for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++)im+=`<img alt="" onerror="this.remove()" src="https://tile.openstreetmap.org/${z}/${tx}/${ty}.png" style="left:${(tx*ts-ox).toFixed(1)}px;top:${(ty*ts-oy).toFixed(1)}px;width:${(ts+.5).toFixed(1)}px;height:${(ts+.5).toFixed(1)}px">`;
  $('#tiles').innerHTML=im;$('#tiles').classList.add('on');$('#attr').classList.add('on');
  const d=m.map((q,j)=>(j?'L':'M')+(q[0]-ox).toFixed(1)+' '+(q[1]-oy).toFixed(1)).join('');
- $('#ctx').innerHTML=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>{const r=merc(bng2ll(q[0],q[1]),zf);return(j?'L':'M')+(r[0]-ox).toFixed(1)+' '+(r[1]-oy).toFixed(1)}).join('')}" stroke="var(--${TC[l[0]]})"/>`).join('');$('#ctx').setAttribute('opacity','.7');$('#ctx').setAttribute('stroke-width','2');
+ $('#area').innerHTML='';$('#ctx').innerHTML=(game.ctx||[]).map(l=>`<path d="${ctxPts(l).map((q,j)=>{const r=merc(bng2ll(q[0],q[1]),zf);return(j?'L':'M')+(r[0]-ox).toFixed(1)+' '+(r[1]-oy).toFixed(1)}).join('')}" stroke="var(--${TC[l[0]]})"/>`).join('');$('#ctx').setAttribute('opacity','.7');$('#ctx').setAttribute('stroke-width','2');
  const g=$('#ln');g.setAttribute('d',d);g.style.transition='none';g.style.strokeDasharray='';g.style.strokeDashoffset='';
  const cas=g.cloneNode();cas.id='cas';cas.setAttribute('stroke','#111418');cas.setAttribute('stroke-width','7');cas.setAttribute('opacity','.75');g.before(cas)}
 function hideMap(){$('#tiles').classList.remove('on');$('#attr').classList.remove('on');setTimeout(()=>{if(!$('#tiles').classList.contains('on'))$('#tiles').innerHTML=''},500)}
 $('#rk-menu').onclick=()=>{const o=$('#rk-top').classList.toggle('open');$('#rk-menu').setAttribute('aria-expanded',o)};
 {const sub=$('#rk-sub'),on=sub.querySelector('a.on');if(sub.scrollWidth>sub.clientWidth)sub.scrollLeft=on.offsetLeft-40}
 document.querySelectorAll('#answers button').forEach(b=>b.onclick=()=>answer(b.dataset.t));
+function setMode(m){mode=m;try{localStorage.setItem('rrc-clue',m)}catch(e){}document.querySelectorAll('#clue button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#leg').style.display=m==='areas'?'':'none'}
+setMode(mode);document.querySelectorAll('#clue button').forEach(b=>b.onclick=async()=>{setMode(b.dataset.m);if(!game)return;await loadClues();const it=DATA.items[game.ids[game.i]];if(game.res[game.i]===undefined)draw('var(--ink)',false);else{draw(`var(--${it.t})`,false);drawMap(it)}});
 addEventListener('keydown',e=>{if(!$('#game').classList.contains('on'))return;const m={'1':'river','2':'road','3':'canal',r:'river',o:'road',c:'canal'}[e.key.toLowerCase()];if(m)answer(m);else if(e.key==='Enter'&&$('#next'))$('#next').click()});
 $('#play').onclick=()=>start();$('#again').onclick=()=>start();
 $('#go').onclick=()=>{const c=$('#code').value.trim();if(/^[A-Za-z0-9]{6}$/.test(c))start(c)};
