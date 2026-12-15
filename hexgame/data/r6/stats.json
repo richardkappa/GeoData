@@ -145,7 +145,7 @@
     "no2",
     "density",
     "epc",
-    "road_density"
+    "play_dist"
    ]
   },
   {
@@ -165,8 +165,8 @@
     "road_density",
     "one_person",
     "density",
-    "social_rent",
-    "takeaways"
+    "play_dist",
+    "heat_pumps"
    ]
   },
   {
@@ -182,12 +182,12 @@
    "median": 11.7,
    "regional": 0.16,
    "similar": [
+    "heat_pumps",
     "road_density",
     "density",
     "no_car",
-    "epc",
-    "no2",
-    "gigabit"
+    "play_dist",
+    "open_fires"
    ]
   },
   {
@@ -207,8 +207,8 @@
     "aged_20s",
     "social_rent",
     "density",
-    "no2",
-    "epc"
+    "play_dist",
+    "no2"
    ]
   },
   {
@@ -229,7 +229,7 @@
     "deprivation",
     "house_price",
     "ev",
-    "no_car"
+    "open_fires"
    ]
   },
   {
@@ -250,7 +250,7 @@
     "bad_health",
     "no_car",
     "deprivation",
-    "takeaways"
+    "open_fires"
    ]
   },
   {
@@ -394,10 +394,10 @@
    "similar": [
     "over_65",
     "owned_outright",
+    "open_fires",
     "density",
     "road_density",
-    "oil_heating",
-    "no_car"
+    "play_dist"
    ]
   },
   {
@@ -457,10 +457,10 @@
    "similar": [
     "no_car",
     "owned_outright",
+    "play_dist",
     "density",
     "aged_20s",
-    "road_density",
-    "one_person"
+    "allotment_dist"
    ]
   },
   {
@@ -476,12 +476,12 @@
    "median": 9.9,
    "regional": 0.08,
    "similar": [
+    "new_builds",
     "epc",
     "pre_1919",
     "ev",
     "solar",
-    "national_park",
-    "rainfall"
+    "national_park"
    ]
   },
   {
@@ -500,9 +500,9 @@
     "pre_1919",
     "density",
     "oil_heating",
-    "road_density",
-    "no2",
-    "owned_outright"
+    "open_fires",
+    "play_dist",
+    "road_density"
    ]
   },
   {
@@ -520,10 +520,10 @@
    "similar": [
     "road_density",
     "elevation",
+    "play_dist",
     "no_car",
     "density",
-    "oil_heating",
-    "epc"
+    "oil_heating"
    ]
   },
   {
@@ -541,10 +541,10 @@
    "similar": [
     "rail_dist",
     "no2",
+    "leasehold",
     "density",
     "cattle",
-    "mot_fail",
-    "oil_heating"
+    "mot_fail"
    ]
   },
   {
@@ -585,8 +585,8 @@
     "train",
     "road_density",
     "density",
-    "no2",
-    "no_car"
+    "heat_pumps",
+    "no2"
    ]
   },
   {
@@ -624,11 +624,11 @@
    "regional": 0.13,
    "similar": [
     "no_car",
+    "open_fires",
     "road_density",
     "oil_heating",
-    "work_from_home",
-    "one_person",
-    "density"
+    "heat_pumps",
+    "work_from_home"
    ]
   },
   {
@@ -667,10 +667,10 @@
    "similar": [
     "ksi",
     "coal",
+    "open_fires",
     "road_density",
     "density",
-    "oil_heating",
-    "takeaways"
+    "heat_pumps"
    ]
   },
   {
@@ -690,8 +690,8 @@
     "density",
     "road_density",
     "oil_heating",
-    "epc",
-    "no2"
+    "play_dist",
+    "open_fires"
    ]
   },
   {
@@ -709,10 +709,10 @@
    "similar": [
     "density",
     "oil_heating",
+    "heat_pumps",
+    "play_dist",
     "no_car",
-    "epc",
-    "no2",
-    "aged_20s"
+    "open_fires"
    ]
   },
   {
@@ -754,7 +754,7 @@
     "house_price",
     "quakes",
     "takeaways",
-    "coal"
+    "heat_pumps"
    ]
   },
   {
@@ -814,10 +814,10 @@
    "similar": [
     "road_density",
     "oil_heating",
+    "play_dist",
+    "heat_pumps",
     "no2",
-    "no_car",
-    "epc",
-    "aged_20s"
+    "no_car"
    ]
   },
   {
@@ -836,9 +836,9 @@
     "density",
     "oil_heating",
     "road_density",
-    "no_car",
-    "no2",
-    "epc"
+    "heat_pumps",
+    "play_dist",
+    "no_car"
    ]
   },
   {
@@ -857,9 +857,9 @@
     "epc",
     "density",
     "no2",
+    "play_dist",
     "road_density",
-    "oil_heating",
-    "pubs"
+    "open_fires"
    ]
   },
   {
@@ -877,10 +877,10 @@
    "similar": [
     "road_density",
     "density",
+    "leasehold",
     "woodland",
     "wheat",
-    "no2",
-    "oil_heating"
+    "no2"
    ]
   },
   {
@@ -899,9 +899,9 @@
     "no2",
     "motorway",
     "oil_heating",
+    "leasehold",
     "density",
-    "road_density",
-    "ev"
+    "heat_pumps"
    ]
   },
   {
@@ -940,10 +940,10 @@
    "similar": [
     "pre_1919",
     "epc",
+    "new_builds",
     "snow",
     "max_temp",
-    "new_build",
-    "elevation"
+    "new_build"
    ]
   },
   {
@@ -959,12 +959,12 @@
    "median": 14.9,
    "regional": 0.1,
    "similar": [
+    "heat_pumps",
+    "open_fires",
     "coal",
     "oil_heating",
     "quakes",
-    "sunshine",
-    "car_age",
-    "quake_m4_dist"
+    "sunshine"
    ]
   },
   {
@@ -1027,7 +1027,7 @@
     "density",
     "motorway",
     "oil_heating",
-    "rail_dist"
+    "heat_pumps"
    ]
   },
   {
@@ -1045,10 +1045,10 @@
    "similar": [
     "fires",
     "oil_heating",
+    "heat_pumps",
+    "open_fires",
     "road_density",
-    "green_belt",
-    "density",
-    "no2"
+    "green_belt"
    ]
   },
   {
@@ -1135,7 +1135,7 @@
     "cattle",
     "sugar_beet",
     "national_park",
-    "trees"
+    "leasehold"
    ],
    "dict": "pct_wheat"
   },
@@ -1155,9 +1155,9 @@
     "wheat",
     "rainfall",
     "cereals",
+    "leasehold",
     "elevation",
-    "trees",
-    "cattle"
+    "trees"
    ],
    "dict": "pct_sugar_beet"
   },
@@ -1221,10 +1221,10 @@
    "similar": [
     "fires",
     "sunshine",
+    "open_fires",
     "house_price",
     "max_temp",
-    "green_belt",
-    "car_age"
+    "green_belt"
    ]
   },
   {
@@ -1335,6 +1335,226 @@
     "house_price",
     "fires",
     "max_temp"
+   ]
+  },
+  {
+   "id": "heat_pumps",
+   "name": "Homes with a heat pump",
+   "unit": "%",
+   "source": "Energy performance certificates, latest per home, the postcode's LSOA (MHCLG): main heating is a heat pump",
+   "role": "answer",
+   "dict": "epc_lsoa_heat_pump_pct",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.0,
+   "max": 43.2,
+   "median": 3.9,
+   "regional": 0.15,
+   "similar": [
+    "oil_heating",
+    "road_density",
+    "density",
+    "no_car",
+    "open_fires",
+    "play_dist"
+   ]
+  },
+  {
+   "id": "solar_panels",
+   "name": "Homes with solar panels",
+   "unit": "%",
+   "source": "Energy performance certificates, latest per home, the postcode's LSOA (MHCLG): solar photovoltaic panels",
+   "role": "answer",
+   "dict": "epc_lsoa_solar_pv_pct",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.1,
+   "max": 19.5,
+   "median": 2.4,
+   "regional": 0.13,
+   "similar": [
+    "oil_heating",
+    "heat_pumps",
+    "road_density",
+    "density",
+    "leasehold",
+    "no_car"
+   ]
+  },
+  {
+   "id": "open_fires",
+   "name": "Homes with an open fireplace",
+   "unit": "%",
+   "source": "Energy performance certificates, latest per home, the postcode's LSOA (MHCLG): at least one open fireplace",
+   "role": "answer",
+   "dict": "epc_lsoa_open_fireplace_pct",
+   "cells": 4100,
+   "filled": 0,
+   "min": 1.2,
+   "max": 43.9,
+   "median": 14.3,
+   "regional": 0.13,
+   "similar": [
+    "road_density",
+    "oil_heating",
+    "density",
+    "no_car",
+    "heat_pumps",
+    "epc"
+   ]
+  },
+  {
+   "id": "play_dist",
+   "name": "Distance to a play area",
+   "unit": "km",
+   "source": "OS Open Greenspace: straight line to the nearest play space",
+   "role": "answer",
+   "dict": "dist_play_space_m",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.13,
+   "max": 7.3,
+   "median": 0.6,
+   "regional": 0.08,
+   "similar": [
+    "density",
+    "road_density",
+    "oil_heating",
+    "no_car",
+    "allotment_dist",
+    "epc"
+   ]
+  },
+  {
+   "id": "allotment_dist",
+   "name": "Distance to allotments",
+   "unit": "km",
+   "source": "OS Open Greenspace: straight line to the nearest allotments or community garden",
+   "role": "answer",
+   "dict": "dist_allotments_m",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.2,
+   "max": 29.8,
+   "median": 1.2,
+   "regional": 0.14,
+   "similar": [
+    "density",
+    "play_dist",
+    "oil_heating",
+    "road_density",
+    "no_car",
+    "heat_pumps"
+   ]
+  },
+  {
+   "id": "golf_dist",
+   "name": "Distance to a golf course",
+   "unit": "km",
+   "source": "OS Open Greenspace: straight line to the nearest golf course",
+   "role": "answer",
+   "dict": "dist_golf_course_m",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.3,
+   "max": 23.4,
+   "median": 3.2,
+   "regional": 0.12,
+   "similar": [
+    "road_density",
+    "oil_heating",
+    "density",
+    "leasehold",
+    "heat_pumps",
+    "no2"
+   ]
+  },
+  {
+   "id": "monuments",
+   "name": "Scheduled monuments nearby",
+   "unit": "monuments",
+   "source": "Historic England: scheduled monuments within 5 km (England only)",
+   "role": "answer",
+   "dict": "scheduled_monuments_within_5km",
+   "cells": 3652,
+   "filled": 0,
+   "min": 0,
+   "max": 214,
+   "median": 7.0,
+   "regional": 0.16,
+   "similar": [
+    "radon",
+    "rainfall",
+    "mot_fail",
+    "car_age",
+    "degree",
+    "fires"
+   ]
+  },
+  {
+   "id": "leasehold",
+   "name": "House sales that were leasehold",
+   "unit": "%",
+   "source": "HM Land Registry Price Paid: leasehold share of sales within 5 km, latest 5 years",
+   "role": "answer",
+   "dict": "sales_leasehold_pct_5km",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.0,
+   "max": 83.4,
+   "median": 8.1,
+   "regional": 0.25,
+   "similar": [
+    "road_density",
+    "oil_heating",
+    "density",
+    "golf_dist",
+    "heat_pumps",
+    "no2"
+   ]
+  },
+  {
+   "id": "new_builds",
+   "name": "House sales that were new builds",
+   "unit": "%",
+   "source": "HM Land Registry Price Paid: new-build share of sales within 5 km, latest 5 years",
+   "role": "answer",
+   "dict": "sales_new_build_pct_5km",
+   "cells": 4100,
+   "filled": 0,
+   "min": 0.0,
+   "max": 47.7,
+   "median": 7.5,
+   "regional": 0.15,
+   "similar": [
+    "new_build",
+    "epc",
+    "pre_1919",
+    "ev",
+    "rainfall",
+    "no2"
+   ]
+  },
+  {
+   "id": "dark_crashes",
+   "name": "Road collisions in the dark",
+   "unit": "%",
+   "source": "DfT STATS19 2021-25: share of collisions in the MSOA in darkness",
+   "role": "answer",
+   "dict": "msoa_collisions_dark_pct",
+   "cells": 4092,
+   "filled": 0,
+   "min": 4.4,
+   "max": 61.4,
+   "median": 26.1,
+   "regional": 0.08,
+   "similar": [
+    "no2",
+    "over_65",
+    "motorway",
+    "owned_outright",
+    "mot_fail",
+    "aged_20s"
    ]
   }
  ]
