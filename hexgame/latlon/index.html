@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Onest:wght@600&display=swap">
+<link rel="icon" href="https://i0.wp.com/richardkappa.co.uk/wp-content/uploads/2021/10/cropped-Black-Cat-transparent.png?fit=32%2C32&ssl=1">
+<title>Same latitude, same longitude</title>
+<meta name="claude:search" content="A map quiz on a dark world map. A UK town is marked with its line of latitude or longitude, and the player picks which of four world cities sits on the same line; a reverse game marks a world city and asks for the UK town. Eight rounds, shareable game codes, like a geography trivia or Worldle-style guessing game.">
+<meta property="og:title" content="Same latitude, same longitude">
+<meta property="og:url" content="https://richardkappa.co.uk/geodata/hexgame/latlon/">
+<meta name="description" content="A map quiz: a UK town is marked with its line of latitude or longitude. Which world city sits on the same line?">
+<style>
+  /* VOICE calm, nocturnal quiz. IDEA one line from a UK town runs round the world.
+     PICTURE dark world map, one blue line. COLOUR near-black ground, blue for the line,
+     green/red only for right/wrong. LAYOUT map behind, round bar on top, answer tray below. */
+  :root { --bg:#111418; --panel:#1b1f25; --panel2:#232830; --ink:#e8ebef; --muted:#9aa3ad; --line:#2c323a;
+          --blue:#519ced; --good:#2fa565; --bad:#d9534f; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #map { position:fixed; inset:0; touch-action:none; }
+  #rkbars { position:fixed; top:0; left:0; right:0; z-index:6; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  #rk-top { background:#101010; color:#fff; height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:relative; }
+  #rk-top .rk-name { font-family:'Onest','Inter',system-ui,sans-serif; color:#fff; text-decoration:none; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:15px; white-space:nowrap; }
+  #rk-top nav { display:flex; gap:26px; font-size:14px; }
+  #rk-top nav a { color:#fff; text-decoration:none; opacity:.85; padding:4px 0; border-bottom:2px solid transparent; }
+  #rk-top nav a:hover, #rk-top nav a.on { opacity:1; border-bottom-color:var(--blue); }
+  #rk-menu { display:none; background:none; border:1px solid #fff6; color:#fff; border-radius:6px; font-size:15px; padding:4px 10px; cursor:pointer; min-height:0; }
+  #rk-sub { background:var(--panel); border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:flex; gap:4px; padding:0 20px; overflow-x:auto; white-space:nowrap; font-size:13.5px; scrollbar-width:none; }
+  #rk-sub a { flex:none; color:var(--muted); text-decoration:none; padding:9px 10px 8px; border-bottom:2px solid transparent; }
+  #rk-sub a:hover { color:var(--ink); }
+  #rk-sub a.on { color:var(--ink); font-weight:600; border-bottom-color:var(--blue); }
+  @media (max-width:760px) {
+    #rk-top { height:46px; padding:0 14px; } #rk-top .rk-name { font-size:13px; letter-spacing:.1em; }
+    #rk-menu { display:block; }
+    #rk-top nav { display:none; position:absolute; top:46px; right:0; left:0; background:#101010; flex-direction:column; gap:0; padding:4px 14px 10px; }
+    #rk-top nav a { padding:10px 0; border-bottom:1px solid #ffffff1a; }
+    #rk-top.open nav { display:flex; }
+    #rk-sub { padding:0 8px; font-size:13px; }
+  }
+  button, input { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; min-height:44px; padding:8px 12px; }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  header { position:fixed; top:var(--bars, 0px); left:0; right:0; z-index:2; display:flex; align-items:center; gap:10px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 18px; background:linear-gradient(var(--bg) 65%, transparent); }
+  #back { font-size:14px; color:var(--muted); text-decoration:none; margin-right:4px; white-space:nowrap; }
+  h1 { font-size:17px; margin:0; font-weight:650; cursor:pointer; }
+  #round { color:var(--muted); font-size:14px; margin-left:auto; white-space:nowrap; }
+  #dots { display:flex; gap:5px; }
+  #dots i { width:10px; height:10px; border-radius:3px; background:var(--line); }
+  #dots i.good { background:var(--good); } #dots i.bad { background:var(--bad); } #dots i.now { background:var(--blue); }
+  #tray { position:fixed; left:0; right:0; bottom:0; z-index:2; padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent, var(--bg) 22px); max-height:70vh; overflow-y:auto; }
+  .card { max-width:560px; margin:0 auto; background:rgba(27,31,37,.94); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  #q { font-size:15px; color:var(--muted); margin:0 0 10px; text-align:center; }
+  #q b { display:block; color:var(--ink); font-size:18px; margin-top:2px; }
+  #choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #choices button { text-align:left; font-size:15px; line-height:1.25; background:var(--panel2); }
+  #choices button small { display:block; font-size:12.5px; color:var(--muted); }
+  #choices button.good, #choices button.bad { color:#fff; }
+  #choices button.good small, #choices button.bad small { color:#ffffffcc; }
+  #choices button.good { background:var(--good); border-color:var(--good); }
+  #choices button.bad { background:var(--bad); border-color:var(--bad); }
+  #choices button:disabled { cursor:default; }
+  #choices button:disabled:not(.good):not(.bad) { opacity:.55; }
+  #reveal { display:none; margin-top:10px; font-size:14px; color:var(--muted); }
+  #reveal b { color:var(--ink); }
+  #next { width:100%; margin-top:10px; background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; display:none; }
+  #play, #end { display:none; }
+  #end { text-align:center; }
+  #home { text-align:center; }
+  #home h2 { font-size:22px; line-height:1.2; margin:4px 0 6px; }
+  .homebtns { display:grid; gap:8px; margin:12px 0 4px; }
+  .homebtns button { font-size:16px; font-weight:600; min-height:48px; }
+  .htype { text-align:left; padding:10px 14px; }
+  .htype span { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:2px; }
+  #hrandom { background:var(--blue); border-color:var(--blue); color:#fff; }
+  #hback { background:none; font-weight:400; font-size:14px; min-height:40px; color:var(--muted); }
+  [hidden] { display:none !important; }
+  #end .big { font-size:44px; font-weight:700; line-height:1.05; margin:4px 0; }
+  #end .grid { font-size:22px; letter-spacing:2px; margin:6px 0 10px; }
+  #end ol { text-align:left; margin:0 0 10px; padding-left:22px; font-size:14px; color:var(--muted); }
+  #end ol b { color:var(--ink); font-weight:600; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .row input { width:9.5em; text-transform:uppercase; letter-spacing:1px; font-size:16px; }
+  #code { font-weight:700; letter-spacing:1px; color:var(--ink); }
+  .small { font-size:13px; color:var(--muted); margin-top:8px; }
+  .small a { color:var(--blue); }
+  @media (max-width:420px) { #choices { grid-template-columns:1fr; } #dots { display:none; } #choices button { min-height:42px; padding:7px 11px; } h1 { font-size:15px; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="rkbars">
+<div id="rk-top"><a class="rk-name" href="https://richardkappa.co.uk/">Richard Kapustynskyj</a><button id="rk-menu" aria-label="Menu" aria-expanded="false">☰</button><nav><a href="https://richardkappa.co.uk/contact/">Contact</a><a href="../../index.html" class="on">Maps</a><a href="https://github.com/richardkappa/GeoData">GitHub</a></nav></div>
+<nav id="rk-sub" aria-label="Map pages"><a href="../../index.html">Maps home</a><a href="../../explorer.html">Map explorer</a><a href="../../choropleths.html">Choropleths</a><a href="../../cartograms.html">Cartograms</a><a href="../../dynamic_cartograms.html">Dynamic cartograms</a><a href="../../heatmaps.html">Heat maps</a><a href="../../small_multiples.html">Small multiples</a><a href="../../minimaps.html">Mini maps</a><a href="../../geology.html">Geology</a><a href="../../farming.html">Farming</a><a href="../" class="on" aria-current="page">Map game</a><a href="../../variables.html">Data dictionary</a></nav>
+</div>
+<header>
+  <a id="back" href="../">‹ Games</a>
+  <h1 id="title">Same latitude, same longitude</h1>
+  <div id="dots" aria-hidden="true"></div>
+  <span id="round"></span>
+</header>
+<div id="tray">
+  <div class="card" id="home">
+    <div id="htypes">
+      <h2>Same latitude, same longitude</h2>
+      <div class="small" style="margin-top:0">Lines of latitude and longitude run from UK towns right round the world. Where do they go?</div>
+      <div class="homebtns">
+        <button class="htype" id="tworld">Where in the world?<span>A UK town and its line: pick the world city on the same line.</span></button>
+        <button class="htype" id="tuk">Which UK town?<span>A world city and its line: pick the UK town on the same line.</span></button>
+      </div>
+    </div>
+    <div id="hopts" hidden>
+      <h2 id="hoptstitle"></h2>
+      <div class="homebtns">
+        <button id="hrandom">Play random game</button>
+        <button id="hcode">Enter code</button>
+        <button id="hback">Back</button>
+      </div>
+      <form class="row" id="hcodeform" hidden>
+        <input id="hcodein" maxlength="7" placeholder="Game code" aria-label="Game code" autocomplete="off">
+        <button type="submit">Play</button>
+      </form>
+    </div>
+  </div>
+  <div class="card" id="play">
+    <div id="q"></div>
+    <div id="choices" role="group" aria-label="Choices"></div>
+    <div id="reveal"></div>
+    <button id="next">Next</button>
+  </div>
+  <div class="card" id="end">
+    <div class="small">Your score</div>
+    <div class="big" id="final"></div>
+    <div class="grid" id="grid"></div>
+    <ol id="recap"></ol>
+    <div class="row">
+      <button id="share">Copy result</button>
+      <button id="again">New game</button>
+      <button id="games">Other game</button>
+    </div>
+    <div class="small">Game code <span id="code"></span>. Share it so friends play the same rounds.</div>
+    <div class="small">Places and borders from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain), plus town centres added by hand.</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/deck.gl@9.1.14/dist.min.js"></script>
+<script src="data.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const D = window.LATLON, W = D.world, U = D.uk;
+const N = 8, UK0 = { la: 54, lo: -2 };
+function hashStr(s) { let h = 1779033703 ^ s.length; for (const c of s) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode(m) { let s = m; for (const x of crypto.getRandomValues(new Uint32Array(6))) s += ALPHA[x % ALPHA.length]; return s; }
+function shuffle(rng, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function okCode(c) { return /^[WU][A-HJ-NP-Z2-9]{6}$/.test(c); }
+
+const fmtLat = v => Math.abs(v).toFixed(2) + '°' + (v >= 0 ? 'N' : 'S');
+const fmtLon = v => Math.abs(v).toFixed(2) + '°' + (v >= 0 ? 'E' : 'W');
+const fmt = (ax, v) => ax === 'la' ? fmtLat(v) : fmtLon(v);
+const axName = ax => ax === 'la' ? 'latitude' : 'longitude';
+const lonDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+function gc(a, b) { // great-circle km and compass direction from a to b
+  const r = Math.PI / 180, p1 = a.la * r, p2 = b.la * r, dl = (b.lo - a.lo) * r;
+  const km = 6371 * Math.acos(Math.min(1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl)));
+  const br = (Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / r + 360) % 360;
+  return { km, dir: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(br / 45) % 8] };
+}
+const kmTxt = km => Math.round(km / 10) * 10 >= 1000 ? (Math.round(km / 10) * 10).toLocaleString('en-GB') + ' km' : Math.round(km) + ' km';
+const wName = w => w.n + ', ' + w.c;
+
+// ---- game generation (seeded by the code) ----
+function makeGame(code) {
+  const rev = code[0] === 'U', rng = mulberry32(hashStr('latlon-v1:' + code));
+  // weighted order: far-flung cities turn up more often than near neighbours
+  const order = D.rounds.map((r, i) => [i, Math.pow(rng(), 1 / (0.4 + gc(UK0, W[r[0]]).km / 2500))]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
+  const picked = [], perCountry = {}, usedUk = new Set();
+  let nLon = 0, nLat = 0, nEur = 0;
+  for (const i of order) {
+    if (picked.length >= N) break;
+    const [wi, ax, ukc] = D.rounds[i], w = W[wi];
+    if (picked.some(p => p.wi === wi)) continue;
+    if ((perCountry[w.c] || 0) >= 2) continue;
+    const eur = w.la > 35 && w.lo > -12 && w.lo < 32;
+    if (eur && nEur >= 3) continue;
+    if (ax === 'lo' && nLon >= N - 3) continue;
+    if (ax === 'la' && nLat >= N - 3) continue;
+    const opts = ukc.filter(u => !usedUk.has(u));
+    if (!opts.length) continue;
+    const ui = opts[rng() < 0.6 ? 0 : Math.floor(rng() * opts.length)];
+    usedUk.add(ui); if (eur) nEur++; perCountry[w.c] = (perCountry[w.c] || 0) + 1;
+    ax === 'lo' ? nLon++ : nLat++;
+    picked.push({ wi, ax, ui });
+  }
+  for (const r of picked) r.opts = rev ? ukDecoys(rng, r) : worldDecoys(rng, r);
+  return { code, rev, rounds: picked, i: 0 };
+}
+function worldDecoys(rng, r) {
+  const ans = W[r.wi], u = U[r.ui][r.ax];
+  const ok = W.map((c, i) => i).filter(i => {
+    const c = W[i]; if (i === r.wi || c.c === 'United Kingdom') return false;
+    const d = Math.abs(c[r.ax] - u);
+    if (r.ax === 'la') return d >= 1.5 && d <= 14 && c.la > 25 && c.la < 70;
+    return d >= 1.5 && d <= 22;
+  });
+  const near = ok.filter(i => r.ax === 'la' ? lonDiff(W[i].lo, ans.lo) <= 45 : Math.abs(W[i].la - ans.la) <= 18);
+  const out = shuffle(rng, near.slice()).slice(0, 2);
+  for (const i of shuffle(rng, ok.slice())) { if (out.length >= 3) break; if (!out.includes(i)) out.push(i); }
+  return shuffle(rng, [r.wi, ...out]);
+}
+function ukDecoys(rng, r) {
+  const v = W[r.wi][r.ax];
+  const ok = U.map((u, i) => i).filter(i => i !== r.ui && Math.abs(U[i][r.ax] - v) >= 0.8).slice(0, 40);
+  return shuffle(rng, [r.ui, ...shuffle(rng, ok).slice(0, 3)]);
+}
+
+// ---- map ----
+const countries = { type: 'FeatureCollection', features: D.countries.map(([name, polys]) => ({
+  type: 'Feature', properties: { name },
+  geometry: { type: 'MultiPolygon', coordinates: polys.map(p => p.map(r => r.map(([x, y]) => [x / 100, y / 100]))) } })) };
+let deckgl, view = { longitude: -2, latitude: 54, zoom: 4.3, pitch: 0, bearing: 0 };
+function barsH() { return $('rkbars').offsetHeight; }
+function setBars() { document.documentElement.style.setProperty('--bars', barsH() + 'px'); }
+function pad() { return { top: barsH() + 70, bottom: ($('tray').offsetHeight || 260) + 20, left: 30, right: 30 }; }
+function fit(bounds, maxZoom = 6) {
+  const vp = new deck.WebMercatorViewport({ width: innerWidth, height: innerHeight });
+  const p = pad();
+  if (innerHeight - p.top - p.bottom < 80) p.bottom = Math.max(20, innerHeight - p.top - 80);
+  let v; try { v = vp.fitBounds(bounds, { padding: p, maxZoom }); } catch (e) { v = { longitude: -2, latitude: 54, zoom: 3 }; }
+  view = { longitude: v.longitude, latitude: v.latitude, zoom: Math.max(0.3, v.zoom), pitch: 0, bearing: 0,
+           transitionDuration: 1100, transitionInterpolator: new deck.FlyToInterpolator() };
+  deckgl.setProps({ initialViewState: view });
+}
+const UKB = [[-8.4, 49.8], [2, 60.9]];
+let marks = { line: null, lines: [], pts: [] };
+function draw() {
+  const lineData = [];
+  if (marks.line) lineData.push(marks.line);
+  for (const l of marks.lines) lineData.push(l);
+  const layers = [
+    new deck.GeoJsonLayer({ id: 'land', data: countries, filled: true, stroked: true,
+      getFillColor: f => f.properties.name === 'United Kingdom' ? [52, 62, 76] : [38, 44, 53],
+      getLineColor: [64, 72, 84], lineWidthMinPixels: 0.6 }),
+    new deck.PathLayer({ id: 'lines', data: lineData, getPath: d => d.path, getColor: d => d.color,
+      getWidth: d => d.w, widthUnits: 'pixels', capRounded: true }),
+    new deck.ScatterplotLayer({ id: 'pts', data: marks.pts, getPosition: d => d.pos, getRadius: 1,
+      radiusMinPixels: 6, radiusMaxPixels: 6, getFillColor: d => d.color, stroked: true, getLineColor: [17, 20, 24], lineWidthMinPixels: 2 }),
+    new deck.TextLayer({ id: 'lab', data: marks.pts, getPosition: d => d.pos, getText: d => d.text, characterSet: 'auto',
+      fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', fontWeight: 600, getSize: 14, getColor: d => d.tcolor || [232, 235, 239],
+      getPixelOffset: [0, -16], outlineWidth: 3, outlineColor: [17, 20, 24, 230], fontSettings: { sdf: true } })
+  ];
+  deckgl.setProps({ layers });
+}
+function axisLine(ax, v, color = [81, 156, 237], w = 2.5) {
+  return { path: ax === 'la' ? [[-180, v], [-90, v], [0, v], [90, v], [180, v]] : [[v, -80], [v, 0], [v, 80]], color, w };
+}
+
+// ---- rounds ----
+let game;
+const BLUE = [81, 156, 237], GOOD = [47, 165, 101], BAD = [217, 83, 79], GREY = [154, 163, 173];
+function place(k) { const r = game.rounds[k]; return game.rev ? W[r.wi] : U[r.ui]; }
+function showRound() {
+  const k = game.i, r = game.rounds[k], w = W[r.wi], u = U[r.ui];
+  const shown = game.rev ? w : u, v = shown[r.ax];
+  $('round').textContent = `${k + 1} of ${N}`;
+  dots();
+  $('q').innerHTML = game.rev
+    ? `Which UK town shares the ${axName(r.ax)} of<b>${esc(wName(w))} (${fmt(r.ax, v)})</b>`
+    : `Which city shares the ${axName(r.ax)} of<b>${esc(u.n)} (${fmt(r.ax, v)})</b>`;
+  const ch = $('choices'); ch.innerHTML = '';
+  r.opts.forEach(o => {
+    const b = document.createElement('button');
+    b.innerHTML = game.rev ? esc(U[o].n) : `${esc(W[o].n)}<small>${esc(W[o].c)}</small>`;
+    b.onclick = () => answer(o);
+    ch.appendChild(b);
+  });
+  $('reveal').style.display = 'none'; $('next').style.display = 'none';
+  marks = { line: axisLine(r.ax, v), lines: [], pts: [{ pos: [shown.lo, shown.la], color: BLUE, text: shown.n }] };
+  draw();
+  if (game.rev) fit([[shown.lo - 9, shown.la - 6], [shown.lo + 9, shown.la + 6]], 4.5);
+  else fit(UKB, 6);
+  if (r.pick != null) answer(r.pick, true);
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function answer(o, restoring) {
+  const k = game.i, r = game.rounds[k];
+  if (r.done && !restoring) return;
+  r.pick = o; r.done = true; save();
+  const ans = game.rev ? r.ui : r.wi, right = o === ans;
+  [...$('choices').children].forEach((b, j) => {
+    b.disabled = true; const id = r.opts[j];
+    if (id === ans) b.classList.add('good'); else if (id === o) b.classList.add('bad');
+    const p = game.rev ? U[id] : W[id];
+    b.insertAdjacentHTML('beforeend', `<small>${fmt(r.ax, p[r.ax])}</small>`);
+  });
+  const w = W[r.wi], u = U[r.ui], shown = game.rev ? w : u, v = shown[r.ax];
+  const P = id => game.rev ? U[id] : W[id];
+  marks.lines = r.opts.filter(id => id !== ans).map(id => axisLine(r.ax, P(id)[r.ax], [120, 128, 140, 150], 1));
+  marks.pts = [{ pos: [shown.lo, shown.la], color: BLUE, text: shown.n }];
+  for (const id of r.opts) {
+    const p = P(id), c = id === ans ? GOOD : id === o ? BAD : GREY;
+    marks.pts.push({ pos: [p.lo, p.la], color: c, text: p.n, tcolor: id === ans || id === o ? [255, 255, 255] : [170, 178, 188] });
+  }
+  draw();
+  const pts = [shown, ...r.opts.map(P)];
+  let minLo = Math.min(...pts.map(p => p.lo)), maxLo = Math.max(...pts.map(p => p.lo));
+  const minLa = Math.min(...pts.map(p => p.la)), maxLa = Math.max(...pts.map(p => p.la));
+  fit([[minLo - 3, minLa - 3], [maxLo + 3, maxLa + 3]], 5.5);
+  const g = gc(u, w), diff = Math.abs(w[r.ax] - u[r.ax]);
+  const kmOff = r.ax === 'la' ? diff * 111.2 : diff * 111.2 * Math.cos(w.la * Math.PI / 180);
+  let html = `<b>${right ? 'Right.' : 'Not quite.'}</b> ${esc(wName(w))} is at ${fmt(r.ax, w[r.ax])} and ${esc(u.n)} at ${fmt(r.ax, u[r.ax])}, `
+    + `${diff.toFixed(2)}° apart (about ${Math.max(1, Math.round(kmOff))} km). ${esc(w.n)} is ${kmTxt(g.km)} ${g.dir} of ${esc(u.n)}.`;
+  if (!right) {
+    const p = P(o), d = p[r.ax] - v;
+    const dir = r.ax === 'la' ? (d > 0 ? 'north' : 'south') : (d > 0 ? 'east' : 'west');
+    html += ` ${esc(p.n)} is ${Math.abs(d).toFixed(1)}° further ${dir}.`;
+  }
+  $('reveal').innerHTML = html; $('reveal').style.display = 'block';
+  $('next').textContent = k === N - 1 ? 'See score' : 'Next';
+  $('next').style.display = 'block';
+  dots();
+}
+function dots() {
+  $('dots').innerHTML = game.rounds.map((r, k) => `<i class="${r.done ? (r.pick === (game.rev ? r.ui : r.wi) ? 'good' : 'bad') : k === game.i ? 'now' : ''}"></i>`).join('');
+}
+function score() { return game.rounds.filter(r => r.done && r.pick === (game.rev ? r.ui : r.wi)).length; }
+function next() { if (game.i < N - 1) { game.i++; showRound(); } else end(); }
+function end() {
+  game.i = N; dots();
+  $('play').style.display = 'none'; $('end').style.display = 'block';
+  $('round').textContent = 'Finished';
+  $('final').textContent = `${score()}/${N}`;
+  $('grid').textContent = game.rounds.map(r => r.pick === (game.rev ? r.ui : r.wi) ? '🟩' : '🟥').join('');
+  $('code').textContent = game.code;
+  $('recap').innerHTML = game.rounds.map(r => {
+    const w = W[r.wi], u = U[r.ui], ok = r.pick === (game.rev ? r.ui : r.wi);
+    const pickName = game.rev ? U[r.pick].n : W[r.pick].n;
+    return `<li><b>${esc(u.n)}</b> and <b>${esc(w.n)}</b> (${axName(r.ax)} ${fmt(r.ax, w[r.ax])})${ok ? '' : ` (you said ${esc(pickName)})`}</li>`;
+  }).join('');
+  marks = { line: null, lines: [], pts: game.rounds.flatMap(r => [W[r.wi], U[r.ui]]).map(p => ({ pos: [p.lo, p.la], color: BLUE, text: '' })) };
+  marks.lines = game.rounds.map(r => axisLine(r.ax, W[r.wi][r.ax], [81, 156, 237, 140], 1.2));
+  draw();
+  const all = game.rounds.flatMap(r => [W[r.wi], U[r.ui]]);
+  fit([[Math.min(...all.map(p => p.lo)) - 5, Math.min(...all.map(p => p.la)) - 5], [Math.max(...all.map(p => p.lo)) + 5, Math.max(...all.map(p => p.la)) + 5]], 4);
+}
+function shareText() {
+  const url = location.href.split('#')[0] + '#' + game.code;
+  return `${game.rev ? 'Which UK town?' : 'Where in the world?'} ${score()}/${N}\n${$('grid').textContent}\nGame ${game.code}: ${url}`;
+}
+function save() { try { localStorage.setItem('latlon-game', JSON.stringify({ code: game.code, picks: game.rounds.map(r => r.pick ?? null) })); } catch (e) {} }
+function begin(code) {
+  game = makeGame(code);
+  try { const s = JSON.parse(localStorage.getItem('latlon-game') || 'null');
+    if (s && s.code === code) s.picks.forEach((p, k) => { if (p != null && game.rounds[k] && game.rounds[k].opts.includes(p)) { game.rounds[k].pick = p; game.rounds[k].done = true; } });
+  } catch (e) {}
+  history.replaceState(null, '', '#' + code);
+  $('title').textContent = game.rev ? 'Which UK town?' : 'Where in the world?';
+  $('home').style.display = 'none'; $('end').style.display = 'none'; $('play').style.display = 'block';
+  game.i = game.rounds.findIndex(r => !r.done);
+  if (game.i < 0) { end(); return; }
+  // replay earlier answers silently for the dots
+  showRound();
+}
+function home() {
+  history.replaceState(null, '', location.pathname + location.search);
+  $('title').textContent = 'Same latitude, same longitude';
+  $('round').textContent = ''; $('dots').innerHTML = '';
+  $('play').style.display = 'none'; $('end').style.display = 'none'; $('home').style.display = 'block';
+  $('htypes').hidden = false; $('hopts').hidden = true; $('hcodeform').hidden = true;
+  marks = { line: axisLine('la', 51.48), lines: [axisLine('lo', -0.0, [81, 156, 237, 160], 1.5)], pts: [{ pos: [-0.0, 51.48], color: BLUE, text: 'Greenwich' }] };
+  draw(); fit([[-60, 20], [60, 65]], 3);
+}
+let mode = 'W';
+function chooseType(m) {
+  mode = m; $('htypes').hidden = true; $('hopts').hidden = false;
+  $('hoptstitle').textContent = m === 'U' ? 'Which UK town?' : 'Where in the world?';
+}
+
+window.addEventListener('load', () => {
+  setBars();
+  deckgl = new deck.DeckGL({ container: 'map', initialViewState: view, controller: { doubleClickZoom: false }, layers: [],
+    parameters: { clearColor: [17 / 255, 20 / 255, 24 / 255, 1] }, getCursor: () => 'grab' });
+  $('rk-menu').onclick = () => { const o = $('rk-top').classList.toggle('open'); $('rk-menu').setAttribute('aria-expanded', o); };
+  $('tworld').onclick = () => chooseType('W');
+  $('tuk').onclick = () => chooseType('U');
+  $('hback').onclick = home;
+  $('hrandom').onclick = () => begin(newCode(mode));
+  $('hcode').onclick = () => { $('hcodeform').hidden = false; $('hcodein').focus(); };
+  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = $('hcodein').value.trim().toUpperCase(); if (okCode(c)) begin(c); else $('hcodein').value = ''; };
+  $('next').onclick = next;
+  $('again').onclick = () => begin(newCode(game.rev ? 'U' : 'W'));
+  $('games').onclick = home;
+  $('title').onclick = home;
+  $('share').onclick = async () => { try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied'; } catch (e) { $('share').textContent = 'Copy failed'; } setTimeout(() => $('share').textContent = 'Copy result', 1500); };
+  addEventListener('resize', setBars);
+  const h = location.hash.slice(1).toUpperCase();
+  if (okCode(h)) begin(h); else home();
+});
+</script>
+</body>
+</html>

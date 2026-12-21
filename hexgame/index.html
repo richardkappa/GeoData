@@ -137,7 +137,7 @@
   <div class="card" id="home">
     <div id="htypes">
       <h2>England and Wales statistics map games</h2>
-      <div class="small" style="margin-top:0">Seven games on the maps of England and Wales. Pick one.</div>
+      <div class="small" style="margin-top:0">Eight map games, seven on England and Wales and one round the world. Pick one.</div>
       <div class="homebtns">
         <button class="htype" id="tstat">Which statistic is this?<span>Guess which statistic raised the map, from four choices.</span></button>
         <button class="htype" id="thl">Higher or lower<span>Two counties, one statistic: pick the one that scores higher.</span></button>
@@ -146,6 +146,7 @@
         <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
         <button class="htype" id="tpetrol">Where is petrol cheaper?<span>Two towns: which has cheaper E10 petrol within a 15-minute drive?</span></button>
         <button class="htype" id="triver">River, road or canal?<span>Five kilometres of line with no map: is it a river, a road or a canal?</span></button>
+        <button class="htype" id="tlatlon">Same latitude, same longitude<span>A UK town and its line round the world: which city sits on the same line?</span></button>
       </div>
     </div>
     <div id="hopts" hidden>
@@ -1180,6 +1181,7 @@ async function main() {
   $('tnear').onclick = () => showTypes('near');
   $('tpetrol').onclick = () => showTypes('petrol');
   $('triver').onclick = () => { location.href = 'river/'; };
+  $('tlatlon').onclick = () => { location.href = 'latlon/'; };
   $('ctyform').onsubmit = e => { e.preventDefault(); typeCounty(); };
   $('tstat').onclick = () => showTypes('stat');
   $('thl').onclick = () => showTypes('hl');
