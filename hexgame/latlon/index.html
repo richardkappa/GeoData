@@ -90,11 +90,14 @@
   #code { font-weight:700; letter-spacing:1px; color:var(--ink); }
   .small { font-size:13px; color:var(--muted); margin-top:8px; }
   .small a { color:var(--blue); }
-  @media (max-width:420px) { #choices { grid-template-columns:1fr; } #dots { display:none; } #choices button { min-height:42px; padding:7px 11px; } h1 { font-size:15px; } }
+  @media (max-width:420px) { #choices { grid-template-columns:1fr; } #dots { display:none; } #choices button { min-height:42px; padding:7px 11px; }
+    #choices.done { grid-template-columns:1fr 1fr; gap:6px; } #choices.done button { padding:5px 10px; }   /* more room for the map once answered */
+    h1 { font-size:15px; } }
   /* phones: hide the answer tray to see the map (Richard 21 Dec) */
   #traytog { display:none; }
   @media (max-width:760px) {
-    #tray { transition:transform .25s ease; }
+    #tray { transition:transform .25s ease;   /* leaves room for the Hide button under the round counter */
+      max-height:calc(100vh - var(--bars, 90px) - 82px); max-height:calc(100dvh - var(--bars, 90px) - 82px); }
     #traytog { display:block; position:fixed; right:12px; z-index:3; bottom:calc(var(--trayh, 0px) - 4px);
       min-height:34px; padding:4px 12px; font-size:13px; font-weight:600; border-radius:999px;
       background:rgba(27,31,37,.94); color:var(--ink); border:1px solid var(--line); }
@@ -134,6 +137,7 @@
         <button id="hcode">Enter code</button>
         <button id="hback">Back</button>
       </div>
+      <div class="small" id="hmsg" role="status" hidden>That isn't a game code. Check it and try again.</div>
       <form class="row" id="hcodeform" hidden>
         <input id="hcodein" maxlength="7" placeholder="Game code" aria-label="Game code" autocomplete="off">
         <button type="submit">Play</button>
@@ -143,7 +147,7 @@
   <div class="card" id="play">
     <div id="q"></div>
     <div id="choices" role="group" aria-label="Choices"></div>
-    <div id="reveal"></div>
+    <div id="reveal" role="status"></div>
     <button id="next">Next</button>
   </div>
   <div class="card" id="end">
@@ -230,7 +234,7 @@ function worldDecoys(rng, r) {
 }
 function ukDecoys(rng, r) {
   const v = W[r.wi][r.ax];
-  const ok = U.map((u, i) => i).filter(i => i !== r.ui && Math.abs(U[i][r.ax] - v) >= 0.8).slice(0, 40);
+  const ok = U.map((u, i) => i).filter(i => i !== r.ui && Math.abs(U[i][r.ax] - v) >= 0.8);
   return shuffle(rng, [r.ui, ...shuffle(rng, ok).slice(0, 3)]);
 }
 
@@ -241,7 +245,7 @@ const countries = { type: 'FeatureCollection', features: D.countries.map(([name,
 let deckgl, view = { longitude: -2, latitude: 54, zoom: 4.3, pitch: 0, bearing: 0 };
 function barsH() { return $('rkbars').offsetHeight; }
 function setBars() { document.documentElement.style.setProperty('--bars', barsH() + 'px'); }
-function pad() { return { top: barsH() + 70, bottom: ($('tray').offsetHeight || 260) + 20, left: 30, right: 30 }; }
+function pad() { return { top: barsH() + (innerWidth <= 420 ? 55 : 70), bottom: ($('tray').offsetHeight || 260) + (innerWidth <= 420 ? 4 : 20), left: 30, right: 30 }; }
 function fit(bounds, maxZoom = 6) {
   const vp = new deck.WebMercatorViewport({ width: innerWidth, height: innerHeight });
   const p = pad();
@@ -276,10 +280,13 @@ function axisLine(ax, v, color = [81, 156, 237], w = 2.5) {
 }
 
 // ---- rounds ----
+// a double click on Next must not also answer the round that replaces it
+let roundAt = 0;
 let game;
 const BLUE = [81, 156, 237], GOOD = [47, 165, 101], BAD = [217, 83, 79], GREY = [154, 163, 173];
 function place(k) { const r = game.rounds[k]; return game.rev ? W[r.wi] : U[r.ui]; }
 function showRound() {
+  roundAt = performance.now();
   const k = game.i, r = game.rounds[k], w = W[r.wi], u = U[r.ui];
   const shown = game.rev ? w : u, v = shown[r.ax];
   $('round').textContent = `${k + 1} of ${N}`;
@@ -287,7 +294,7 @@ function showRound() {
   $('q').innerHTML = game.rev
     ? `Which UK town shares the ${axName(r.ax)} of<b>${esc(wName(w))} (${fmt(r.ax, v)})</b>`
     : `Which city shares the ${axName(r.ax)} of<b>${esc(u.n)} (${fmt(r.ax, v)})</b>`;
-  const ch = $('choices'); ch.innerHTML = '';
+  const ch = $('choices'); ch.innerHTML = ''; ch.className = '';
   r.opts.forEach(o => {
     const b = document.createElement('button');
     b.innerHTML = game.rev ? esc(U[o].n) : `${esc(W[o].n)}<small>${esc(W[o].c)}</small>`;
@@ -304,15 +311,17 @@ function showRound() {
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function answer(o, restoring) {
   const k = game.i, r = game.rounds[k];
-  if (r.done && !restoring) return;
+  if (!restoring && (r.done || performance.now() - roundAt < 350)) return;
   r.pick = o; r.done = true; save();
   const ans = game.rev ? r.ui : r.wi, right = o === ans;
   [...$('choices').children].forEach((b, j) => {
     b.disabled = true; const id = r.opts[j];
     if (id === ans) b.classList.add('good'); else if (id === o) b.classList.add('bad');
     const p = game.rev ? U[id] : W[id];
-    b.insertAdjacentHTML('beforeend', `<small>${fmt(r.ax, p[r.ax])}</small>`);
+    const sm = b.querySelector('small'), at = fmt(r.ax, p[r.ax]);
+    if (sm) sm.textContent += ' · ' + at; else b.insertAdjacentHTML('beforeend', `<small>${at}</small>`);
   });
+  $('choices').className = 'done';
   const w = W[r.wi], u = U[r.ui], shown = game.rev ? w : u, v = shown[r.ax];
   const P = id => game.rev ? U[id] : W[id];
   marks.lines = r.opts.filter(id => id !== ans).map(id => axisLine(r.ax, P(id)[r.ax], [120, 128, 140, 150], 1));
@@ -325,7 +334,6 @@ function answer(o, restoring) {
   const pts = [shown, ...r.opts.map(P)];
   let minLo = Math.min(...pts.map(p => p.lo)), maxLo = Math.max(...pts.map(p => p.lo));
   const minLa = Math.min(...pts.map(p => p.la)), maxLa = Math.max(...pts.map(p => p.la));
-  fit([[minLo - 3, minLa - 3], [maxLo + 3, maxLa + 3]], 5.5);
   const g = gc(u, w), diff = Math.abs(w[r.ax] - u[r.ax]);
   const kmOff = r.ax === 'la' ? diff * 111.2 : diff * 111.2 * Math.cos(w.la * Math.PI / 180);
   let html = `<b>${right ? 'Right.' : 'Not quite.'}</b> ${esc(wName(w))} is at ${fmt(r.ax, w[r.ax])} and ${esc(u.n)} at ${fmt(r.ax, u[r.ax])}, `
@@ -338,6 +346,7 @@ function answer(o, restoring) {
   $('reveal').innerHTML = html; $('reveal').style.display = 'block';
   $('next').textContent = k === N - 1 ? 'See score' : 'Next';
   $('next').style.display = 'block';
+  fit([[minLo - 3, minLa - 3], [maxLo + 3, maxLa + 3]], 5.5);   // once the panel has grown, so it doesn't cover the places
   dots();
 }
 function dots() {
@@ -384,6 +393,7 @@ function begin(code) {
 function home() {
   history.replaceState(null, '', location.pathname + location.search);
   $('title').textContent = 'Same latitude, same longitude';
+  dispatchEvent(new Event('showtray'));
   $('round').textContent = ''; $('dots').innerHTML = '';
   $('play').style.display = 'none'; $('end').style.display = 'none'; $('home').style.display = 'block';
   $('htypes').hidden = false; $('hopts').hidden = true; $('hcodeform').hidden = true;
@@ -392,7 +402,7 @@ function home() {
 }
 let mode = 'W';
 function chooseType(m) {
-  mode = m; $('htypes').hidden = true; $('hopts').hidden = false;
+  mode = m; $('htypes').hidden = true; $('hopts').hidden = false; $('hmsg').hidden = true;
   $('hoptstitle').textContent = m === 'U' ? 'Which UK town?' : 'Where in the world?';
 }
 
@@ -406,13 +416,15 @@ window.addEventListener('load', () => {
   $('hback').onclick = home;
   $('hrandom').onclick = () => begin(newCode(mode));
   $('hcode').onclick = () => { $('hcodeform').hidden = false; $('hcodein').focus(); };
-  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = $('hcodein').value.trim().toUpperCase(); if (okCode(c)) begin(c); else $('hcodein').value = ''; };
+  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = $('hcodein').value.trim().toUpperCase(); $('hmsg').hidden = okCode(c); if (okCode(c)) { $('hcodein').value = ''; begin(c); } };
   $('next').onclick = next;
   $('again').onclick = () => begin(newCode(game.rev ? 'U' : 'W'));
   $('games').onclick = home;
   $('title').onclick = home;
   $('share').onclick = async () => { try { await navigator.clipboard.writeText(shareText()); $('share').textContent = 'Copied'; } catch (e) { $('share').textContent = 'Copy failed'; } setTimeout(() => $('share').textContent = 'Copy result', 1500); };
   addEventListener('resize', setBars);
+  { const sub = $('rk-sub'), on = sub.querySelector('a.on'); if (sub.scrollWidth > sub.clientWidth) sub.scrollLeft = on.offsetLeft - 40; }
+  addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (okCode(c) && (!game || c !== game.code)) begin(c); });
   const h = location.hash.slice(1).toUpperCase();
   if (okCode(h)) begin(h); else home();
 });
@@ -422,11 +434,13 @@ window.addEventListener('load', () => {
   const tray = document.getElementById('tray'), tog = document.getElementById('traytog');
   const setH = () => document.documentElement.style.setProperty('--trayh', tray.offsetHeight + 'px');
   const ro = new ResizeObserver(setH); ro.observe(tray); setH();
-  tog.addEventListener('click', () => {
-    const min = document.body.classList.toggle('traymin');
+  const setMin = min => {
+    document.body.classList.toggle('traymin', min);
     tog.textContent = min ? 'Show answers ▴' : 'Hide ▾';
     tog.setAttribute('aria-expanded', String(!min));
-  });
+  };
+  tog.addEventListener('click', () => setMin(!document.body.classList.contains('traymin')));
+  addEventListener('showtray', () => setMin(false));   // the menus always show the panel
 }
 </script>
 </body>
