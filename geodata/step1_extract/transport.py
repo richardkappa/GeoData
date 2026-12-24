@@ -32,12 +32,9 @@ def road_safety(settings, params):
         parts = []
         for p in periods:
             url = STATS19.format(table=table, period=p)
-            try:
-                f = dl.download(url, settings.raw("road_safety") / url.rsplit("/", 1)[-1],
-                                force=settings.force, timeout=max(settings.timeout, 600))
-            except Exception as e:
-                log.error("road_safety %s %s: %s", table, p, e)
-                continue
+            # a failed period fails the source: the last good output stays, and is never replaced by a part of it
+            f = dl.download(url, settings.raw("road_safety") / url.rsplit("/", 1)[-1],
+                            force=settings.force, timeout=max(settings.timeout, 600))
             parts.append(io.read_csv(f, strings=True))
         if not parts:
             continue
@@ -69,6 +66,31 @@ CONDITIONS = {"dark": ("light_conditions", [4, 5, 6, 7]),          # darkness, l
               "rain_snow": ("weather_conditions", [2, 3, 5, 6])}   # raining or snowing, with or without high winds
 
 
+def _lsoa21_at(settings, x, y):
+    """The 2021 LSOA at each point: inside its boundary, or the nearest postcode's (coast, or no boundary file)."""
+    import geopandas as gpd
+    import numpy as np
+    import pyarrow.parquet as pq
+    import shapely
+    from scipy.spatial import cKDTree
+    xy = np.column_stack([x, y]).astype("f8")
+    code = np.full(len(xy), None, dtype=object)
+    known = np.isfinite(xy).all(axis=1)
+    f = settings.out("ons_boundaries") / "lsoa21_detail.parquet"
+    if f.exists():
+        g = gpd.read_parquet(f, columns=["lsoa21cd", "geometry"])
+        p, a = shapely.STRtree(g.geometry.values).query(shapely.points(xy), predicate="within")
+        code[p] = g["lsoa21cd"].to_numpy()[a]
+    todo = known & np.array([c is None for c in code])
+    if todo.any():
+        n = pq.read_table(settings.out("ons_nspl") / "nspl.parquet",
+                          columns=["easting", "northing", "lsoa21cd"]).to_pandas().dropna()
+        n = n[n["lsoa21cd"].str.match(r"^[EW]0")]
+        i = cKDTree(n[["easting", "northing"]].to_numpy("f8")).query(xy[todo])[1]
+        code[todo] = n["lsoa21cd"].to_numpy()[i]
+    return code
+
+
 def _collision_areas(settings, params):
     """collision_lsoa / _msoa.parquet: collisions in each LSOA and MSOA (all years extracted) and the % in the dark,
     on 60+ mph roads, at weekends and in rain or snow. Shares are blank below ``min_collisions`` (default 10)."""
@@ -82,10 +104,14 @@ def _collision_areas(settings, params):
         return [out, msoa]
     import pyarrow.parquet as pq
     lcol = next(c for c in ("lsoa_of_accident_location", "lsoa_of_collision") if c in pq.read_schema(src).names)
-    df = pq.read_table(src, columns=[lcol] + [c for c, _ in CONDITIONS.values()]).to_pandas()
+    df = pq.read_table(src, columns=[lcol, "easting", "northing"] + [c for c, _ in CONDITIONS.values()]).to_pandas()
     df = df[df[lcol].astype(str).str.match(r"^[EW]0")].rename(columns={lcol: "lsoa21cd"})
     nspl = settings.out("ons_nspl") / "nspl.parquet"     # LSOA -> MSOA, for the pooled (steadier) MSOA shares
     lk = pq.read_table(nspl, columns=["lsoa21cd", "msoa21cd"]).to_pandas().dropna().drop_duplicates("lsoa21cd")
+    old = ~df["lsoa21cd"].isin(lk["lsoa21cd"])            # 2021-23 collisions carry 2011 LSOA codes
+    if old.any():
+        df.loc[old, "lsoa21cd"] = _lsoa21_at(settings, df.loc[old, "easting"], df.loc[old, "northing"])
+        log.info("road_safety: %s collisions with 2011 LSOA codes placed in 2021 LSOAs", f"{int(old.sum()):,}")
     df = df.merge(lk, on="lsoa21cd", how="left")
     paths = []
     for key, path in (("lsoa21cd", out), ("msoa21cd", out.with_name("collision_msoa.parquet"))):

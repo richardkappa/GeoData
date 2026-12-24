@@ -27,18 +27,18 @@ points:
   antisocial:        {file: police/crimes.parquet, filter: {crime_type: Anti-social behaviour}}
   vehicle_crime:     {file: police/crimes.parquet, filter: {crime_type: Vehicle crime}}
   stop_search:       {file: police/stop_and_search.parquet}
-  collisions:        {file: road_safety/collision.parquet}
-  collisions_ksi:    {file: road_safety/collision.parquet, filter: {collision_severity: [1, 2]}}   # fatal or serious
-  collisions_fatal:  {file: road_safety/collision.parquet, filter: {collision_severity: 1}}
+  collisions:        {file: road_safety/collision.parquet, countries: [E, W, S]}
+  collisions_ksi:    {file: road_safety/collision.parquet, filter: {collision_severity: [1, 2]}, countries: [E, W, S]}   # fatal or serious
+  collisions_fatal:  {file: road_safety/collision.parquet, filter: {collision_severity: 1}, countries: [E, W, S]}
   schools:           {file: schools/schools.parquet}
   primary_schools:   {file: schools/schools.parquet, filter: {phaseofeducation_name: Primary}}
   secondary_schools: {file: schools/schools.parquet, filter: {phaseofeducation_name: [Secondary, All-through]}}
-  rail_stations:     {file: naptan/naptan_stops.parquet, filter: {stoptype: RLY}}
-  bus_stops:         {file: naptan/naptan_stops.parquet, filter: {stoptype: BCT}}
-  metro_tram:        {file: naptan/naptan_stops.parquet, filter: {stoptype: [MET, TMU]}}
-  ferry_terminals:   {file: naptan/naptan_stops.parquet, filter: {stoptype: FER}}
-  airports:          {file: naptan/naptan_stops.parquet, filter: {stoptype: AIR}}
-  motorway_junctions: {file: os_open/openroads__motorway_junction.parquet}
+  rail_stations:     {file: naptan/naptan_stops.parquet, filter: {stoptype: RLY}, countries: [E, W, S]}
+  bus_stops:         {file: naptan/naptan_stops.parquet, filter: {stoptype: BCT}, countries: [E, W, S]}
+  metro_tram:        {file: naptan/naptan_stops.parquet, filter: {stoptype: [MET, TMU]}, countries: [E, W, S]}
+  ferry_terminals:   {file: naptan/naptan_stops.parquet, filter: {stoptype: FER}, countries: [E, W, S]}
+  airports:          {file: naptan/naptan_stops.parquet, filter: {stoptype: AIR}, countries: [E, W, S]}
+  motorway_junctions: {file: os_open/openroads__motorway_junction.parquet, countries: [E, W, S]}
   listed_buildings:  {file: historic_england/listed_buildings.parquet}
   gp_practices:      {file: nhs_ods/gp_practices.parquet}
   pharmacies:        {file: nhs_ods/pharmacies.parquet}
@@ -75,13 +75,13 @@ points:
   # designated bathing waters (sea, estuary, river and lake; EA England, NRW Wales) with their latest classification
   bathing_waters:    {file: bathing_water/bathing_waters.parquet, countries: [E, W]}
   bathing_waters_excellent: {file: bathing_water/bathing_waters.parquet, filter: {classification: Excellent}, countries: [E, W]}
-  park_entrances:    {file: os_open/opengreenspace__access_point.parquet}
+  park_entrances:    {file: os_open/opengreenspace__access_point.parquet, countries: [E, W, S]}
   property_sales:    {file: land_registry/price_paid.parquet}
   swimming_pools:    {file: active_places/swimming_pools.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
   gyms:              {file: active_places/gyms.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
   sports_halls:      {file: active_places/sports_halls.parquet, filter: {facstatus: Operational, accessibilitygroupstr: Public Access}}
   grass_pitches:     {file: active_places/grass_pitches.parquet, filter: {facstatus: Operational}}
-  rail_station_usage: {file: rail_usage/station_usage.parquet}    # weight: entries_exits a year
+  rail_station_usage: {file: rail_usage/station_usage.parquet, countries: [E, W, S]}    # weight: entries_exits a year
   vehicle_areas:     {file: vehicles/lsoa_vehicles.parquet}       # one row per LSOA / data zone; weight by its counts
   fire_areas:        {file: fire/fire_points.parquet}   # one row per LSOA (England) / data zone (Scotland); weight by its counts
   brownfield_land:   {file: planning_data/brownfield_land.parquet}           # brownfield land registers (England)
@@ -113,10 +113,10 @@ points:
                       what: 'listed buildings of grade I or II* (Historic England)'}
   # STATS19 collisions by conditions (shares under rates:). Codes: light 4-7 = dark; day 1 Sunday, 7 Saturday;
   # weather 2, 3, 5, 6 = rain or snow (with or without high winds)
-  collisions_dark:   {file: road_safety/collision.parquet, filter: {light_conditions: [4, 5, 6, 7]}}
-  collisions_60mph:  {file: road_safety/collision.parquet, filter: {speed_limit: [60, 70]}}
-  collisions_weekend: {file: road_safety/collision.parquet, filter: {day_of_week: [1, 7]}}
-  collisions_rain_snow: {file: road_safety/collision.parquet, filter: {weather_conditions: [2, 3, 5, 6]}}
+  collisions_dark:   {file: road_safety/collision.parquet, filter: {light_conditions: [4, 5, 6, 7]}, countries: [E, W, S]}
+  collisions_60mph:  {file: road_safety/collision.parquet, filter: {speed_limit: [60, 70]}, countries: [E, W, S]}
+  collisions_weekend: {file: road_safety/collision.parquet, filter: {day_of_week: [1, 7]}, countries: [E, W, S]}
+  collisions_rain_snow: {file: road_safety/collision.parquet, filter: {weather_conditions: [2, 3, 5, 6]}, countries: [E, W, S]}
   # Land Registry sales in the latest 5 years of the file (shares under rates:; England and Wales)
   sales_5y:          {file: land_registry/price_paid.parquet, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
   sales_5y_leasehold: {file: land_registry/price_paid.parquet, filter: {duration: L}, recent: {column: date_of_transfer, years: 5}, countries: [E, W]}
@@ -181,21 +181,21 @@ nearest:
            fuel_stations, supermarket_fuel, landfill_gas, battery_storage, anaerobic_digestion]
   second_nearest: [primary_schools, secondary_schools, gp_practices, supermarkets, rail_stations]
   lines:
-    motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}}
-    a_road:      {file: os_open/openroads__road_link.parquet, filter: {road_classification: A Road}}
-    river:       {file: os_open/openrivers__watercourse_link.parquet, filter: {form: [inlandRiver, tidalRiver]}}
-    tidal_river: {file: os_open/openrivers__watercourse_link.parquet, filter: {form: tidalRiver}}
-    canal:       {file: os_open/openrivers__watercourse_link.parquet, filter: {form: canal}}
-    lake:        {file: os_open/openrivers__watercourse_link.parquet, filter: {form: lake}}
+    motorway:    {file: os_open/openroads__road_link.parquet, filter: {road_classification: Motorway}, countries: [E, W, S]}
+    a_road:      {file: os_open/openroads__road_link.parquet, filter: {road_classification: A Road}, countries: [E, W, S]}
+    river:       {file: os_open/openrivers__watercourse_link.parquet, filter: {form: [inlandRiver, tidalRiver]}, countries: [E, W, S]}
+    tidal_river: {file: os_open/openrivers__watercourse_link.parquet, filter: {form: tidalRiver}, countries: [E, W, S]}
+    canal:       {file: os_open/openrivers__watercourse_link.parquet, filter: {form: canal}, countries: [E, W, S]}
+    lake:        {file: os_open/openrivers__watercourse_link.parquet, filter: {form: lake}, countries: [E, W, S]}
     coast:       {coast: true, file: ons_boundaries/countries.parquet}
   polygons:
-    greenspace:        {file: os_open/opengreenspace__greenspace_site.parquet}
-    public_park:       {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Public Park Or Garden}}
-    playing_field:     {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Playing Field}}
+    greenspace:        {file: os_open/opengreenspace__greenspace_site.parquet, countries: [E, W, S]}
+    public_park:       {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Public Park Or Garden}, countries: [E, W, S]}
+    playing_field:     {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Playing Field}, countries: [E, W, S]}
     ancient_woodland:  {file: natural_england/ancient_woodland.parquet}
     national_park:     {file: ons_boundaries/national_parks.parquet}
     aonb:              {file: natural_england/aonb.parquet}
-    built_up_area:     {file: os_open/builtupareas__os_open_built_up_areas.parquet}
+    built_up_area:     {file: os_open/builtupareas__os_open_built_up_areas.parquet, countries: [E, W, S]}
     green_belt:        {file: planning_data/green_belt.parquet}
     # OS Open Greenspace by function (Great Britain; blank in Northern Ireland)
     allotments:        {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: Allotments Or Community Growing Spaces}, countries: [E, W, S]}
@@ -217,14 +217,14 @@ nearest:
 landcover:
   radii: [500, 2000]
   layers:
-    greenspace:       {file: os_open/opengreenspace__greenspace_site.parquet}
-    public_park:      {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: [Public Park Or Garden, Playing Field]}}
-    built_up:         {file: os_open/builtupareas__os_open_built_up_areas.parquet}
+    greenspace:       {file: os_open/opengreenspace__greenspace_site.parquet, countries: [E, W, S]}
+    public_park:      {file: os_open/opengreenspace__greenspace_site.parquet, filter: {function: [Public Park Or Garden, Playing Field]}, countries: [E, W, S]}
+    built_up:         {file: os_open/builtupareas__os_open_built_up_areas.parquet, countries: [E, W, S]}
     ancient_woodland: {file: natural_england/ancient_woodland.parquet}
-    woodland:         {file: os_open/openzoomstack__woodland.parquet}        # needs OpenZoomstack (4.3 GB) extracted
+    woodland:         {file: os_open/openzoomstack__woodland.parquet, countries: [E, W, S]}        # needs OpenZoomstack (4.3 GB) extracted
     # trees outside woodland (England): canopy area per 100 m square -> share of land under such trees
     trees_outside_woodland: {file: trees/tow_canopy_100m.parquet, cells: true, value: canopy_m2}
-    surface_water:    {file: os_open/openzoomstack__surfacewater.parquet}    # needs OpenZoomstack
+    surface_water:    {file: os_open/openzoomstack__surfacewater.parquet, countries: [E, W, S]}    # needs OpenZoomstack
     # BGS Geology 625k: share of land within 2 km on each of the 15 most extensive rock types (13 bedrock types and
     # the two biggest superficial deposits). Types are grouped in geodata/step1_extract/geology.py
     geol_sandstone: {file: bgs_geology/bedrock.parquet, filter: {geol_class: Sandstone}, radii: [2000]}
@@ -262,8 +262,8 @@ landcover:
                           countries: [E], what: 'in a classified river catchment (EA WFD; excludes coastal catchments)'}
     crop_vegetables:   {file: crome/crome_hex.parquet, cells: true, filter: {crop: vegetables}, radii: [2000], countries: [E], what: vegetables}
   road_density:
-    roads:       {file: os_open/openroads__road_link.parquet}
-    major_roads: {file: os_open/openroads__road_link.parquet, filter: {road_classification: [Motorway, A Road]}}
+    roads:       {file: os_open/openroads__road_link.parquet, countries: [E, W, S]}
+    major_roads: {file: os_open/openroads__road_link.parquet, filter: {road_classification: [Motorway, A Road]}, countries: [E, W, S]}
 
 # --- events with a size: earthquakes (BGS UK earthquake catalogue) ----------------------------
 # counts: events at or over `min` (and from `from_year`) within `radius`; max: the largest `value` on record
@@ -374,12 +374,14 @@ assign:
 
 # --- 10. water: height above the nearest river ------------------------------
 water:
-  height_above: {file: os_open/openrivers__watercourse_link.parquet, filter: {form: [inlandRiver, tidalRiver]}}
+  height_above: {file: os_open/openrivers__watercourse_link.parquet, filter: {form: [inlandRiver, tidalRiver]}, countries: [E, W, S]}
   low_lying: {height_m: 3, within_m: 500}
 
 # --- 8. travel over the road network (OS Open Roads) ------------------------
 network:
   roads: os_open/openroads__road_link.parquet
+  max_hop_m: 10000            # postcodes further than this from any road junction are blank: the furthest in Great
+                              # Britain is 8.9 km (Loch Hourn), the nearest in Northern Ireland 21.8 km
   pad_m: 15000                # road network loaded this far beyond the postcodes
   walk:
     speed_kmh: 4.8
@@ -424,6 +426,9 @@ network:
                                             what: 'dwelling fires a year (England, 2023-26; counted per LSOA at its centre)'}
       population_within_30min_drive:       {mode: drive, minutes: 30, population: residents,
                                             what: 'residents (Census 2021, shared over each output area by addresses; estimated from addresses in Scotland)'}
+      # the same, only where police.uk has full data (3_features/police_cover.parquet): the people crimes can be divided by
+      population_burglary_within_30min_drive: {mode: drive, minutes: 30, population: residents, covered_by: burglary, hidden: true}
+      population_vehicle_crime_within_30min_drive: {mode: drive, minutes: 30, population: residents, covered_by: vehicle_crime, hidden: true}
       bus_stops_within_10min_walk:         {mode: walk, minutes: 10, points: bus_stops}
       rail_footfall_within_15min_walk:     {mode: walk, minutes: 15, points: rail_station_usage, weight: entries_exits,
                                             countries: [E, W, S],
@@ -443,12 +448,12 @@ network:
                                                           note: 'road collisions (2021-25) within a 30-minute drive per 1,000 people living within a 30-minute drive'}
       takeaways_within_30min_drive_per_10000_people:     {of: takeaways_within_30min_drive, per: population_within_30min_drive, scale: 10000,
                                                           note: 'takeaways within a 30-minute drive per 10,000 people living within a 30-minute drive'}
-      burglaries_within_30min_drive_per_1000_people:     {of: burglaries_within_30min_drive, per: population_within_30min_drive, scale: 1000,
-                                                          note: 'burglaries within a 30-minute drive per 1,000 people living within a 30-minute drive (England, Wales and Northern Ireland)'}
+      burglaries_within_30min_drive_per_1000_people:     {of: burglaries_within_30min_drive, per: population_burglary_within_30min_drive, scale: 1000,
+                                                          note: 'burglaries within a 30-minute drive per 1,000 people living within a 30-minute drive, counting only places with full police.uk data (England, Wales and Northern Ireland)'}
       fires_within_30min_drive_per_1000_people:          {of: fires_within_30min_drive, per: population_within_30min_drive, scale: 1000,
                                                           note: 'fires a year within a 30-minute drive per 1,000 people living within a 30-minute drive (England and Scotland)'}
-      vehicle_crimes_within_30min_drive_per_1000_people: {of: vehicle_crimes_within_30min_drive, per: population_within_30min_drive, scale: 1000,
-                                                          note: 'vehicle crimes within a 30-minute drive per 1,000 people living within a 30-minute drive (England, Wales and Northern Ireland)'}
+      vehicle_crimes_within_30min_drive_per_1000_people: {of: vehicle_crimes_within_30min_drive, per: population_vehicle_crime_within_30min_drive, scale: 1000,
+                                                          note: 'vehicle crimes within a 30-minute drive per 1,000 people living within a 30-minute drive, counting only places with full police.uk data (England, Wales and Northern Ireland)'}
       # not per head: the mean E10 price of the petrol stations within a 15-minute drive (blank if none)
       fuel_e10_mean_price_15min_drive:                   {of: fuel_e10_price_within_15min_drive, per: fuel_e10_within_15min_drive, scale: 1,
                                                           min_population: 1,
@@ -469,6 +474,11 @@ house_prices:
 crime:
   trends: true                # 12m vs prior 12m needs police start >= 24 months back
   lsoa_rates: true
+  # crime is left blank where police.uk lacks too much of it (see step3_features/police_cover.py)
+  min_month: 0.5              # a month is incomplete below this share of the force's usual (median) month
+  min_month_type: 0.3         # the same for one crime type, lower because single types swing more
+  max_missing: 0.025          # a force may lack this share of a period's crimes through incomplete months
+  min_rate: 0.2               # a council has no data below this share of the typical council's crimes per resident
 
 # --- 4. neighbouring LSOAs (sparse adjacency) -------------------------------
 neighbours:

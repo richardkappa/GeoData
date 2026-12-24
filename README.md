@@ -13,7 +13,7 @@ The pipeline runs in five steps, in order. Each step reads the previous step's o
 | 2 | **Collate** | `02_collate.py`, `config/2_collate.yaml` | Starts from every UK postcode in the ONS postcode directory and adds columns: tables keyed on an area code (census, deprivation, income, Council Tax bands, private rents, workplaces and jobs, vehicles, Scottish crime, farm surveys by council, names), tables keyed on the postcode (energy use, energy certificates, flood risk, broadband), the polygon the postcode falls in (designations, green belt, radon, ground stability, geology, noise, climate averages), and summaries of records (house sales, crimes, food businesses, health services) | `2_collate/postcode_lookup.parquet`: one row per postcode, plus a column dictionary |
 | 3 | **Features** | `03_features.py`, `config/3_features.yaml` | For every live postcode: counts and rates of things within set distances, distances to the nearest, the nearest school's Ofsted score and results, land cover, crop and tree shares, height and slope, climate and air quality, walking and driving times over OS Open Roads, what can be reached within N minutes (collisions, fires, takeaways, people...), house price and crime trends, and neighbourhood averages over adjoining LSOAs | `3_features/postcode_features.parquet`, plus a column dictionary and per-square reach values |
 | 4 | **Visualise** | `04_visualise.py`, `config/4_visualise.yaml` | Self-contained HTML maps from steps 2 and 3: mini maps, the map explorer, cartograms (fixed and dynamic), choropleths, heat maps, small multiples, geology, farming and the data dictionary (`variables.html`). `--profile web` writes a lighter copy for publishing | `4_visualise/` (`4_visualise_web/` for the web copy) |
-| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales (LightGBM), scores saved models on later sales and promotes a better challenger. `05b_model_lab.py` is the research lab | `5_models/` |
+| 5 | **House prices** | `05_house_prices.py`, `config/5_house_prices.yaml` | Predicts Land Registry sale prices in England and Wales from earlier sales nearby, scores saved models on later sales and promotes a better challenger. `05b_model_lab.py` is the research lab | `5_models/` |
 
 ## Quick start
 
@@ -196,7 +196,8 @@ column and file the pipeline makes. It is built from `config/sources.yaml` by `0
 
 Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
 earlier same-type sales nearby. Saved models are scored on sales published later, and a challenger that beats the
-champion is promoted. The model is LightGBM on the 50 features the lab chose, plus the home's own EPC (floor area, rooms, energy
+champion is promoted. The champion in use is still the first model (scikit-learn histogram gradient boosting); LightGBM
+is the challenger, to be compared on the next Land Registry release. It uses the 50 features the lab chose, plus the home's own EPC (floor area, rooms, energy
 efficiency, age). Each sale is matched to its home by postcode and house or flat number, then takes the latest certificate lodged
 by the month of the sale (`geodata/step5_models/epc_match.py`, about 93% of sales); only a hashed sale id and the
 home details are kept, never addresses. The map variant leaves out

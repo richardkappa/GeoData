@@ -2,12 +2,14 @@
 
 Files are streamed to ``<name>.part`` in 1 MiB chunks and renamed only when
 complete, so an interrupted run never leaves a truncated file that looks
-finished. Re-running skips files that already exist unless ``force``.
+finished. A part is only resumed while the server still has the same version
+(``<name>.part.version`` holds its ETag or date). Re-running skips files that already exist unless ``force``.
 """
 from __future__ import annotations
 
 import logging
 import time
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +38,8 @@ def _retry(fn, *, tries: int = 5, what: str = ""):
     for attempt in range(1, tries + 1):
         try:
             return fn()
-        except (requests.ConnectionError, requests.Timeout, requests.HTTPError) as e:
+        except (requests.ConnectionError, requests.Timeout, requests.HTTPError,
+                requests.exceptions.ChunkedEncodingError) as e:      # the last: connection dropped mid-file
             status = getattr(getattr(e, "response", None), "status_code", None)
             # 4xx other than 429 will not fix themselves
             if status and 400 <= status < 500 and status != 429:
@@ -78,6 +81,27 @@ def get_bytes(url: str, params: dict | None = None, timeout: int = 120, data: di
     return _retry(go, what=url)
 
 
+def _version(r) -> str:
+    """What identifies this version of a file: its strong ETag, or else its Last-Modified date ('' if neither)."""
+    tag = r.headers.get("ETag", "")
+    return tag if tag and not tag.startswith("W/") else r.headers.get("Last-Modified", "")
+
+
+def changed(url: str, dest: Path, timeout: int = 60) -> bool:
+    """True when the server's file differs in size from ``dest`` or is newer (or it gives neither)."""
+    def go():
+        r = session().head(url, timeout=timeout, allow_redirects=True, headers={"Accept-Encoding": "identity"})
+        r.raise_for_status()
+        return r
+    r = _retry(go, what=url)
+    size, date = r.headers.get("Content-Length"), r.headers.get("Last-Modified")
+    if size is None and date is None:
+        return True
+    st = Path(dest).stat()
+    return (size is not None and int(size) != st.st_size) or \
+        (date is not None and parsedate_to_datetime(date).timestamp() > st.st_mtime)
+
+
 def download(url: str, dest: Path, *, force: bool = False, timeout: int = 120,
              headers: dict | None = None, expected_size: int | None = None) -> Path:
     """Download ``url`` to ``dest`` (resuming a ``.part`` file if present)."""
@@ -88,20 +112,30 @@ def download(url: str, dest: Path, *, force: bool = False, timeout: int = 120,
             log.info("cached  %s", dest.name)
             return dest
     part = dest.with_name(dest.name + ".part")
-    if force and part.exists():
-        part.unlink()
+    ver = part.with_name(part.name + ".version")
+    if force:
+        part.unlink(missing_ok=True)
 
     def go():
-        have = part.stat().st_size if part.exists() else 0
+        version = ver.read_text(encoding="utf-8") if ver.exists() else ""
+        have = part.stat().st_size if part.exists() and version else 0
         h = dict(headers or {})
         if have:
-            h["Range"] = f"bytes={have}-"
+            h["Range"], h["If-Range"] = f"bytes={have}-", version     # a newer version comes back whole (200)
         with session().get(url, stream=True, timeout=timeout, headers=h, allow_redirects=True) as r:
             if have and r.status_code == 200:      # server ignored Range: start again
                 have = 0
-            elif r.status_code == 416:            # already complete
-                return
+            elif have and r.status_code == 416:   # nothing left to send: complete, if it is still the same version
+                if _version(r) in ("", version) and r.headers.get("Content-Range", "").endswith(f"/{have}"):
+                    return
+                part.unlink()
+                raise requests.ConnectionError("the file changed on the server, starting again")
             r.raise_for_status()
+            if have and _version(r) not in ("", version):
+                part.unlink()
+                raise requests.ConnectionError("the file changed on the server, starting again")
+            if not have:
+                ver.write_text(_version(r), encoding="utf-8")
             total = r.headers.get("Content-Length")
             total = int(total) + have if total else None
             mode = "ab" if have else "wb"
@@ -120,6 +154,7 @@ def download(url: str, dest: Path, *, force: bool = False, timeout: int = 120,
     log.info("download %s -> %s", url, dest)
     _retry(go, what=url)
     part.replace(dest)
+    ver.unlink(missing_ok=True)
     return dest
 
 

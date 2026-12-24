@@ -12,6 +12,7 @@ import logging
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+import requests
 
 from .. import download as dl
 from .. import govuk, io
@@ -57,14 +58,19 @@ def land_registry(settings, params):
     parts = []
     for f in files:
         dest = settings.raw("land_registry") / f
-        # the current year's file and the complete file are updated monthly: refresh if old
-        stale = f in (f"pp-{today.year}.csv", "pp-complete.csv") and dest.exists() and \
-            (dt.datetime.now().timestamp() - dest.stat().st_mtime) > 20 * 86400
+        # every year's file is reissued monthly with late registrations: fetch those that changed. Any failure
+        # fails the source, so the last good output stays and a part of the period never passes as all of it
+        url = PP.format(f=f)
         try:
-            dl.download(PP.format(f=f), dest, force=settings.force or stale, timeout=max(settings.timeout, 900))
-        except Exception as e:
-            log.error("land_registry %s: %s", f, e)
-            continue
+            stale = dest.exists() and dl.changed(url, dest)
+            dl.download(url, dest, force=settings.force or stale, timeout=max(settings.timeout, 900))
+        except requests.HTTPError as e:
+            # early in January the new year's file does not exist yet
+            if f == f"pp-{today.year}.csv" and today.month <= 2 and not dest.exists() \
+                    and e.response is not None and e.response.status_code in (403, 404):
+                log.warning("land_registry %s: not published yet", f)
+                continue
+            raise
         parts.append(io.read_csv(dest, names=PP_NAMES, columns=cols, strings=True))
     if not parts:
         return []

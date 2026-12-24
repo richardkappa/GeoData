@@ -176,8 +176,8 @@ sources:
     commercial: true
     note: 'Greater Manchester Police supplies no data at present'
     coverage: 'England, Wales and Northern Ireland (not Scotland; no Greater Manchester)'
-    imputation: 'none; Greater Manchester is blanked on the maps rather than shown as zero'
-    gaps: 'No data for Greater Manchester (the force has supplied none), so crime there reads as zero in the counts: use with care there or exclude it; no Scotland (see scotland_crime)'
+    imputation: 'none; places whose force lacks over 2.5% of the period through missing or incomplete months are left blank, worked out in step 3'
+    gaps: 'No data for Greater Manchester (the force has supplied none); other forces miss months now and then (3_features/police_cover.parquet lists them); no Scotland (see scotland_crime). British Transport Police stopped in February 2025, so its crimes are left out of the counts, rates and trends'
   scotland_crime:
     theme: 'Crime, safety, fire, transport'
     description: 'Recorded crime by council area (Scotland)'

@@ -57,7 +57,7 @@ def load_spine(data_dir: Path, cfg: dict) -> tuple[Spine, Spine]:
     sp = cfg.get("spine", {})
     lookup = data_dir / "2_collate" / "postcode_lookup.parquet"
     src = lookup if lookup.exists() else data_dir / "1_extract" / "ons_nspl" / "nspl.parquet"
-    want = [POSTCODE_KEY, "easting", "northing", "live", "ctry26cd", "oa21cd", "lsoa21cd", "msoa21cd",
+    want = [POSTCODE_KEY, "easting", "northing", "live", "ctry26cd", "lad26cd", "oa21cd", "lsoa21cd", "msoa21cd",
             "uprn_count", "ts001_total", "ts017_total_all_household_spaces", "ts003_total",
             "imd_total_population_mid_2022"]
     have = pq.read_schema(src).names

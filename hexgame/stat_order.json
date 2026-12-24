@@ -1,0 +1,12 @@
+[
+ "house_price", "deprivation", "elevation", "rainfall", "sunshine", "air_frost", "over_65", "no_car",
+ "oil_heating", "owned_outright", "degree", "work_from_home", "bad_health", "max_temp", "wind", "coast",
+ "woodland", "no2", "aged_20s", "price_change_5y", "private_rent", "social_rent", "new_build", "epc",
+ "cycle", "train", "ev", "rail_dist", "pubs", "takeaways", "radon", "collisions",
+ "ksi", "road_density", "motorway", "fires", "snow", "one_person", "density", "gigabit",
+ "pre_1919", "trees", "green_belt", "national_park", "solar", "takeaway_hygiene", "mot_fail", "car_age",
+ "road_noise", "dwelling_fires", "limestone", "slate", "clay", "wheat", "sugar_beet", "cereals",
+ "cattle", "coal", "sheep", "booths_waitrose", "quakes", "quake_max", "quake_m4_dist", "heat_pumps",
+ "solar_panels", "open_fires", "play_dist", "allotment_dist", "golf_dist", "monuments", "leasehold", "new_builds",
+ "dark_crashes", "e10_price", "e10_spread"
+]
