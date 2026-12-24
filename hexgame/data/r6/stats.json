@@ -8,9 +8,9 @@
    "source": "HM Land Registry Price Paid, homes sold within 1 km, last 12 months",
    "role": "answer",
    "cells": 4098,
-   "filled": 518,
-   "min": 87000,
-   "max": 1083000,
+   "filled": 511,
+   "min": 82000,
+   "max": 1286000,
    "median": 300000.0,
    "regional": 0.45,
    "similar": [
@@ -407,18 +407,18 @@
    "source": "HM Land Registry Price Paid, homes sold within 1 km",
    "role": "answer",
    "cells": 4097,
-   "filled": 544,
-   "min": -37.6,
-   "max": 135.7,
-   "median": 9.3,
-   "regional": 0.18,
+   "filled": 540,
+   "min": -60.3,
+   "max": 101.3,
+   "median": 8.9,
+   "regional": 0.19,
    "similar": [
     "quakes",
     "sunshine",
     "coal",
     "fires",
     "car_age",
-    "e10_price"
+    "quake_m4_dist"
    ]
   },
   {
@@ -1221,8 +1221,8 @@
    "similar": [
     "fires",
     "sunshine",
-    "open_fires",
     "house_price",
+    "open_fires",
     "max_temp",
     "green_belt"
    ]
@@ -1503,7 +1503,7 @@
    "min": 0.0,
    "max": 83.4,
    "median": 8.1,
-   "regional": 0.25,
+   "regional": 0.26,
    "similar": [
     "road_density",
     "oil_heating",
@@ -1523,8 +1523,8 @@
    "cells": 4100,
    "filled": 0,
    "min": 0.0,
-   "max": 47.7,
-   "median": 7.5,
+   "max": 47.9,
+   "median": 7.4,
    "regional": 0.15,
    "similar": [
     "new_build",

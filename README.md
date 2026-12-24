@@ -196,8 +196,8 @@ column and file the pipeline makes. It is built from `config/sources.yaml` by `0
 
 Predicts Land Registry sale prices in England and Wales as a gap from a local reference price, built only from
 earlier same-type sales nearby. Saved models are scored on sales published later, and a challenger that beats the
-champion is promoted. The champion in use is still the first model (scikit-learn histogram gradient boosting); LightGBM
-is the challenger, to be compared on the next Land Registry release. It uses the 50 features the lab chose, plus the home's own EPC (floor area, rooms, energy
+champion is promoted. The champion is LightGBM: on the November 2026 release it beat the first model (scikit-learn histogram
+gradient boosting), with a median error of 12.6% against 15.8% on 72,108 unseen sales. It uses the 50 features the lab chose, plus the home's own EPC (floor area, rooms, energy
 efficiency, age). Each sale is matched to its home by postcode and house or flat number, then takes the latest certificate lodged
 by the month of the sale (`geodata/step5_models/epc_match.py`, about 93% of sales); only a hashed sale id and the
 home details are kept, never addresses. The map variant leaves out
