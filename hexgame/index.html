@@ -66,6 +66,7 @@
   #ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin:4px 0 10px; }
   #choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   #choices button { text-align:left; font-size:15px; line-height:1.25; background:var(--panel2); }
+  #choices button.good, #choices button.bad { opacity:1; }
   #choices button.good { background:var(--good); border-color:var(--good); color:#fff; }
   #choices button.bad { background:var(--bad); border-color:var(--bad); color:#fff; }
   #choices button:disabled { cursor:default; }
@@ -77,7 +78,8 @@
   #reveal { display:none; margin-top:10px; font-size:14px; color:var(--muted); }
   #reveal b { color:var(--ink); }
   #reveal a, #end .small a { color:var(--blue); }
-  #next { width:100%; margin-top:10px; background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; display:none; }
+  #next { width:100%; margin-top:10px; background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; display:none;
+    position:sticky; bottom:0; }   /* stays in view when a long answer scrolls */
   #tip { position:fixed; z-index:3; pointer-events:none; background:var(--panel); border:1px solid var(--line);
     border-radius:8px; padding:6px 9px; font-size:13px; display:none; white-space:nowrap; }
   #end { display:none; text-align:center; }
@@ -119,6 +121,18 @@
   #hlq small { display:block; font-size:12px; margin-top:3px; }
   #hlq small a, #osm a { color:var(--muted); }
   #osm { position:fixed; right:6px; z-index:3; font-size:11px; color:var(--muted); background:rgba(17,20,24,.75); padding:1px 6px; border-radius:4px; top:calc(var(--bars, 90px) + 50px); }
+  /* phones: hide the answer tray to see the map (Richard 21 Dec) */
+  #traytog { display:none; }
+  @media (max-width:760px) {
+    #tray { transition:transform .25s ease;   /* leaves room for the Hide button under the round counter */
+      max-height:calc(100vh - var(--bars, 90px) - 82px); max-height:calc(100dvh - var(--bars, 90px) - 82px); }
+    #traytog { display:block; position:fixed; right:12px; z-index:3; bottom:calc(var(--trayh, 0px) - 4px);
+      min-height:34px; padding:4px 12px; font-size:13px; font-weight:600; border-radius:999px;
+      background:rgba(27,31,37,.94); color:var(--ink); border:1px solid var(--line); }
+    body.traymin #tray { transform:translateY(100%); pointer-events:none; }
+    body.traymin #traytog { bottom:calc(12px + env(safe-area-inset-bottom)); background:var(--blue); border-color:var(--blue); color:#fff; }
+  }
+  @media (prefers-reduced-motion:reduce) { #tray { transition:none; } }
 </style>
 </head>
 <body>
@@ -133,11 +147,12 @@
   <div id="dots" aria-hidden="true"></div>
   <span id="round"></span>
 </header>
+<button id="traytog" type="button" aria-controls="tray" aria-expanded="true">Hide ▾</button>
 <div id="tray">
   <div class="card" id="home">
     <div id="htypes">
       <h2>England and Wales statistics map games</h2>
-      <div class="small" style="margin-top:0">Seven games on the maps of England and Wales. Pick one.</div>
+      <div class="small" style="margin-top:0">Eight map games, seven on England and Wales and one round the world. Pick one.</div>
       <div class="homebtns">
         <button class="htype" id="tstat">Which statistic is this?<span>Guess which statistic raised the map, from four choices.</span></button>
         <button class="htype" id="thl">Higher or lower<span>Two counties, one statistic: pick the one that scores higher.</span></button>
@@ -146,6 +161,7 @@
         <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
         <button class="htype" id="tpetrol">Where is petrol cheaper?<span>Two towns: which has cheaper E10 petrol within a 15-minute drive?</span></button>
         <button class="htype" id="triver">River, road or canal?<span>Five kilometres of line with no map: is it a river, a road or a canal?</span></button>
+        <button class="htype" id="tlatlon">Same latitude, same longitude<span>A UK town and its line round the world: which city sits on the same line?</span></button>
       </div>
     </div>
     <div id="hopts" hidden>
@@ -159,6 +175,7 @@
         <button id="hback">Back to games</button>
       </div>
     </div>
+    <div class="small" id="hmsg" role="status" hidden></div>
     <form class="row" id="hcodeform" hidden>
       <input id="hcodein" maxlength="21" placeholder="Game code" aria-label="Game code" autocomplete="off">
       <button type="submit">Play</button>
@@ -173,7 +190,7 @@
       <input id="ctyin" maxlength="40" placeholder="County name" aria-label="County name" autocomplete="off" autocapitalize="words" spellcheck="false">
       <button type="submit" id="ctyguess">Guess</button>
     </form>
-    <div id="reveal"></div>
+    <div id="reveal" role="status"></div>
     <button id="next">Next map</button>
   </div>
   <div class="card" id="end">
@@ -188,6 +205,7 @@
     </div>
     <div class="small">Game code <span id="code"></span>. <span id="codenote"></span></div>
     <div class="small">All of the data in this quiz was made from open government data, more details in the <a href="../variables.html" target="_blank" rel="noopener">data dictionary</a></div>
+    <div class="small" id="emsg" role="status" hidden></div>
     <form class="row" id="codeform" style="margin-top:8px">
       <input id="codein" maxlength="21" placeholder="Enter a code" aria-label="Game code" autocomplete="off">
       <button type="submit">Play code</button>
@@ -283,6 +301,11 @@ function newNear(chal) { return (chal ? 'K' : 'N') + newCode(); }
 // a where-is-petrol-cheaper code is 'P' plus six characters (ten pairs of towns) or 'G' plus six (challenge)
 const isPetrol = code => code.length === 7 && (code[0] === 'P' || code[0] === 'G'), PETROL_ROUNDS = 10, PETROL_CHAL = 60;
 function newPetrol(chal) { return (chal ? 'G' : 'P') + newCode(); }
+// six characters, a game letter plus six, or a designed quiz; anything else is a typing slip
+const okCode = c => /^[A-Z0-9]{6}$/.test(c) || /^[CHLQRWVNKPG][A-Z0-9]{6}$/.test(c) || !!setFromCode(c);
+const BAD_CODE = 'That isn\'t a game code. Check it and try again.', LOAD_FAIL = 'Could not load this game. Check your connection and try again.';
+// a double click on Next must not also answer the round that replaces it
+let roundAt = 0;
 
 function makeGame(code) {
   const rng = mulberry32(hashStr('hexstats-v1:' + code));
@@ -518,6 +541,7 @@ async function showWarp(id) {
   const base = { ...byId[id], ...LA.meta[id], values, la: true, warp: true };
   const frame = t => { current = { ...base, rows: LA.feats.map((f, i) => ({ ...f, geometry: warpGeom(f, warped[i], t), i, v: values[i], t: rank[i] })) }; render(); };
   const run = ++warpAnim, t0 = performance.now();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(1); return; }
   frame(0);
   await new Promise(done => {
     const step = now => {
@@ -589,7 +613,7 @@ async function prepNearRound(r) {
   r.answer = r.spot[5] < r.spot[6] ? 'a' : 'b';
 }
 const lcLabel = l => /^An? /.test(l) ? l[0].toLowerCase() + l.slice(1) : l;
-const km = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toLocaleString('en-GB', { maximumFractionDigits: d < 10000 ? 1 : 0 }) + ' km';
+const km = d => d < 995 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toLocaleString('en-GB', { maximumFractionDigits: d < 10000 ? 1 : 0 }) + ' km';
 const placeName = s => s[3] + (s[4] && s[4] !== s[3] ? ', ' + s[4] : '') + ' (' + s[2] + ')';
 // the view: fit the points above the answer tray, no closer in than maxZoom
 function nearFit(pts, pad, maxZoom) {
@@ -636,8 +660,10 @@ function renderNear() {
   deckgl.setProps({ layers });
 }
 async function startNearRound() {
-  const r = game.rounds[game.i];
+  const g = game, r = game.rounds[game.i];
   await prepNearRound(r);
+  if (game !== g) return;   // left for the menu or another game while loading
+  roundAt = performance.now();
   const p = nearMeta(r.pair), L = NEAR.layers;
   answered = false; $('tip').style.display = 'none';
   $('reveal').style.display = 'none'; $('next').style.display = 'none';
@@ -797,8 +823,10 @@ function ranks(values) {
   }
   return rank;
 }
+let statRun = 0;   // a slow download must not replace a map asked for after it
 async function showStat(id) {
-  const s = await getJSON(id + '.json'), rank = ranks(s.values);
+  const run = ++statRun, s = await getJSON(id + '.json'), rank = ranks(s.values);
+  if (run !== statRun) return;
   current = { ...s, rows: cells.map((h, i) => ({ h, i, v: s.values[i], t: rank[i] })) };
   render();
 }
@@ -897,7 +925,7 @@ function drawDots() {
   $('dots').innerHTML = game.chal || game.cty ? '' : game.rounds.map((r, k) =>
     `<i class="${r.pick == null ? (k === game.i ? 'now' : '') : (r.pick === r.answer ? 'good' : 'bad')}"></i>`).join('');
   $('round').textContent = game.i >= game.n ? 'Finished'
-    : game.chal ? `Challenge: streak ${right()}` : game.cty ? `County ${game.i + 1} of ${game.n}, ${right()} right` : `${game.near ? 'Spot' : game.hl || game.petrol ? 'Pair' : 'Map'} ${game.i + 1} of ${game.n}`;
+    : game.chal ? `Challenge: streak ${right()}` : game.cty ? (innerWidth <= 420 ? `${game.i + 1}/${game.n}, ${right()} right` : `County ${game.i + 1} of ${game.n}, ${right()} right`) : `${game.near ? 'Spot' : game.hl || game.petrol ? 'Pair' : 'Map'} ${game.i + 1} of ${game.n}`;
 }
 function sourceLine(s, what = 'hexagon') {
   const src = document.createElement('div'); src.textContent = s.source + '. ';
@@ -908,6 +936,7 @@ function sourceLine(s, what = 'hexagon') {
 }
 // ---- higher or lower ----
 function showMode(g) {
+  statRun++;   // drop any statistic still downloading for the last screen
   const hl = !!(g && g.hl), ct = !!(g && g.cty), wp = !!(g && g.warp), nr = !!(g && g.near), pt = !!(g && g.petrol);
   document.querySelector('h1').textContent = pt ? 'Where is petrol cheaper?' : nr ? 'Closer to which?' : wp ? 'Warped map' : ct ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
   $('hlq').hidden = !(hl || ct || wp || nr || pt);
@@ -960,6 +989,7 @@ function chooseHL(k) {
   drawDots();
 }
 async function startRound() {
+  roundAt = performance.now();
   if (game.near) return startNearRound();
   if (game.petrol) return startPetrolRound();
   if (game.cty) return startCtyRound();
@@ -1052,22 +1082,25 @@ function restore(code) {
 }
 
 async function begin(code) {
-  game = makeGame(code);
+  const g = game = makeGame(code);
   showMode(game);
+  $('emsg').hidden = $('hmsg').hidden = true;
   if (game.hl) {   // only statistics the counties have values for (a new statistic needs hexgame/add_county_values.py)
     await loadLA();
-    game.rounds = game.rounds.filter(r => (LA.values[r.stat] || []).filter(v => v != null).length >= 2);
-    game.n = game.rounds.length;
+    g.rounds = g.rounds.filter(r => (LA.values[r.stat] || []).filter(v => v != null).length >= 2);
+    g.n = g.rounds.length;
   }
-  if (game.cty) await prepCty(game);
-  if (game.warp) await prepWarp(game);
-  if (game.near) await prepNear(game);
-  if (game.petrol) await prepPetrol(game);
+  if (g.cty) await prepCty(g);
+  if (g.warp) await prepWarp(g);
+  if (g.near) await prepNear(g);
+  if (g.petrol) await prepPetrol(g);
+  if (game !== g) return;   // left for the menu or another game while loading
   const saved = restore(code), picks = saved && saved.picks;
   const okPick = (p, k) => game.cty ? typeof p === 'string' && (p[0] === '?' || names[+p] != null) : game.hl || game.near || game.petrol ? p === 'a' || p === 'b' : byId[p];
   if (picks) picks.forEach((p, k) => { if (p != null && game.rounds[k] && okPick(p, k)) { game.rounds[k].pick = p; } });
-  if (game.hl) for (let k = 0; k < game.rounds.length && game.rounds[k].pick != null; k++) await prepRound(game, k);
-  if (game.near) for (let k = 0; k < game.rounds.length && game.rounds[k].pick != null; k++) await prepNearRound(game.rounds[k]);
+  if (g.hl) for (let k = 0; k < g.rounds.length && g.rounds[k].pick != null; k++) await prepRound(g, k);
+  if (g.near) for (let k = 0; k < g.rounds.length && g.rounds[k].pick != null; k++) await prepNearRound(g.rounds[k]);
+  if (game !== g) return;
   game.i = over() ? -1 : game.rounds.findIndex(r => r.pick == null);
   history.replaceState(null, '', '#' + code);
   $('home').style.display = 'none'; $('end').style.display = 'none'; $('make').style.display = 'none'; $('play').style.display = 'block';
@@ -1085,11 +1118,34 @@ async function begin(code) {
   await startRound();
 }
 
+// start a game from a code someone typed or followed; say so if the code or the download is no good
+async function play(code) {
+  const onEnd = $('end').style.display === 'block', say = t => { const m = $(onEnd ? 'emsg' : 'hmsg'); m.textContent = t; m.hidden = false; };
+  if (!okCode(code)) {
+    if (!onEnd && $('home').style.display === 'none') await showHome();
+    say(BAD_CODE); return;
+  }
+  try { await begin(code); }
+  catch (e) { console.warn(e); await showHome(); $('hmsg').textContent = LOAD_FAIL; $('hmsg').hidden = false; }
+}
+async function next() {
+  if (over()) { finish(); return; }
+  $('next').style.display = 'none';   // at once, so a double click can't skip a round
+  const g = game; g.i++;
+  try { await startRound(); }
+  catch (e) {
+    console.warn(e); if (game !== g) return;
+    g.i--; answered = true; $('reveal').textContent = LOAD_FAIL; $('reveal').style.display = 'block';
+    $('next').textContent = 'Try again'; $('next').style.display = 'block';
+  }
+}
+
 // ---- landing screen, with the sunshine map behind it: first a game type, then that type's options ----
 let homeType = null;
 function showTypes(type) {
   homeType = type;
   $('gamesbtn').hidden = !type;   // the games menu button shows everywhere but on the games menu itself
+  $('hmsg').hidden = true;
   $('htypes').hidden = !!type; $('hopts').hidden = !type; $('hcodeform').hidden = true;
   if (!type) return;
   const hl = type === 'hl', cl = type === 'clue', wp = type === 'warp', nr = type === 'near', pt = type === 'petrol';
@@ -1111,6 +1167,7 @@ function showTypes(type) {
 async function showHome() {
   if (game) homeType = game.petrol ? 'petrol' : game.near ? 'near' : game.warp ? 'warp' : game.cty ? 'clue' : game.hl ? 'hl' : 'stat';   // back to the options of the game just played
   game = null; answered = false; $('tip').style.display = 'none'; showMode(null);
+  dispatchEvent(new Event('showtray'));
   history.replaceState(null, '', location.pathname + location.search);
   for (const id of ['play', 'end', 'make']) $(id).style.display = 'none';
   $('home').style.display = 'block'; $('hcodeform').hidden = true;
@@ -1173,13 +1230,15 @@ async function main() {
   cells = (await getJSON('cells.json')).cells;
   stats = meta.stats; stats.forEach(s => byId[s.id] = s);
   $('msg').remove();
-  $('next').onclick = () => { if (over()) finish(); else { game.i++; startRound(); } };
-  $('again').onclick = () => begin(game.petrol ? newPetrol(game.chal) : game.near ? newNear(game.chal) : game.warp ? newWarp(game.chal) : game.cty ? newCty(game.expert) : game.hl ? newHL(game.chal) : game.chal ? newChallenge() : newCode());
+  $('next').onclick = next;
+  $('choices').addEventListener('click', e => { if (performance.now() - roundAt < 350) e.stopPropagation(); }, true);
+  $('again').onclick = () => play(game.petrol ? newPetrol(game.chal) : game.near ? newNear(game.chal) : game.warp ? newWarp(game.chal) : game.cty ? newCty(game.expert) : game.hl ? newHL(game.chal) : game.chal ? newChallenge() : newCode());
   $('tclue').onclick = () => showTypes('clue');
   $('twarp').onclick = () => showTypes('warp');
   $('tnear').onclick = () => showTypes('near');
   $('tpetrol').onclick = () => showTypes('petrol');
   $('triver').onclick = () => { location.href = 'river/'; };
+  $('tlatlon').onclick = () => { location.href = 'latlon/'; };
   $('ctyform').onsubmit = e => { e.preventDefault(); typeCounty(); };
   $('tstat').onclick = () => showTypes('stat');
   $('thl').onclick = () => showTypes('hl');
@@ -1193,7 +1252,7 @@ async function main() {
     $('makeshare').onclick = () => navigator.share({ title: 'Which statistic is this?', text: 'Try my map quiz', url: location.href.split('#')[0] + '#' + setCode(mk) }).catch(() => {});
   }
   $('makeclear').onclick = () => { mk = []; drawMake(); };
-  $('makeplay').onclick = async () => { await begin(setCode(mk)); deckgl.setProps({ initialViewState: homeView() }); };
+  $('makeplay').onclick = async () => { await play(setCode(mk)); deckgl.setProps({ initialViewState: homeView() }); };
   $('makecopy').onclick = async () => {
     const url = location.href.split('#')[0] + '#' + setCode(mk);
     try { await navigator.clipboard.writeText(url); $('makecopy').textContent = 'Copied'; }
@@ -1205,20 +1264,34 @@ async function main() {
     catch (e) { $('share').textContent = 'Copy blocked'; }
     setTimeout(() => $('share').textContent = 'Copy result', 1800);
   };
-  $('codeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('codein').value); if (c) { $('codein').value = ''; begin(c); } };
-  $('hrandom').onclick = () => begin(homeType === 'petrol' ? newPetrol(false) : homeType === 'near' ? newNear(false) : homeType === 'warp' ? newWarp(false) : homeType === 'clue' ? newCty(false) : homeType === 'hl' ? newHL(false) : newCode());
-  $('hchal').onclick = () => begin(homeType === 'petrol' ? newPetrol(true) : homeType === 'near' ? newNear(true) : homeType === 'warp' ? newWarp(true) : homeType === 'clue' ? newCty(true) : homeType === 'hl' ? newHL(true) : newChallenge());
+  $('codeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('codein').value); if (c) { $('codein').value = ''; play(c); } };
+  $('hrandom').onclick = () => play(homeType === 'petrol' ? newPetrol(false) : homeType === 'near' ? newNear(false) : homeType === 'warp' ? newWarp(false) : homeType === 'clue' ? newCty(false) : homeType === 'hl' ? newHL(false) : newCode());
+  $('hchal').onclick = () => play(homeType === 'petrol' ? newPetrol(true) : homeType === 'near' ? newNear(true) : homeType === 'warp' ? newWarp(true) : homeType === 'clue' ? newCty(true) : homeType === 'hl' ? newHL(true) : newChallenge());
   $('hmake').onclick = openMake;
   $('hcode').onclick = () => { $('hcodeform').hidden = false; $('hcodein').focus(); };
-  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('hcodein').value); if (c) { $('hcodein').value = ''; begin(c); } };
+  $('hcodeform').onsubmit = e => { e.preventDefault(); const c = cleanCode($('hcodein').value); if (c) { $('hcodein').value = ''; play(c); } };
   document.querySelector('h1').onclick = showHome;
-  addEventListener('hashchange', () => { const c = cleanCode(location.hash.slice(1)); if (c && (!game || c !== game.code)) begin(c); });
+  addEventListener('hashchange', () => { const c = cleanCode(location.hash.slice(1)); if (c && (!game || c !== game.code)) play(c); });
   // a link with a code goes straight to that game; otherwise the landing screen
   const c0 = cleanCode(location.hash.slice(1));
-  if (c0) await begin(c0); else await showHome();
-  deckgl.setProps({ initialViewState: homeView() });
+  if (c0) await play(c0); else await showHome();
+  if (!game || !game.near) deckgl.setProps({ initialViewState: homeView() });   // 'closer to which?' has set its own view
 }
 main().catch(e => { if ($('msg')) $('msg').textContent = 'Could not load the maps: ' + e.message; });
+}
+</script>
+<script>
+{ // phones: minimise the answer tray to look at the map
+  const tray = document.getElementById('tray'), tog = document.getElementById('traytog');
+  const setH = () => document.documentElement.style.setProperty('--trayh', tray.offsetHeight + 'px');
+  const ro = new ResizeObserver(setH); ro.observe(tray); setH();
+  const setMin = min => {
+    document.body.classList.toggle('traymin', min);
+    tog.textContent = min ? 'Show answers ▴' : 'Hide ▾';
+    tog.setAttribute('aria-expanded', String(!min));
+  };
+  tog.addEventListener('click', () => setMin(!document.body.classList.contains('traymin')));
+  addEventListener('showtray', () => setMin(false));   // the menus always show the panel
 }
 </script>
 </body>

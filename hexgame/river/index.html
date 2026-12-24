@@ -106,11 +106,11 @@ footer{color:var(--muted);font-size:13px;padding:10px 16px 18px;text-align:cente
  <section id="end" class="screen">
   <h2 id="score"></h2>
   <p id="verdict"></p>
-  <div class="row"><button id="copy">Copy game code</button><button id="again">Play again</button></div>
+  <div class="row"><button id="copy">Copy result</button><button id="again">Play again</button></div>
   <ul id="list"></ul>
  </section>
 </main>
-<footer>Contains OS data © Crown copyright and database right 2026 (OS Open Rivers, OS Open Roads), Open Government Licence. <a href="../../variables.html">Data dictionary</a>.</footer>
+<footer>Contains OS data © Crown copyright and database right 2026 (OS Open Rivers, OS Open Roads, OS Open Zoomstack), Open Government Licence. <a href="../../variables.html">Data dictionary</a>.</footer>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -127,18 +127,21 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function rng(seed){let h=1779033703^seed.length;for(const c of seed){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 function newCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+// skipped as unfair: canals the data names as rivers, and rivers that are dug channels
+const UNFAIR=it=>it.t==='canal'?/^River /.test(it.n):it.t==='river'&&/\b(Drain|Cut|Lode)$|^Cut-off/.test(it.n);
 function pick(code){const r=rng(code), by={river:[],road:[],canal:[]};
  DATA.items.forEach((it,i)=>by[it.t]&&by[it.t].push(i));
  const types=Object.keys(by).filter(t=>by[t].length), seen=new Set(), out=[];
  while(out.length<N){const t=types[Math.floor(r()*types.length)], arr=by[t], i=arr[Math.floor(r()*arr.length)];
-  if(seen.has(i)&&seen.size<DATA.items.length)continue;seen.add(i);out.push(i)}
+  if(UNFAIR(DATA.items[i])||seen.has(i)&&seen.size<DATA.items.length)continue;seen.add(i);out.push(i)}
  return out}
 function pts(it){let x=it.o[0],y=it.o[1];const p=[[x,y]];for(let i=0;i<it.d.length;i+=2){x+=it.d[i]*10;y+=it.d[i+1]*10;p.push([x,y])}return p}
 function label(it){if(it.t!=='road')return it.n||NAMES[it.t];return it.n+(it.c?' ('+it.c+')':'')}
-async function load(){if(DATA)return;$('#msg').hidden=false;
+async function load(){if(DATA)return;$('#msg').textContent='Loading lines…';$('#msg').hidden=false;
  const [a,b]=await Promise.all([fetch('segments.json').then(r=>r.json()),fetch('outline.json').then(r=>r.json())]);DATA=a;OUT=b;$('#msg').hidden=true}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
-async function start(code){await load();code=(code||newCode()).toUpperCase();location.hash=code;
+async function start(code){try{await load()}catch(e){$('#msg').hidden=false;$('#msg').textContent='Could not load the lines. Check your connection and try again.';return}
+ code=(code||newCode()).toUpperCase();history.replaceState(null,'','#'+code);
  game={code,ids:pick(code),i:0,res:[]};show('game');round()}
 function dots(){$('#dots').innerHTML=game?Array.from({length:N},(_,i)=>`<i class="${game.res[i]===true?'good':game.res[i]===false?'bad':i===game.i?'now':''}"></i>`).join(''):''}
 function draw(color,anim){const it=DATA.items[game.ids[game.i]], svg=$('#svg'), w=svg.clientWidth, h=svg.clientHeight, p=pts(it), rev=game.res[game.i]!==undefined;
@@ -158,15 +161,16 @@ function inset(it,on){const s=$('#inset');if(!on){s.classList.remove('on');retur
  s.innerHTML=OUT.map(r=>`<path d="${r.map(([x,y],j)=>(j?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1)).join('')}Z" fill="#2c323a" stroke="#3d454f" stroke-width=".5"/>`).join('')+
  `<circle cx="${X(m[0]/1000).toFixed(1)}" cy="${Y(m[1]/1000).toFixed(1)}" r="3.2" fill="var(--${it.t})" stroke="#111418" stroke-width="1"/>`;s.classList.add('on')}
 async function loadClues(){const id=game.ids[game.i];[game.area,game.ctx]=await Promise.all([mode==='areas'?areaOf(id):[],mode==='lines'?ctxOf(id):[]]);if(game.i+1<N)(mode==='areas'?getArea:getCtx)(game.ids[game.i+1])}
-async function round(){const id=game.ids[game.i];await loadClues();dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
+async function round(){const g=game,id=g.ids[g.i];ready=false;await loadClues();if(game!==g)return;ready=true;dots();const it=DATA.items[id];$('#reveal').innerHTML='';$('#q').textContent=`Round ${game.i+1} of ${N}: river, road or canal?`;
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=false;b.className=''});inset(it,false);hideMap();draw('var(--ink)',true)}
-function answer(t){const it=DATA.items[game.ids[game.i]];if(game.res[game.i]!==undefined)return;const ok=t===it.t;game.res[game.i]=ok;dots();
+let ready=false;   // false while a round is loading
+function answer(t){if(!ready)return;const it=DATA.items[game.ids[game.i]];if(game.res[game.i]!==undefined)return;const ok=t===it.t;game.res[game.i]=ok;dots();
  document.querySelectorAll('#answers button').forEach(b=>{b.disabled=true;if(b.dataset.t===it.t)b.classList.add('right');if(b.dataset.t===t)b.classList.add('pick')});
  draw(`var(--${it.t})`,false);drawMap(it);inset(it,true);
  const end=(DATA.L/it.s/1000).toFixed(1), last=game.i===N-1;
  $('#q').textContent=ok?'Right.':`No, it's a ${it.t}.`;
  $('#reveal').innerHTML=`<div class="txt"><b>${esc(label(it))}</b><small>5 km of line, ${end} km end to end. <a href="https://www.openstreetmap.org/#map=13/${it.ll[1]}/${it.ll[0]}" target="_blank" rel="noopener">See it on OpenStreetMap</a></small></div><button id="next">${last?'See score':'Next'}</button>`;
- $('#next').onclick=()=>{if(last)finish();else{game.i++;round()}};$('#next').focus()}
+ $('#next').onclick=()=>{$('#next').onclick=null;if(last)finish();else{game.i++;round()}};$('#next').focus()}
 function finish(){const s=game.res.filter(Boolean).length;show('end');
  $('#score').textContent=`${s} out of ${N}`;
  $('#verdict').textContent=s>=9?'You read the land like a surveyor.':s>=7?'A good eye for a bend.':s>=5?'Some of those were sneaky.':'Canals and rivers can be hard to tell apart.';
@@ -201,13 +205,15 @@ $('#rk-menu').onclick=()=>{const o=$('#rk-top').classList.toggle('open');$('#rk-
 document.querySelectorAll('#answers button').forEach(b=>b.onclick=()=>answer(b.dataset.t));
 function setMode(m){mode=m;try{localStorage.setItem('rrc-clue',m)}catch(e){}document.querySelectorAll('#clue button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('#leg').style.display=m==='areas'?'':'none'}
 setMode(mode);document.querySelectorAll('#clue button').forEach(b=>b.onclick=async()=>{setMode(b.dataset.m);if(!game)return;await loadClues();const it=DATA.items[game.ids[game.i]];if(game.res[game.i]===undefined)draw('var(--ink)',false);else{draw(`var(--${it.t})`,false);drawMap(it)}});
-addEventListener('keydown',e=>{if(!$('#game').classList.contains('on'))return;const m={'1':'river','2':'road','3':'canal',r:'river',o:'road',c:'canal'}[e.key.toLowerCase()];if(m)answer(m);else if(e.key==='Enter'&&$('#next'))$('#next').click()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||!$('#game').classList.contains('on'))return;const m={'1':'river','2':'road','3':'canal',r:'river',o:'road',c:'canal'}[e.key.toLowerCase()];if(m)answer(m);else if(e.key==='Enter'&&$('#next')&&!e.target.closest('a,button')){e.preventDefault();$('#next').click()}});
 $('#play').onclick=()=>start();$('#again').onclick=()=>start();
 $('#go').onclick=()=>{const c=$('#code').value.trim();if(/^[A-Za-z0-9]{6}$/.test(c))start(c)};
 $('#code').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(game.code);$('#copy').textContent='Copied '+game.code}catch(e){$('#copy').textContent='Code: '+game.code}};
+$('#copy').onclick=async()=>{const s=game.res.filter(Boolean).length;try{await navigator.clipboard.writeText(`River, road or canal? ${s}/${N}\n${game.res.map(r=>r?'🟩':'🟥').join('')}\nGame ${game.code}: ${location.href.split('#')[0]}#${game.code}`);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Code: '+game.code}setTimeout(()=>$('#copy').textContent='Copy result',1800)};
 const ro=new ResizeObserver(()=>{if(!game||!$('#game').classList.contains('on'))return;const it=DATA.items[game.ids[game.i]];if(game.res[game.i]===undefined)draw('var(--ink)',false);else{draw(`var(--${it.t})`,false);drawMap(it)}});ro.observe($('#stage'));
-const h=location.hash.slice(1);if(/^[A-Za-z0-9]{6}$/.test(h))$('#code').value=h.toUpperCase();
+// a link with a code goes straight to that game, as in the other games
+const fromHash=()=>{const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)&&(!game||game.code!==h)){$('#code').value=h;start(h)}};
+addEventListener('hashchange',fromHash);fromHash();
 }
 </script>
 </body>
