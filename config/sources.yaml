@@ -495,7 +495,7 @@ sources:
     guide: 'https://www.developer.fuel-finder.service.gov.uk/fuel-finder/info-recipient/csv-guide'
     licence: OGL
     commercial: true
-    note: 'Statutory open data under the Motor Fuel Price (Open Data) Regulations 2025. Prices are a snapshot from the CSV of 14 December 2026, 4 pm'
+    note: 'Statutory open data under the Motor Fuel Price (Open Data) Regulations 2025. Prices are a snapshot from the CSV of 24 December 2026, 10 am'
     coverage: 'UK'
     imputation: 'none. Prices under 100p a litre, E10 over 200p and E5/diesel over 230p are dropped as likely typos'
     gaps: 'Prices change daily, so price variables show one day; temporarily closed forecourts are left out'

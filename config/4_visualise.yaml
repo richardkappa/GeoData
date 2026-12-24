@@ -233,14 +233,14 @@ minimaps:
     # energy and fuel (added December 2026)
     gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
     dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
-    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
-    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 24 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 24 Dec 2026)'
     dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
     dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
     dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
-    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
   size_m: 5000
   columns: 4                 # maps per row in the gallery
   dpi: 110
@@ -519,14 +519,14 @@ cartograms:
     # energy and fuel (added December 2026)
     gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
     dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
-    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
-    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 24 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 24 Dec 2026)'
     dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
     dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
     dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
-    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
     rate_fuel_stations:          {rate: fuel_stations, per: residents, scale: 10000, label: 'Petrol stations per 10,000 residents (Fuel Finder)'}
     # homes: heating, solar and glazing from energy certificates (latest per home, the postcode's LSOA; added December 2026)
     epc_lsoa_heat_pump_pct:       {label: 'Homes heated by a heat pump (%, EPC; England and Wales)', countries: [E, W]}

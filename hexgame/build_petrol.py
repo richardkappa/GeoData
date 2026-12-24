@@ -1,17 +1,19 @@
-"""Towns for the "Where is petrol cheaper?" game: the average E10 price within a 15-minute drive (Fuel Finder CSV
-of 14 Dec 2026), resident-weighted over each town's postcodes (column fuel_e10_mean_price_15min_drive from
+"""Towns for the "Where is petrol cheaper?" game: the average E10 price within a 15-minute drive (the newest
+Fuel Finder CSV), resident-weighted over each town's postcodes (column fuel_e10_mean_price_15min_drive from
 03_features.py). Towns are OS Open Built Up Areas in England and Wales with MIN_RES residents or more.
 
     python build_petrol.py <GeoData data dir> <hexgame/data/petrol folder>
 
 Writes towns.json: {"asof", "source", "cols", "towns": [[name, lat, lng, price, stations, residents], ...]}.
 """
-import json, os, sys
+import datetime as dt, glob, json, os, sys
 import geopandas as gpd, numpy as np, pandas as pd
 
 data_dir, out = sys.argv[1], sys.argv[2]
 MIN_RES = 15000
-ASOF = "14 December 2026, 4 pm"
+raw = max(glob.glob(os.path.join(data_dir, "1_raw", "fuel_finder", "fuel_finder_*.csv")))   # named by date and time
+when = dt.datetime.strptime(os.path.basename(raw)[12:-4], "%Y-%m-%d_%H%M")
+ASOF = f"{when.day} {when:%B %Y}, {when.hour % 12 or 12}{f':{when.minute:02d}' if when.minute else ''} {'am' if when.hour < 12 else 'pm'}"
 
 lk = pd.read_parquet(os.path.join(data_dir, "2_collate", "postcode_lookup.parquet"),
                      columns=["postcode_ns", "lat", "long", "live", "usrtypind", "ctry26cd", "oa21cd", "ts001_total", "lad26nm"])

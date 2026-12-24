@@ -365,7 +365,7 @@ assign:
     points: fuel_e10
     point_key: id
     lookup: {file: fuel_finder/forecourts.parquet, key: id, value: e10_p}
-    note: 'E10 petrol price at the nearest petrol station selling it (pence a litre; Fuel Finder, 14 Dec 2026)'
+    note: 'E10 petrol price at the nearest petrol station selling it (pence a litre; Fuel Finder, 24 Dec 2026)'
   nearest_fuel_brand:
     points: fuel_stations
     point_key: id
@@ -428,15 +428,15 @@ network:
       rail_footfall_within_15min_walk:     {mode: walk, minutes: 15, points: rail_station_usage, weight: entries_exits,
                                             countries: [E, W, S],
                                             what: 'entries and exits a year at the railway stations (ORR estimates of station usage)'}
-      # petrol (Fuel Finder CSV of 14 Dec 2026): stations, and the E10 price sum and sum of squares for the mean and spread
+      # petrol (Fuel Finder CSV of 24 Dec 2026): stations, and the E10 price sum and sum of squares for the mean and spread
       fuel_stations_within_15min_drive:    {mode: drive, minutes: 15, points: fuel_stations, snap_m: 1000,
-                                            what: 'open petrol stations (Fuel Finder, 14 Dec 2026)'}
+                                            what: 'open petrol stations (Fuel Finder, 24 Dec 2026)'}
       fuel_e10_within_15min_drive:         {mode: drive, minutes: 15, points: fuel_e10, snap_m: 1000,
-                                            what: 'open petrol stations selling E10 (Fuel Finder, 14 Dec 2026)'}
+                                            what: 'open petrol stations selling E10 (Fuel Finder, 24 Dec 2026)'}
       fuel_e10_price_within_15min_drive:   {mode: drive, minutes: 15, points: fuel_e10, weight: e10_p, snap_m: 1000,
-                                            what: 'E10 prices (pence a litre) summed over the petrol stations (Fuel Finder, 14 Dec 2026)'}
+                                            what: 'E10 prices (pence a litre) summed over the petrol stations (Fuel Finder, 24 Dec 2026)'}
       fuel_e10_price_sq_within_15min_drive: {mode: drive, minutes: 15, points: fuel_e10, weight: e10_p_sq, snap_m: 1000,
-                                            what: 'squared E10 prices summed over the petrol stations (for the spread; Fuel Finder, 14 Dec 2026)'}
+                                            what: 'squared E10 prices summed over the petrol stations (for the spread; Fuel Finder, 24 Dec 2026)'}
     # per head: a measure divided by the people within the same reach (min_population: blank below it)
     per_head:
       collisions_within_30min_drive_per_1000_people:     {of: collisions_within_30min_drive, per: population_within_30min_drive, scale: 1000,
@@ -452,12 +452,12 @@ network:
       # not per head: the mean E10 price of the petrol stations within a 15-minute drive (blank if none)
       fuel_e10_mean_price_15min_drive:                   {of: fuel_e10_price_within_15min_drive, per: fuel_e10_within_15min_drive, scale: 1,
                                                           min_population: 1,
-                                                          note: 'average E10 petrol price of the petrol stations within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)'}
+                                                          note: 'average E10 petrol price of the petrol stations within a 15-minute drive (pence a litre; Fuel Finder, 24 Dec 2026)'}
     # spread of a value over the points within the same reach (standard deviation; blank below min_n points)
     spread:
       fuel_e10_price_sd_15min_drive: {sum: fuel_e10_price_within_15min_drive, sum_sq: fuel_e10_price_sq_within_15min_drive,
                                       count: fuel_e10_within_15min_drive, min_n: 3,
-                                      note: 'spread of E10 petrol prices (standard deviation, pence a litre) over the petrol stations within a 15-minute drive, where there are 3 or more (Fuel Finder, 14 Dec 2026)'}
+                                      note: 'spread of E10 petrol prices (standard deviation, pence a litre) over the petrol stations within a 15-minute drive, where there are 3 or more (Fuel Finder, 24 Dec 2026)'}
 
 # --- 12. house price trend --------------------------------------------------
 house_prices:
