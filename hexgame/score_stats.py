@@ -2,14 +2,15 @@
 H3 res-3 parent areas (about 12,000 km2 each). High = strong regional pattern.
 
 Also puts the stats in the order of stat_order.json. Made-set codes hold positions in that list, so its order must
-never change: stats not in it go last, and are to be added at its end once live."""
+never change: stats not in it go last, and are to be added at its end once live. A null is a removed stat's place;
+index.html lists the same places in GONE."""
 import json, os, sys, numpy as np, pandas as pd, h3
 d = sys.argv[1]
 cells = json.load(open(f"{d}/cells.json"))["cells"]
 meta = json.load(open(f"{d}/stats.json"))
 ORDER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stat_order.json")))
 have = [m["id"] for m in meta["stats"]]
-missing, extra = [i for i in ORDER if i not in have], [i for i in have if i not in ORDER]
+missing, extra = [i for i in ORDER if i and i not in have], [i for i in have if i not in ORDER]
 if missing:       # a gap would shift every later stat, and so the codes
     sys.exit(f"stats.json lacks {', '.join(missing)}: run every rebuild step in README.md first")
 if extra:

@@ -237,7 +237,7 @@
 const ROUNDS = 6, CHOICES = 4, DATA = 'data/r6/';
 // each statistic's source column, which the data dictionary searches for when given it after '#'
 // (a stat can also carry its own 'dict' in stats.json; otherwise its name is searched)
-const DICT = { house_price: 'hp_price_1000m_w0', deprivation: 'imd_index_of_multiple_deprivation_imd_score', elevation: 'elevation_m',
+const DICT = { house_price: 'hp_price_1000m_w0', elevation: 'elevation_m',
   rainfall: 'climate_rainfall_mm_avg', sunshine: 'climate_sunshine_hours_avg', air_frost: 'climate_air_frost_days_avg',
   over_65: 'ts007a_aged_65_to_69_years', no_car: 'ts045_no_cars_or_vans_in_household', oil_heating: 'ts046_oil_only',
   owned_outright: 'ts054_owned_owns_outright', degree: 'ts067_level_4_qualifications_and_above', work_from_home: 'ts061_work_mainly_at_or_from_home',
@@ -255,7 +255,7 @@ const DICT = { house_price: 'hp_price_1000m_w0', deprivation: 'imd_index_of_mult
 const RAMP = ['#0e3d7e','#1757ac','#2370cd','#338ced','#6aabf1','#9dc8f7','#cce3fd'].map(h => [1,3,5].map(i => parseInt(h.substr(i,2),16)));
 const NODATA = [58, 63, 70];
 const $ = id => document.getElementById(id);
-let cells = [], stats = [], byId = {}, game = null, current = null, is3d = true, deckgl, vs = null, answered = false;
+let cells = [], stats = [], slots = [], byId = {}, game = null, current = null, is3d = true, deckgl, vs = null, answered = false;
 // higher or lower: names holds the county names; marks holds the two areas in play, and hidden greys out the values
 let names = [], marks = null, hidden = false;
 
@@ -268,15 +268,17 @@ const isChallenge = code => code.length === 7 && code[0] === 'C';
 function newChallenge() { return 'C' + newCode(); }
 function newCode() { let s = ''; const r = crypto.getRandomValues(new Uint32Array(6)); for (const x of r) s += ALPHA[x % ALPHA.length]; return s; }
 function cleanCode(s) { return (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 21); }
-// a designed quiz is 'X' plus two characters per map (4 to 10 maps), each pair an index into stats.json's list
+// a designed quiz is 'X' plus two characters per map (4 to 10 maps), each pair an index into slots:
+// stats.json's list with a gap where a statistic was removed, so that older quiz links still open the same maps
+const GONE = [1];
 const MIN_SET = 4, MAX_SET = 10;
-function setCode(ids) { return 'X' + ids.map(id => { const i = stats.indexOf(byId[id]); return ALPHA[i >> 5] + ALPHA[i & 31]; }).join(''); }
+function setCode(ids) { return 'X' + ids.map(id => { const i = slots.indexOf(byId[id]); return ALPHA[i >> 5] + ALPHA[i & 31]; }).join(''); }
 function setFromCode(code) {
   const n = (code.length - 1) / 2;
   if (code[0] !== 'X' || !Number.isInteger(n) || n < MIN_SET || n > MAX_SET) return null;
   const ids = [];
   for (let k = 1; k < code.length; k += 2) {
-    const a = ALPHA.indexOf(code[k]), b = ALPHA.indexOf(code[k + 1]), s = stats[a * 32 + b];
+    const a = ALPHA.indexOf(code[k]), b = ALPHA.indexOf(code[k + 1]), s = slots[a * 32 + b];
     if (a < 0 || b < 0 || !s || s.role !== 'answer' || ids.includes(s.id)) return null;
     ids.push(s.id);
   }
@@ -1226,9 +1228,10 @@ async function main() {
   deckgl = new deck.DeckGL({ container: 'map', initialViewState: homeView(),
     controller: { touchRotate: true, dragRotate: true },
     onHover: showTip, onClick: showTip, onViewStateChange: ({ viewState }) => { vs = viewState; } });
-  const meta = await getJSON('stats.json');
+  const meta = await getJSON('stats.json?v=2');   // v: raise it when a stat is removed, so no browser pairs an old list with this page
   cells = (await getJSON('cells.json')).cells;
   stats = meta.stats; stats.forEach(s => byId[s.id] = s);
+  slots = stats.slice(); GONE.forEach(i => slots.splice(i, 0, null));
   $('msg').remove();
   $('next').onclick = next;
   $('choices').addEventListener('click', e => { if (performance.now() - roundAt < 350) e.stopPropagation(); }, true);

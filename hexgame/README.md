@@ -30,7 +30,7 @@ python hexgame/build_petrol.py data <out>/petrol; python hexgame/build_closer.py
 ```
 
 Run them all: `score_stats.py` stops if a stat is missing. It also puts the stats in the order of `stat_order.json`.
-Made-set codes hold positions in that list, so never reorder it: add new stats at its end.
+Made-set codes hold positions in that list, so never reorder it: add new stats at its end, and replace a removed one with `null` (and add its place to `GONE` in `index.html`).
 
 The river game (`river/`: `build_rrc.py`, then `build_rrc_context.py` and `build_rrc_areas.py`) and `latlon/data.js`
 (`build_latlon.py`) have their own inputs, listed at the top of each script.
