@@ -13,7 +13,7 @@ lk_cols = ["postcode_ns","lat","long","live","usrtypind","ctry26cd","oa21cd","ls
   "ts067_total_all_usual_residents_aged_16_years_and_over","ts067_level_4_qualifications_and_above","ts067_no_qualifications",
   "ts021_total_all_usual_residents","ts021_white_english_welsh_scottish_northern_irish_or_british",
   "ts037_total_all_usual_residents","ts037_bad_health","ts037_very_bad_health",
-  "imd_index_of_multiple_deprivation_imd_score","voa_band_mean","voa_built_pre_1919_pct","voa_built_2009_on_pct",
+  "voa_band_mean","voa_built_pre_1919_pct","voa_built_2009_on_pct",
   "epc_lsoa_efficiency_median","epc_lsoa_floor_area_median","income_net_annual","lsoa_bev_share_pct","lsoa_cars_per_household",
   "gas_num_meters","bb_gigabit_availability_premises","radon_class","rent_pcm","msoa_jobs_per_resident"]
 ft_cols = ["postcode_ns","hp_price_1000m_w0","hp_change_1000m_w0_vs_w5","elevation_m","climate_rainfall_mm_avg",

@@ -15,7 +15,8 @@ d, data_dir = sys.argv[1], sys.argv[2]
 cty = sys.argv[3] if len(sys.argv) > 3 else None
 raw = max(glob.glob(os.path.join(data_dir, "1_raw", "fuel_finder", "fuel_finder_*.csv")))   # named by date and time
 when = dt.datetime.strptime(os.path.basename(raw)[12:-4], "%Y-%m-%d_%H%M")
-ASOF = f"as at {when.day} {when:%B %Y}"
+DAY = f"{when.day} {when:%B %Y}"   # "asof" in the JSON: the game shows it with the name and every value
+ASOF = f"as at {DAY}"
 STATS = [
     {"id": "e10_price", "col": "fuel_e10_mean_price_15min_drive", "name": "Average price of E10 petrol", "unit": "p a litre",
      "source": f"Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, {ASOF}"},
@@ -46,7 +47,7 @@ for st in STATS:
     s[(den.reindex(cells) / pop) < 0.5] = np.nan
     vals = [None if not math.isfinite(x) else round(float(x), 1) for x in s.values]
     have = [x for x in vals if x is not None]
-    m = {"id": st["id"], "name": st["name"], "unit": st["unit"], "source": st["source"], "role": "answer",
+    m = {"id": st["id"], "name": st["name"], "unit": st["unit"], "source": st["source"], "asof": DAY, "role": "answer",
          "dict": st["col"], "cells": len(have), "filled": 0, "min": min(have), "max": max(have),
          "median": float(np.median(have))}
     json.dump({**m, "values": vals}, open(os.path.join(d, f"{st['id']}.json"), "w", encoding="utf-8"), separators=(",", ":"))

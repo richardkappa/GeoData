@@ -1,5 +1,5 @@
 [
- "house_price", "deprivation", "elevation", "rainfall", "sunshine", "air_frost", "over_65", "no_car",
+ "house_price", null, "elevation", "rainfall", "sunshine", "air_frost", "over_65", "no_car",
  "oil_heating", "owned_outright", "degree", "work_from_home", "bad_health", "max_temp", "wind", "coast",
  "woodland", "no2", "aged_20s", "price_change_5y", "private_rent", "social_rent", "new_build", "epc",
  "cycle", "train", "ev", "rail_dist", "pubs", "takeaways", "radon", "collisions",

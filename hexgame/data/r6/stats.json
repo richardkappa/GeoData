@@ -17,30 +17,9 @@
     "work_from_home",
     "bad_health",
     "degree",
-    "deprivation",
     "ev",
-    "max_temp"
-   ]
-  },
-  {
-   "id": "deprivation",
-   "name": "Index of Multiple Deprivation score",
-   "unit": "score",
-   "source": "MHCLG English IMD 2025 (England only; Wales has its own index)",
-   "role": "decoy",
-   "cells": 3652,
-   "filled": 0,
-   "min": 2.9,
-   "max": 94.2,
-   "median": 16.4,
-   "regional": 0.18,
-   "similar": [
-    "bad_health",
-    "degree",
-    "ev",
-    "work_from_home",
-    "house_price",
-    "private_rent"
+    "max_temp",
+    "open_fires"
    ]
   },
   {
@@ -124,7 +103,7 @@
     "elevation",
     "wind",
     "mot_fail",
-    "deprivation"
+    "work_from_home"
    ]
   },
   {
@@ -226,10 +205,10 @@
    "similar": [
     "work_from_home",
     "bad_health",
-    "deprivation",
     "house_price",
     "ev",
-    "open_fires"
+    "open_fires",
+    "no_car"
    ]
   },
   {
@@ -249,8 +228,8 @@
     "house_price",
     "bad_health",
     "no_car",
-    "deprivation",
-    "open_fires"
+    "open_fires",
+    "takeaways"
    ]
   },
   {
@@ -267,11 +246,11 @@
    "regional": 0.25,
    "similar": [
     "work_from_home",
-    "deprivation",
     "degree",
     "house_price",
     "one_person",
-    "no_car"
+    "no_car",
+    "ev"
    ]
   },
   {
@@ -435,11 +414,11 @@
    "regional": 0.05,
    "similar": [
     "owned_outright",
-    "deprivation",
     "one_person",
     "no_car",
     "aged_20s",
-    "ev"
+    "ev",
+    "cycle"
    ]
   },
   {
@@ -560,12 +539,12 @@
    "median": 2.9,
    "regional": 0.36,
    "similar": [
-    "deprivation",
     "house_price",
     "no2",
     "motorway",
     "degree",
-    "work_from_home"
+    "work_from_home",
+    "bad_health"
    ]
   },
   {
@@ -1562,6 +1541,7 @@
    "name": "Average price of E10 petrol",
    "unit": "p a litre",
    "source": "Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, as at 24 December 2026",
+   "asof": "24 December 2026",
    "role": "answer",
    "dict": "fuel_e10_mean_price_15min_drive",
    "cells": 4082,
@@ -1584,6 +1564,7 @@
    "name": "Spread of E10 petrol prices nearby",
    "unit": "p a litre",
    "source": "Fuel Finder (DESNZ): standard deviation of E10 prices at the petrol stations within a 15-minute drive (3 or more), as at 24 December 2026",
+   "asof": "24 December 2026",
    "role": "answer",
    "dict": "fuel_e10_price_sd_15min_drive",
    "cells": 3899,

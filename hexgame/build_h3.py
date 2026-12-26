@@ -115,7 +115,6 @@ def ratio(num_cols, den_col, scale=100):
 
 S = [  # id, name, unit, decimals, source, function, higher_is
  ("house_price", "Typical house price", "£", -3, "HM Land Registry Price Paid, homes sold within 1 km, last 12 months", lambda: wmean("hp_price_1000m_w0", log=True, min_cover=0.15)),
- ("deprivation", "Index of Multiple Deprivation score", "score", 1, "MHCLG English IMD 2025 (England only; Wales has its own index)", lambda: wmean("imd_index_of_multiple_deprivation_imd_score")),
  ("elevation", "Height above sea level", "m", 0, "OS Terrain 50, at each postcode", lambda: wmean("elevation_m")),
  ("rainfall", "Annual rainfall", "mm", 0, "Met Office HadUK-Grid, 2023-2025 average", lambda: wmean("climate_rainfall_mm_avg")),
  ("sunshine", "Annual sunshine hours", "hours", 0, "Met Office HadUK-Grid, 2023-2025 average", lambda: wmean("climate_sunshine_hours_avg")),
@@ -178,10 +177,10 @@ def fill_gaps(s, rings=2):
             if len(vals) >= 2: s[c] = float(np.mean(vals))
     return s
 
-NO_FILL = {"deprivation", "fires", "trees", "green_belt", "road_noise", "dwelling_fires"}   # England only: Wales stays blank rather than invented
+NO_FILL = {"fires", "trees", "green_belt", "road_noise", "dwelling_fires"}   # England only: Wales stays blank rather than invented
 # Everything can be a daily answer except these, which only appear as decoys
-# (England only with no Welsh equivalent, or near-copies of population density).
-DECOY_ONLY = {"deprivation", "road_density", "no_car", "no2", "epc"}  # last three: near-copies of density (Richard, 10 Dec; oil heating back as an answer at his request)
+# (near-copies of population density).
+DECOY_ONLY = {"road_density", "no_car", "no2", "epc"}  # near-copies of density (Richard, 10 Dec; oil heating back as an answer at his request)
 os.makedirs(os.path.join(out_dir, f"r{RES}"), exist_ok=True)
 json.dump({"res": RES, "min_pop": MIN_POP, "cells": list(cells.index)},
           open(os.path.join(out_dir, f"r{RES}", "cells.json"), "w"), separators=(",", ":"))
