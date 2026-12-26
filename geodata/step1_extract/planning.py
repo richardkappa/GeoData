@@ -54,10 +54,7 @@ def repd(settings, params):
     # a solar farm is ground-mounted (or floating); rooftop arrays are kept apart
     solar = df["tech"] == "solar"
     df.loc[solar, "tech"] = np.where(mount[solar].str.contains("Ground|Floating"), "solar_farm", "solar_roof")
-    ni = df["country"] == "Northern Ireland"            # NI sites use Irish Grid coordinates
-    if ni.any():
-        e, n = io.bng_from_irish(df.loc[ni, "easting"].to_numpy(), df.loc[ni, "northing"].to_numpy())
-        df.loc[ni, "easting"], df.loc[ni, "northing"] = e, n
+    # every site, Northern Ireland included, is given in British National Grid
     df = df[df["easting"].between(0, 700000) & df["northing"].between(0, 1300000)]
     io.write_table(pa.Table.from_pandas(df, preserve_index=False), out, meta={"source": att["url"]})
     return [out]

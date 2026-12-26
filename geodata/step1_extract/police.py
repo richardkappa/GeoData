@@ -1,6 +1,7 @@
 """data.police.uk street-level crime, outcomes and stop & search.
 
-Set the period with ``start``/``end`` (``YYYY-MM``; ``end: latest``). Each
+Set the period with ``start``/``end`` (``YYYY-MM``; ``end: latest``, the
+newest month every force has filed: up to 3 newer ones are left out). Each
 monthly archive (``/data/archive/<YYYY-MM>.zip``, ~1.7 GB) holds 36 months for
 every force, so a period inside the last three years needs one download and
 longer histories need one extra archive per further 36 months. Outputs:
@@ -109,14 +110,34 @@ def _period(params, latest: str) -> list[str]:
     return month_range(start_m, end_m)
 
 
-def _fresh(path, months) -> bool:
+def _settled(z: zipfile.ZipFile, latest: str, max_back: int = 3) -> str:
+    """The newest month (at most ``max_back`` before ``latest``) with street crime from every force that sent some
+    in the 3 months before it: the newest archive is often missing a force or two."""
+    sent: dict[str, set[str]] = {}
+    for i in z.infolist():
+        if i.filename.endswith("-street.csv") and i.file_size > 1000:      # more than a header line
+            month, name = i.filename.split("/", 1)
+            sent.setdefault(month, set()).add(name.split("-", 2)[2])
+    for back in range(max_back + 1):
+        m = add_months(latest, -back)
+        before = set().union(*(sent.get(add_months(m, -k), set()) for k in (1, 2, 3)))
+        late = before - sent.get(m, set())
+        if not late:
+            return m
+        log.info("police: %s left out, not yet filed by %s", m,
+                 ", ".join(sorted(n.removesuffix("-street.csv") for n in late)))
+    log.warning("police: a force has filed nothing for over %d months: keeping %s", max_back, latest)
+    return latest
+
+
+def _fresh(path, request) -> bool:
     import json
     import pyarrow.parquet as pq
     if not path.exists():
         return False
     md = pq.read_schema(path).metadata or {}
     try:
-        return json.loads(md.get(b"geodata", b"{}")).get("months") == months
+        return json.loads(md.get(b"geodata", b"{}")).get("request") == request
     except ValueError:
         return False
 
@@ -126,19 +147,27 @@ def _fresh(path, months) -> bool:
 def police(settings, params):
     out_dir = settings.out("police")
     latest = dl.get_json(DATES)[0]["date"]
-    months = _period(params, latest)
+    request = {"start": params.get("start"), "end": str(params.get("end", "latest")),
+               "months": params.get("months"), "published": latest}
     datasets = params.get("datasets", ["street", "stop-and-search"])
     targets = {"street": out_dir / "crimes.parquet", "stop-and-search": out_dir / "stop_and_search.parquet",
                "outcomes": out_dir / "outcomes.parquet"}
     targets = {k: v for k, v in targets.items() if k in datasets}
     agg_path = out_dir / "crimes_lsoa_month.parquet"
-    if not (settings.reprocess or settings.force) and all(_fresh(p, months) for p in targets.values()):
-        log.info("police outputs already cover %s .. %s", months[0], months[-1])
+    if not (settings.reprocess or settings.force) and all(_fresh(p, request) for p in targets.values()):
+        log.info("police outputs are already from the %s release", latest)
         return list(targets.values()) + ([agg_path] if "street" in targets else [])
 
     import re
     html = dl.get_text("https://data.police.uk/data/archive/")
     available = sorted(set(re.findall(r"archive/(\d{4}-\d{2})\.zip", html)))
+    newest = latest
+    if request["end"] == "latest":
+        zpath = dl.download(ARCHIVE.format(v=latest), settings.raw("police") / f"police_{latest}.zip",
+                            force=settings.force, timeout=max(settings.timeout, 600))
+        with zipfile.ZipFile(zpath) as z:
+            newest = _settled(z, latest)
+    months = _period(params, newest)
     plan = _plan_archives(months, available, latest)
     log.info("police  %s .. %s (%d months) from archive(s) %s", months[0], months[-1], len(months),
              ", ".join(plan))
@@ -146,7 +175,7 @@ def police(settings, params):
     parts: dict[str, list[pa.Table]] = {ds: [] for ds in targets}
     for arc, arc_months in plan.items():
         zpath = dl.download(ARCHIVE.format(v=arc), settings.raw("police") / f"police_{arc}.zip",
-                            force=settings.force, timeout=max(settings.timeout, 600))
+                            force=settings.force and arc != latest, timeout=max(settings.timeout, 600))
         with zipfile.ZipFile(zpath) as z:
             names = z.namelist()
             for ds in targets:
@@ -159,7 +188,7 @@ def police(settings, params):
             zpath.unlink(missing_ok=True)
 
     outs = []
-    meta = {"months": months, "start": months[0], "end": months[-1], "archives": list(plan)}
+    meta = {"months": months, "start": months[0], "end": months[-1], "archives": list(plan), "request": request}
     for ds, out in targets.items():
         if not parts[ds]:
             log.warning("police: no %s data for %s .. %s", ds, months[0], months[-1])

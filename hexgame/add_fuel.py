@@ -1,4 +1,4 @@
-"""Add petrol prices to the hex game (Fuel Finder CSV of 14 Dec 2026): the average E10 price of the petrol stations
+"""Add petrol prices to the hex game (the newest Fuel Finder CSV): the average E10 price of the petrol stations
 within a 15-minute drive, and their spread (standard deviation), resident-weighted per hexagon the way build_h3.py
 does it (columns fuel_e10_mean_price_15min_drive and fuel_e10_price_sd_15min_drive from 03_features.py).
 
@@ -8,12 +8,14 @@ New stats go at the end of stats.json (made-set codes index its list); rerunning
 With a counties folder, also adds them to counties/values.json (resident-weighted, as build_la.py does).
 Run score_stats.py afterwards.
 """
-import json, math, os, sys
+import datetime as dt, glob, json, math, os, sys
 import h3, numpy as np, pandas as pd
 
 d, data_dir = sys.argv[1], sys.argv[2]
 cty = sys.argv[3] if len(sys.argv) > 3 else None
-ASOF = "as at 14 December 2026"
+raw = max(glob.glob(os.path.join(data_dir, "1_raw", "fuel_finder", "fuel_finder_*.csv")))   # named by date and time
+when = dt.datetime.strptime(os.path.basename(raw)[12:-4], "%Y-%m-%d_%H%M")
+ASOF = f"as at {when.day} {when:%B %Y}"
 STATS = [
     {"id": "e10_price", "col": "fuel_e10_mean_price_15min_drive", "name": "Average price of E10 petrol", "unit": "p a litre",
      "source": f"Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, {ASOF}"},
@@ -75,6 +77,9 @@ if cty:   # counties: same weights as build_la.py (residents = hexagon density x
         lst = [None if not math.isfinite(x) else round(float(x), 1) for x in r.values]
         h = [x for x in lst if x is not None]
         vj["values"][sid] = lst
-        vj["stats"] = [t for t in vj["stats"] if t["id"] != sid] + [{"id": sid, "areas": len(h), "min": min(h), "max": max(h), "median": float(np.median(h))}]
+        m = {"id": sid, "areas": len(h), "min": min(h), "max": max(h), "median": float(np.median(h))}
+        ids = [t["id"] for t in vj["stats"]]
+        if sid in ids: vj["stats"][ids.index(sid)] = m
+        else: vj["stats"].append(m)
         print("counties", sid, len(h), "of", len(areas), "min", min(h), "max", max(h))
     json.dump(vj, open(os.path.join(cty, "values.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

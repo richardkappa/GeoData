@@ -108,9 +108,7 @@ derived:
     uses: [dist_waitrose_m, dist_booths_m]
 
 # --- featured maps on the index page (links straight to a view) ---------------
-# police.uk has no data from Greater Manchester Police (its 10 boroughs): crime variables are blanked
-# there (`blank_where`) rather than shown as zero
-police_gaps: &no_gmp {lad26cd: [E08000001, E08000002, E08000003, E08000004, E08000005, E08000006, E08000007, E08000008, E08000009, E08000010]}
+# crime variables are blank where police.uk has no full data: worked out in step 3 (step3_features/police_cover.py)
 
 featured:
   - {title: England and Wales statistics map game, href: hexgame/, always: true,   # always: show even though it isn't built here
@@ -200,23 +198,23 @@ minimaps:
     hp_change_1000m_w0_vs_w5:                     House price change over 5 years (fraction)
     lr_median_price:                              Median sale price in the postcode (£)
     imd_index_of_multiple_deprivation_imd_score:  Deprivation score (IMD 2025, England; higher = more deprived)
-    crimes_per_1000_residents_1km:                {label: 'Crimes within 1 km per 1,000 residents (England and Wales)', countries: [E, W], blank_where: *no_gmp}
+    crimes_per_1000_residents_1km:                {label: 'Crimes within 1 km per 1,000 residents (England and Wales)', countries: [E, W]}
     bb_gigabit_availability_premises:             Gigabit broadband available (% of premises)
     gas_median_cons_kwh:                          Median household gas use (kWh / year)
     walk_rail_stations_min:                       {label: Walking time to nearest railway station (minutes), countries: [E, W, S]}
     walk_gp_practices_min:                        {label: Walking time to nearest GP practice (minutes; England and Wales), countries: [E, W]}
     rail_stations_within_15min_walk:              {label: Railway stations within a 15-minute walk, countries: [E, W, S]}
-    walk_takeaways_min:                           Walking time to nearest takeaway (minutes)
+    walk_takeaways_min:                           {label: 'Walking time to nearest takeaway (minutes)', countries: [E, W, S]}
     collisions_ksi_per_1000_res_yr_nbhd_2step:    {label: 'Fatal or serious collisions per 1,000 residents per year (LSOAs within 2 boundaries)', countries: [E, W]}
     collisions_within_30min_drive:                {label: Road collisions within a 30-minute drive (2021-25), countries: [E, W, S]}
     takeaways_within_30min_drive:                 {label: Takeaways within a 30-minute drive, countries: [E, W, S]}
-    burglaries_within_30min_drive:                {label: Burglaries within a 30-minute drive (England and Wales), countries: [E, W], blank_where: *no_gmp}
-    vehicle_crimes_within_30min_drive:            {label: Vehicle crimes within a 30-minute drive (England and Wales), countries: [E, W], blank_where: *no_gmp}
+    burglaries_within_30min_drive:                {label: Burglaries within a 30-minute drive (England and Wales), countries: [E, W]}
+    vehicle_crimes_within_30min_drive:            {label: Vehicle crimes within a 30-minute drive (England and Wales), countries: [E, W]}
     population_within_30min_drive:                {label: People living within a 30-minute drive, countries: [E, W, S]}
     collisions_within_30min_drive_per_1000_people: {label: 'Road collisions within a 30-minute drive per 1,000 people within it', countries: [E, W, S]}
     takeaways_within_30min_drive_per_10000_people: {label: 'Takeaways within a 30-minute drive per 10,000 people within it', countries: [E, W, S]}
-    burglaries_within_30min_drive_per_1000_people: {label: 'Burglaries within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W], blank_where: *no_gmp}
-    vehicle_crimes_within_30min_drive_per_1000_people: {label: 'Vehicle crimes within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W], blank_where: *no_gmp}
+    burglaries_within_30min_drive_per_1000_people: {label: 'Burglaries within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W]}
+    vehicle_crimes_within_30min_drive_per_1000_people: {label: 'Vehicle crimes within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W]}
     fires_within_30min_drive:                     {label: Fires a year within a 30-minute drive (England and Scotland), countries: [E, S]}
     income_net_bhc:                               {label: 'Household income after tax, adjusted for size (£ a year; MSOA; England and Wales)', countries: [E, W]}
     air_no2_ugm3:                                 Nitrogen dioxide, annual mean (µg/m³, 2024)
@@ -224,23 +222,23 @@ minimaps:
     share_trees_outside_woodland_500m:            {label: 'Land under trees outside woodland within 500 m (share; England)', countries: [E]}
     walk_swimming_pools_min:                      {label: 'Walking time to nearest public swimming pool (minutes; England; Sport England)', countries: [E]}
     lsoa_plugin_share_pct:                        Plug-in vehicles in the LSOA (% of licensed vehicles)
-    dist_greenspace_m:                            Distance to nearest greenspace (m; 0 = inside)
+    dist_greenspace_m:                            {label: 'Distance to nearest greenspace (m; 0 = inside)', countries: [E, W, S]}
     dist_coast_m:                                 Distance to the coast (m)
     climate_rainfall_mm_avg:                      Annual rainfall, 2023-25 average (mm)
     climate_sunshine_hours_avg:                   Annual sunshine, 2023-25 average (hours)
     climate_temp_mean_c_avg:                      Mean temperature, 2023-25 average (°C)
-    uprn_count:                                   Addresses in the postcode
+    uprn_count:                                   {label: 'Addresses in the postcode', countries: [E, W, S]}
     # energy and fuel (added December 2026)
     gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
     dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
-    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
-    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 24 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 24 Dec 2026)'
     dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
     dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
     dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
-    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
   size_m: 5000
   columns: 4                 # maps per row in the gallery
   dpi: 110
@@ -359,26 +357,26 @@ cartograms:
     # people, prices, deprivation
     hp_price_1000m_w0:                            Typical house price, latest 12 months (£)
     imd_index_of_multiple_deprivation_imd_score:  Deprivation score (IMD 2025, England)
-    uprn_count:                                   {label: Addresses, agg: sum}
+    uprn_count:                                   {label: Addresses, agg: sum, countries: [E, W, S]}
     # change maps (blue = fall, red = rise)
     hp_change_1000m_w0_vs_w1:                     {label: House price change over 1 year (fraction), scale: diverging}
     hp_change_1000m_w0_vs_w3:                     {label: House price change over 3 years (fraction), scale: diverging}
     hp_change_1000m_w0_vs_w5:                     {label: House price change over 5 years (fraction), scale: diverging}
-    crime_change_12m_total:                       {label: 'Change in recorded crime, latest 12 months vs previous 12 (fraction)', scale: diverging, blank_where: *no_gmp}
+    crime_change_12m_total:                       {label: 'Change in recorded crime, latest 12 months vs previous 12 (fraction)', scale: diverging}
     climate_temp_change_2025_c:                   {label: 2025 mean temperature vs 2023-24 (°C), scale: diverging}
     temp_anomaly_c:                               {label: 'Climate change: 2023-25 mean temperature vs 1991-2020 (°C)', scale: diverging}
     rain_anomaly:                                 {label: 'Climate change: 2023-25 rainfall vs 1991-2020 (fraction)', scale: diverging}
     # hot spots adjusted for population
-    crimes_per_1000_residents_1km:                {label: 'Crimes within 1 km per 1,000 residents (England and Wales)', countries: [E, W], blank_where: *no_gmp}
-    violent_crime_per_1000_residents_1km:         {label: 'Violent crime within 1 km per 1,000 residents', blank_where: *no_gmp}
-    burglary_per_100_households_1km:              {label: 'Burglaries within 1 km per 100 households', blank_where: *no_gmp}
+    crimes_per_1000_residents_1km:                {label: 'Crimes within 1 km per 1,000 residents (England and Wales)', countries: [E, W]}
+    violent_crime_per_1000_residents_1km:         {label: 'Violent crime within 1 km per 1,000 residents'}
+    burglary_per_100_households_1km:              {label: 'Burglaries within 1 km per 100 households'}
     collisions_per_1000_residents_1km:            {label: 'Road collisions within 1 km per 1,000 residents (England and Wales)', countries: [E, W]}
     takeaways_per_10000_residents_1km:            Takeaways within 1 km per 10,000 residents
     # travel times (access)
     walk_rail_stations_min:                       {label: Walking time to nearest railway station (minutes), countries: [E, W, S]}
     walk_gp_practices_min:                        {label: Walking time to nearest GP practice (minutes; England and Wales), countries: [E, W]}
-    walk_supermarkets_min:                        Walking time to nearest supermarket (minutes)
-    walk_takeaways_min:                           Walking time to nearest takeaway (minutes)
+    walk_supermarkets_min:                        {label: 'Walking time to nearest supermarket (minutes)', countries: [E, W, S]}
+    walk_takeaways_min:                           {label: 'Walking time to nearest takeaway (minutes)', countries: [E, W, S]}
     rail_stations_within_15min_walk:              {label: Railway stations within a 15-minute walk, countries: [E, W, S]}
     # supermarkets by brand (GEOLYTIX Retail Points; Great Britain)
     dist_grocery_stores_m:                        {label: 'Distance to the nearest grocery store or supermarket (m; GEOLYTIX)', countries: [E, W, S]}
@@ -405,21 +403,21 @@ cartograms:
     collisions_ksi_per_1000_res_yr_nbhd_2step:    {label: 'Fatal or serious collisions per 1,000 residents per year (LSOAs within 2 boundaries)', countries: [E, W]}
     collisions_within_30min_drive:                {label: Road collisions within a 30-minute drive (2021-25), countries: [E, W, S]}
     takeaways_within_30min_drive:                 {label: Takeaways within a 30-minute drive, countries: [E, W, S]}
-    burglaries_within_30min_drive:                {label: Burglaries within a 30-minute drive (England and Wales), countries: [E, W], blank_where: *no_gmp}
-    vehicle_crimes_within_30min_drive:            {label: Vehicle crimes within a 30-minute drive (England and Wales), countries: [E, W], blank_where: *no_gmp}
+    burglaries_within_30min_drive:                {label: Burglaries within a 30-minute drive (England and Wales), countries: [E, W]}
+    vehicle_crimes_within_30min_drive:            {label: Vehicle crimes within a 30-minute drive (England and Wales), countries: [E, W]}
     population_within_30min_drive:                {label: People living within a 30-minute drive, countries: [E, W, S]}
     collisions_within_30min_drive_per_1000_people: {label: 'Road collisions within a 30-minute drive per 1,000 people within it', countries: [E, W, S]}
     takeaways_within_30min_drive_per_10000_people: {label: 'Takeaways within a 30-minute drive per 10,000 people within it', countries: [E, W, S]}
-    burglaries_within_30min_drive_per_1000_people: {label: 'Burglaries within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W], blank_where: *no_gmp}
-    vehicle_crimes_within_30min_drive_per_1000_people: {label: 'Vehicle crimes within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W], blank_where: *no_gmp}
+    burglaries_within_30min_drive_per_1000_people: {label: 'Burglaries within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W]}
+    vehicle_crimes_within_30min_drive_per_1000_people: {label: 'Vehicle crimes within a 30-minute drive per 1,000 people within it (England and Wales)', countries: [E, W]}
     # rates per head for each area: points (named under `points:` in config/3_features.yaml) placed on their
     # nearest postcode, summed over the area and divided by its residents / households / addresses
-    rate_collisions:        {rate: collisions, per: residents, scale: 1000, label: 'Road collisions per 1,000 residents (2021-25)'}
-    rate_collisions_ksi:    {rate: collisions_ksi, per: residents, scale: 1000, label: 'Fatal or serious road collisions per 1,000 residents (2021-25)'}
-    rate_crimes:            {rate: crimes, per: residents, scale: 1000, countries: [E, W], label: 'Recorded crime per 1,000 residents (24 months; England and Wales)', blank_where: *no_gmp}
-    rate_burglary:          {rate: burglary, per: households, scale: 100, countries: [E, W], label: 'Burglaries per 100 households (24 months; England and Wales)', blank_where: *no_gmp}
-    rate_vehicle_crime:     {rate: vehicle_crime, per: residents, scale: 1000, countries: [E, W], label: 'Vehicle crime per 1,000 residents (24 months; England and Wales)', blank_where: *no_gmp}
-    rate_antisocial:        {rate: antisocial, per: residents, scale: 1000, countries: [E, W], label: 'Anti-social behaviour per 1,000 residents (24 months; England and Wales)', blank_where: *no_gmp}
+    rate_collisions:        {rate: collisions, per: residents, scale: 1000, countries: [E, W, S], label: 'Road collisions per 1,000 residents (2021-25)'}
+    rate_collisions_ksi:    {rate: collisions_ksi, per: residents, scale: 1000, countries: [E, W, S], label: 'Fatal or serious road collisions per 1,000 residents (2021-25)'}
+    rate_crimes:            {rate: crimes, per: residents, scale: 1000, countries: [E, W], label: 'Recorded crime per 1,000 residents (24 months; England and Wales)'}
+    rate_burglary:          {rate: burglary, per: households, scale: 100, countries: [E, W], label: 'Burglaries per 100 households (24 months; England and Wales)'}
+    rate_vehicle_crime:     {rate: vehicle_crime, per: residents, scale: 1000, countries: [E, W], label: 'Vehicle crime per 1,000 residents (24 months; England and Wales)'}
+    rate_antisocial:        {rate: antisocial, per: residents, scale: 1000, countries: [E, W], label: 'Anti-social behaviour per 1,000 residents (24 months; England and Wales)'}
     rate_takeaways:         {rate: takeaways, per: residents, scale: 10000, label: 'Takeaways per 10,000 residents'}
     rate_pubs_bars:         {rate: pubs_bars, per: residents, scale: 10000, label: 'Pubs and bars per 10,000 residents'}
     rate_gp_practices:      {rate: gp_practices, per: residents, scale: 10000, countries: [E, W], label: 'GP practices per 10,000 residents (England and Wales)'}
@@ -468,15 +466,15 @@ cartograms:
     gas_median_cons_kwh:                          Median household gas use (kWh / year)
     electricity_median_cons_kwh:                  Median household electricity use (kWh / year)
     # environment and risk
-    risk_index:                                   'Environmental risk index (0-5: radon, shrink-swell, landslide, low-lying by a river, high flood risk)'
-    flood_high_cnt:                               Properties at high flood risk (EA, England)
+    risk_index:                                   {label: 'Environmental risk index (0-5: radon, shrink-swell, landslide, low-lying by a river, high flood risk; England)', countries: [E]}
+    flood_high_cnt:                               {label: 'Properties at high flood risk (EA, England)', countries: [E]}
     radon_class:                                  Radon potential class (1-6)
     dist_coast_m:                                 Distance to the coast (m)
     elevation_m:                                  Height above sea level (m)
     quakes_m2_within_50km:                        'Earthquakes of magnitude 2 or more within 50 km (1980 to date; BGS)'
     quake_max_ml_within_50km:                     'Largest earthquake on record within 50 km (magnitude ML, since 1382; BGS)'
     dist_quake_m4_m:                              'Distance to the nearest magnitude 4+ earthquake on record (m; BGS)'
-    share_greenspace_500m:                        Greenspace within 500 m (share of area)
+    share_greenspace_500m:                        {label: 'Greenspace within 500 m (share of area)', countries: [E, W, S]}
     # climate
     climate_rainfall_mm_avg:                      Annual rainfall, 2023-25 average (mm)
     climate_sunshine_hours_avg:                   Annual sunshine, 2023-25 average (hours)
@@ -519,14 +517,14 @@ cartograms:
     # energy and fuel (added December 2026)
     gas_grid_pct:                                 {label: 'Homes with mains gas (%: gas meters per electricity meter; DESNZ 2024)', countries: [E, W, S]}
     dist_fuel_stations_m:                         Distance to the nearest petrol station (m; Fuel Finder)
-    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 14 Dec 2026)'
-    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 14 Dec 2026)'
+    nearest_fuel_e10_price:                       'E10 petrol price at the nearest petrol station (pence a litre; Fuel Finder, 24 Dec 2026)'
+    fuel_e10_mean_price_5km:                      'Average E10 petrol price within 5 km (pence a litre; Fuel Finder, 24 Dec 2026)'
     dist_energy_from_waste_m:                     'Distance to the nearest energy-from-waste incinerator, built or consented (m; REPD)'
     dist_landfill_gas_m:                          'Distance to the nearest landfill gas power site, built or consented (m; REPD)'
     dist_battery_storage_m:                       'Distance to the nearest battery storage site, built or consented (m; REPD)'
-    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
-    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 14 Dec 2026)', countries: [E, W, S]}
+    fuel_stations_within_15min_drive:             {label: 'Petrol stations within a 15-minute drive (Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_mean_price_15min_drive:              {label: 'Average E10 petrol price within a 15-minute drive (pence a litre; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
+    fuel_e10_price_sd_15min_drive:                {label: 'Spread of E10 petrol prices within a 15-minute drive (standard deviation, pence; Fuel Finder, 24 Dec 2026)', countries: [E, W, S]}
     rate_fuel_stations:          {rate: fuel_stations, per: residents, scale: 10000, label: 'Petrol stations per 10,000 residents (Fuel Finder)'}
     # homes: heating, solar and glazing from energy certificates (latest per home, the postcode's LSOA; added December 2026)
     epc_lsoa_heat_pump_pct:       {label: 'Homes heated by a heat pump (%, EPC; England and Wales)', countries: [E, W]}
@@ -601,8 +599,8 @@ choropleths:
     variables:
       hp_price_1000m_w0:                           {label: house price, short: house prices}
       imd_index_of_multiple_deprivation_imd_score: {label: deprivation, short: deprivation}
-      crimes_per_1000_residents_1km:               {label: crime rate, short: crime, countries: [E, W], blank_where: *no_gmp}
-      share_built_up_2km:                          {label: built-up share, short: urban}
+      crimes_per_1000_residents_1km:               {label: crime rate, short: crime, countries: [E, W]}
+      share_built_up_2km:                          {label: built-up share, short: urban, countries: [E, W, S]}
       bb_gigabit_availability_premises:            {label: gigabit broadband, short: gigabit broadband}
       walk_rail_stations_min:                      {label: walk to station, short: walk to station, countries: [E, W, S]}
       drive_hospitals_ae_min:                      {label: drive to A&E, short: drive to A&E, countries: [E]}

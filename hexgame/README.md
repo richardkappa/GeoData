@@ -23,5 +23,14 @@ python hexgame/extract_slim.py; python hexgame/extract_extra.py; python hexgame/
 python hexgame/build_h3.py data/game_h3/postcodes_slim.parquet <out> 6 500
 python hexgame/add_geology.py <out>/r6 data; python hexgame/add_farming.py <out>/r6 data; python hexgame/add_names.py <out>/r6 data
 python hexgame/build_la.py <out>/r6 data <out>/counties counties; python hexgame/add_booths.py <out>/r6 data <out>/counties
+python hexgame/add_earthquakes.py <out>/r6 data; python hexgame/add_unused.py <out>/r6 data
+python hexgame/add_fuel.py <out>/r6 data <out>/counties; python hexgame/add_county_values.py <out>/r6 <out>/counties
 python hexgame/score_stats.py <out>/r6
+python hexgame/build_petrol.py data <out>/petrol; python hexgame/build_closer.py data/1_extract <out>/closer
 ```
+
+Run them all: `score_stats.py` stops if a stat is missing. It also puts the stats in the order of `stat_order.json`.
+Made-set codes hold positions in that list, so never reorder it: add new stats at its end.
+
+The river game (`river/`: `build_rrc.py`, then `build_rrc_context.py` and `build_rrc_areas.py`) and `latlon/data.js`
+(`build_latlon.py`) have their own inputs, listed at the top of each script.

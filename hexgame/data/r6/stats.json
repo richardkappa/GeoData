@@ -8,9 +8,9 @@
    "source": "HM Land Registry Price Paid, homes sold within 1 km, last 12 months",
    "role": "answer",
    "cells": 4098,
-   "filled": 518,
-   "min": 87000,
-   "max": 1083000,
+   "filled": 511,
+   "min": 82000,
+   "max": 1286000,
    "median": 300000.0,
    "regional": 0.45,
    "similar": [
@@ -407,18 +407,18 @@
    "source": "HM Land Registry Price Paid, homes sold within 1 km",
    "role": "answer",
    "cells": 4097,
-   "filled": 544,
-   "min": -37.6,
-   "max": 135.7,
-   "median": 9.3,
-   "regional": 0.18,
+   "filled": 540,
+   "min": -60.3,
+   "max": 101.3,
+   "median": 8.9,
+   "regional": 0.19,
    "similar": [
     "quakes",
     "sunshine",
     "coal",
     "fires",
     "car_age",
-    "e10_price"
+    "quake_m4_dist"
    ]
   },
   {
@@ -959,12 +959,12 @@
    "median": 14.9,
    "regional": 0.1,
    "similar": [
-    "e10_price",
     "heat_pumps",
     "open_fires",
     "coal",
     "oil_heating",
-    "quakes"
+    "quakes",
+    "e10_price"
    ]
   },
   {
@@ -1057,6 +1057,7 @@
    "unit": "%",
    "source": "BGS Geology 625k bedrock, share of the hexagon's land (limestone, dolomite and oolite, not chalk)",
    "role": "answer",
+   "dict": "bgs_geology",
    "cells": 4100,
    "filled": 0,
    "min": 0.0,
@@ -1070,8 +1071,7 @@
     "elevation",
     "air_frost",
     "no2"
-   ],
-   "dict": "bgs_geology"
+   ]
   },
   {
    "id": "slate",
@@ -1079,6 +1079,7 @@
    "unit": "%",
    "source": "BGS Geology 625k bedrock, share of the hexagon's land (Cambrian to Devonian mudstone and pelite: the slate belts of Wales, the Lake District and Cornwall)",
    "role": "answer",
+   "dict": "bgs_geology",
    "cells": 4100,
    "filled": 0,
    "min": 0.0,
@@ -1092,8 +1093,7 @@
     "radon",
     "rainfall",
     "cattle"
-   ],
-   "dict": "bgs_geology"
+   ]
   },
   {
    "id": "clay",
@@ -1101,6 +1101,7 @@
    "unit": "%",
    "source": "BGS Geology 625k bedrock, share of the hexagon's land (London, Oxford, Kimmeridge, Gault and other clay formations)",
    "role": "answer",
+   "dict": "bgs_geology",
    "cells": 4100,
    "filled": 0,
    "min": 0.0,
@@ -1114,8 +1115,7 @@
     "snow",
     "cattle",
     "quakes"
-   ],
-   "dict": "bgs_geology"
+   ]
   },
   {
    "id": "wheat",
@@ -1123,6 +1123,7 @@
    "unit": "%",
    "source": "RPA Crop Map of England 2025, share of the hexagon's land (England only)",
    "role": "answer",
+   "dict": "pct_wheat",
    "cells": 3672,
    "filled": 0,
    "min": 0.0,
@@ -1136,8 +1137,7 @@
     "sugar_beet",
     "national_park",
     "leasehold"
-   ],
-   "dict": "pct_wheat"
+   ]
   },
   {
    "id": "sugar_beet",
@@ -1145,6 +1145,7 @@
    "unit": "%",
    "source": "RPA Crop Map of England 2025, share of the hexagon's land (England only)",
    "role": "answer",
+   "dict": "pct_sugar_beet",
    "cells": 3672,
    "filled": 0,
    "min": 0.0,
@@ -1158,8 +1159,7 @@
     "leasehold",
     "elevation",
     "trees"
-   ],
-   "dict": "pct_sugar_beet"
+   ]
   },
   {
    "id": "cereals",
@@ -1167,6 +1167,7 @@
    "unit": "%",
    "source": "June farm surveys by council (England 2025, Wales 2019), averaged over the hexagon's land",
    "role": "answer",
+   "dict": "farm_cereals_pct",
    "cells": 3941,
    "filled": 0,
    "min": 0.0,
@@ -1180,8 +1181,7 @@
     "cattle",
     "national_park",
     "sunshine"
-   ],
-   "dict": "farm_cereals_pct"
+   ]
   },
   {
    "id": "cattle",
@@ -1189,6 +1189,7 @@
    "unit": "per km²",
    "source": "June farm surveys by council (England 2025, Wales 2019), averaged over the hexagon's land",
    "role": "answer",
+   "dict": "farm_cattle_per_km2",
    "cells": 3987,
    "filled": 0,
    "min": 0.0,
@@ -1202,8 +1203,7 @@
     "sunshine",
     "no2",
     "max_temp"
-   ],
-   "dict": "farm_cattle_per_km2"
+   ]
   },
   {
    "id": "coal",
@@ -1221,8 +1221,8 @@
    "similar": [
     "fires",
     "sunshine",
-    "open_fires",
     "house_price",
+    "open_fires",
     "max_temp",
     "green_belt"
    ]
@@ -1503,7 +1503,7 @@
    "min": 0.0,
    "max": 83.4,
    "median": 8.1,
-   "regional": 0.25,
+   "regional": 0.26,
    "similar": [
     "road_density",
     "oil_heating",
@@ -1523,8 +1523,8 @@
    "cells": 4100,
    "filled": 0,
    "min": 0.0,
-   "max": 47.7,
-   "median": 7.5,
+   "max": 47.9,
+   "median": 7.4,
    "regional": 0.15,
    "similar": [
     "new_build",
@@ -1542,63 +1542,63 @@
    "source": "DfT STATS19 2021-25: share of collisions in the MSOA in darkness",
    "role": "answer",
    "dict": "msoa_collisions_dark_pct",
-   "cells": 4092,
+   "cells": 4093,
    "filled": 0,
    "min": 4.4,
    "max": 61.4,
-   "median": 26.1,
+   "median": 26.0,
    "regional": 0.08,
    "similar": [
     "no2",
     "over_65",
     "motorway",
     "owned_outright",
-    "mot_fail",
-    "aged_20s"
+    "aged_20s",
+    "mot_fail"
    ]
   },
   {
    "id": "e10_price",
    "name": "Average price of E10 petrol",
    "unit": "p a litre",
-   "source": "Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, as at 14 December 2026",
+   "source": "Fuel Finder (DESNZ): average E10 price at the petrol stations within a 15-minute drive, as at 24 December 2026",
    "role": "answer",
    "dict": "fuel_e10_mean_price_15min_drive",
    "cells": 4082,
    "filled": 0,
-   "min": 140.9,
-   "max": 184.2,
-   "median": 150.4,
+   "min": 139.8,
+   "max": 183.9,
+   "median": 148.3,
    "regional": 0.29,
    "similar": [
-    "fires",
     "house_price",
+    "fires",
     "e10_spread",
-    "takeaways",
     "work_from_home",
-    "max_temp"
+    "bad_health",
+    "takeaways"
    ]
   },
   {
    "id": "e10_spread",
    "name": "Spread of E10 petrol prices nearby",
    "unit": "p a litre",
-   "source": "Fuel Finder (DESNZ): standard deviation of E10 prices at the petrol stations within a 15-minute drive (3 or more), as at 14 December 2026",
+   "source": "Fuel Finder (DESNZ): standard deviation of E10 prices at the petrol stations within a 15-minute drive (3 or more), as at 24 December 2026",
    "role": "answer",
    "dict": "fuel_e10_price_sd_15min_drive",
-   "cells": 3895,
+   "cells": 3899,
    "filled": 0,
    "min": 0.0,
-   "max": 17.5,
+   "max": 16.5,
    "median": 3.9,
-   "regional": 0.14,
+   "regional": 0.16,
    "similar": [
     "motorway",
     "e10_price",
-    "road_noise",
     "no2",
+    "road_noise",
     "wind",
-    "coast"
+    "ev"
    ]
   }
  ]

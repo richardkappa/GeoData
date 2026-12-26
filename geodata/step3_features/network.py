@@ -103,12 +103,13 @@ def pa_concat(a, b):
 
 
 def nearest_via_network(g: RoadGraph, weight: np.ndarray, mask, tx, ty, px, py, *,
-                        hop_speed: float = 1.0, limit: float = np.inf):
+                        hop_speed: float = 1.0, limit: float = np.inf, max_hop_m: float = np.inf):
     """Network cost from each postcode (px, py) to the nearest target (tx, ty).
 
     ``weight`` is per-edge cost (metres or seconds). ``hop_speed`` converts the
     straight-line hops onto the network into the same unit (1 for metres,
-    metres-per-second for seconds).
+    metres-per-second for seconds). Postcodes and targets more than ``max_hop_m``
+    from a road junction are left out (blank), e.g. Northern Ireland, which has no road data.
     """
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -117,13 +118,20 @@ def nearest_via_network(g: RoadGraph, weight: np.ndarray, mask, tx, ty, px, py, 
     A = g.matrix(weight, mask, extra_nodes=1)
     src = g.n                                   # the virtual source node
     td, ti = g.snap(tx, ty)
-    # virtual edges src -> target node (cost of walking from the road to the target)
-    hop = coo_matrix((td / hop_speed + 1e-6, (np.full(len(ti), src), ti)), shape=A.shape).tocsr()
+    near = td <= max_hop_m
+    # virtual edges src -> target node (cost of walking from the road to the target): the nearest target of each
+    # node only, as a sparse matrix would add the costs of targets that share a junction
+    cost = np.full(g.n, np.inf)
+    np.minimum.at(cost, ti[near], td[near] / hop_speed + 1e-6)
+    at = np.flatnonzero(np.isfinite(cost))
+    if not len(at):
+        return np.full(len(px), np.nan)
+    hop = coo_matrix((cost[at], (np.full(len(at), src), at)), shape=A.shape).tocsr()
     A = (A + hop).tocsr()
     dist = dijkstra(A, directed=True, indices=src, limit=limit)
     pd, pi = g.snap(px, py)
     out = dist[pi] + pd / hop_speed
-    out[~np.isfinite(out)] = np.nan
+    out[~np.isfinite(out) | (pd > max_hop_m)] = np.nan
     return out
 
 

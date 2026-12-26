@@ -71,12 +71,15 @@ def _rate_counts(data_dir: Path, t: pa.Table, rates: dict) -> pa.Table:
     import yaml
     from scipy.spatial import cKDTree
     from ..config import REPO_ROOT
-    from ..step3_features.data import load_points
+    from ..step3_features import police_cover
+    from ..step3_features.data import Spine, load_points
     points = (yaml.safe_load(open(REPO_ROOT / "config" / "3_features.yaml", encoding="utf-8")) or {}).get("points", {})
     x = pc.cast(t["easting"], pa.float64()).to_numpy(zero_copy_only=False)
     y = pc.cast(t["northing"], pa.float64()).to_numpy(zero_copy_only=False)
     ok = np.isfinite(x) & np.isfinite(y)
     tree = cKDTree(np.column_stack([x[ok], y[ok]]))
+    cover = police_cover.load(data_dir / "3_features" / police_cover.TABLE) if "lad26cd" in t.column_names else None
+    here = Spine(None, x, y, t)
     rows = np.flatnonzero(ok)
     for c, spec in rates.items():
         name = spec["rate"]
@@ -84,8 +87,10 @@ def _rate_counts(data_dir: Path, t: pa.Table, rates: dict) -> pa.Table:
             log.warning("rate %s skipped: %s is not a named point dataset in config/3_features.yaml", c, name)
             continue
         wcol = spec.get("weight")           # sum a column (e.g. fires per area) instead of counting points
+        crimes = cover is not None and police_cover.is_police(points[name])
         try:
-            P = load_points(data_dir, points[name], None, columns=[wcol] if wcol else ())
+            P = load_points(data_dir, points[name], None, columns=[*([wcol] if wcol else []),
+                                                                   *(["falls_within"] if crimes else [])])
         except FileNotFoundError as e:
             log.warning("rate %s skipped: %s", c, e)
             continue
@@ -93,7 +98,11 @@ def _rate_counts(data_dir: Path, t: pa.Table, rates: dict) -> pa.Table:
              if wcol else np.ones(len(P.x)))
         d, i = tree.query(np.column_stack([P.x, P.y]), distance_upper_bound=2000, workers=-1)
         hit = np.isfinite(d)
+        if crimes:       # places police.uk has no full data for are blank, not low (police_cover.py)
+            hit &= police_cover.covered_points(cover, P, here, police_cover.crime_type(points[name]))
         cnt = np.bincount(rows[i[hit]], weights=w[hit], minlength=t.num_rows).astype("f8")
+        if crimes:
+            cnt[~cover.mask(t["lad26cd"], kind=police_cover.crime_type(points[name]))] = np.nan
         t = t.append_column(c, pa.array(cnt))
         log.info("rate %s: %s of %s %s placed on postcodes", c, f"{int(hit.sum()):,}", f"{len(P.x):,}", name)
     return t
@@ -119,6 +128,8 @@ def _postcode_table(data_dir: Path, codes: list[str], variables: dict) -> pa.Tab
     codes = [*codes, *(k for v in variables.values() for k in (v.get("blank_where") or {}) if k in lnames)]
     fnames = set(pq.read_schema(feat_f).names) if feat_f.exists() else set()
     rates = {c: v for c, v in variables.items() if v.get("rate")}
+    if rates and "lad26cd" in lnames:
+        codes = [*codes, "lad26cd"]          # police cover is by council
     want_cty = "cty_code" in codes and "cty_code" not in lnames   # ceremonial counties: placed from coordinates
     lcols = [POSTCODE_KEY, *(c for c in codes if c in lnames),
              *(c for c in ["uprn_count", "oa21cd", *POP_COLS.values()] if c in lnames),
@@ -226,7 +237,8 @@ def _aggregate(t: pa.Table, code_col: str, area_codes: list[str], variables: dic
                 out[c] = np.where(den >= float(spec.get("min_population", 100)),
                                   num / den * float(spec.get("scale", 1000)), np.nan)
         elif spec.get("agg") == "sum":
-            out[c] = np.bincount(g[has], weights=v[has], minlength=n)
+            out[c] = np.where(np.bincount(g[has], minlength=n) > 0,      # blank, not 0, where there is no data
+                              np.bincount(g[has], weights=v[has], minlength=n), np.nan)
         else:
             sw = np.bincount(g[has], weights=w[has], minlength=n)
             with np.errstate(invalid="ignore", divide="ignore"):

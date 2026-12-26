@@ -13,8 +13,8 @@ import pyarrow.parquet as pq
 
 from .. import io
 from ..postcode import POSTCODE_KEY
-from . import adjacency, nearest, network, terrain, trends
-from .data import Spine, load_geoms, load_points, load_spine
+from . import adjacency, nearest, network, police_cover, terrain, trends
+from .data import Points, Spine, load_geoms, load_points, load_spine
 from .grid import Grid, disc_cells, disc_sums
 
 log = logging.getLogger(__name__)
@@ -96,7 +96,26 @@ def _outside(sp, countries) -> np.ndarray | None:
 
 
 # ------------------------------------------------------------------ groups
-def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
+def _load_counted(data_dir, spec, full, cover, columns=(), bbox=None):
+    """load_points, less the crimes that police.uk gaps make incomparable (police_cover.py)."""
+    crimes = cover is not None and police_cover.is_police(spec)
+    P = load_points(data_dir, spec, full, columns=[*columns, *(["falls_within"] if crimes else [])], bbox=bbox)
+    if crimes:
+        k = police_cover.covered_points(cover, P, full, police_cover.crime_type(spec))
+        P = Points(P.x[k], P.y[k], P.table.filter(pa.array(k)))
+    return P
+
+
+def _blank(sp, spec, cover) -> np.ndarray | None:
+    """True for postcodes the points say nothing about: outside their source's countries, or no police data."""
+    blank = _outside(sp, spec.get("countries"))
+    if cover is not None and police_cover.is_police(spec):
+        none = ~cover.mask(sp.table["lad26cd"], kind=police_cover.crime_type(spec))
+        blank = none if blank is None else blank | none
+    return blank
+
+
+def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop, cover=None):
     """Counts of each point dataset (and denominators) within each radius."""
     d = cfg.get("densities") or {}
     radii = d.get("radii", [1000, 5000])
@@ -105,14 +124,14 @@ def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
     for name in d.get("points", []):
         spec = cfg["points"][name]
         try:
-            P = load_points(data_dir, spec, full, bbox=bbox_pad)
+            P = _load_counted(data_dir, spec, full, cover, bbox=bbox_pad)
         except FileNotFoundError as e:
             log.warning("density %s skipped: %s", name, e)
             continue
         # weight: sum a column instead of counting points (e.g. spill hours of storm overflows)
         w = pc.cast(P.table[spec["weight"]], pa.float64()).to_numpy(zero_copy_only=False) if spec.get("weight") else None
         res = disc_sums(grid.bin_points(P.x, P.y, w), grid, sp.x, sp.y, radii)
-        blank = _outside(sp, spec.get("countries"))   # points' source only covers these countries
+        blank = _blank(sp, spec, cover)   # points' source does not cover these postcodes
         for r, v in res.items():
             if w is not None:
                 v = np.round(v, 1)
@@ -129,6 +148,14 @@ def run_densities(F: Features, cfg, data_dir, full, grid, bbox_pad, pop):
         for r, v in res.items():
             F.add(f"{name}_within_{_r(r)}", np.round(v, 1), "density", f"estimated {name} within {r} m")
             counts[(name, r)] = v
+        if cover is not None:       # the people crimes can be counted for, to divide crimes by
+            crimes = [cfg["points"].get(s["numerator"], {}) for s in cfg.get("rates") or [] if s["denominator"] == name]
+            kinds = {police_cover.crime_type(s) for s in crimes if police_cover.is_police(s)}
+            for kind in kinds:
+                k = ok & cover.mask(full.table["lad26cd"], kind=kind)
+                there = disc_sums(grid.bin_points(full.x[k], full.y[k], pop[name][k]), grid, sp.x, sp.y, radii)
+                for r, v in there.items():
+                    counts[(f"{name}, police {kind}", r)] = v
     # distinct: how many of a list of point sets have at least one point within the radius (e.g. brands)
     for name, spec in (d.get("distinct") or {}).items():
         r = spec.get("radius", radii[-1])
@@ -149,6 +176,9 @@ def run_rates(F: Features, cfg, counts, radii):
         num, den, per = spec["numerator"], spec["denominator"], spec.get("per", 1000)
         for r in radii:
             a, b = counts.get((num, r)), counts.get((den, r))
+            crimes = (cfg.get("points") or {}).get(num, {})
+            if police_cover.is_police(crimes):
+                b = counts.get((f"{den}, police {police_cover.crime_type(crimes)}", r), b)
             if a is None or b is None:
                 continue
             with np.errstate(invalid="ignore", divide="ignore"):
@@ -185,6 +215,9 @@ def run_nearest(F: Features, cfg, data_dir, full, bbox_pad):
             log.warning("nearest %s skipped: %s", name, e)
             continue
         d, _, _ = nearest.nearest_lines(sp.x, sp.y, geoms, step)
+        blank = _outside(sp, spec.get("countries"))
+        if blank is not None:
+            d = np.where(blank, np.nan, d)
         F.add(f"dist_{name}_m", np.round(d, 0), "nearest", f"metres to nearest {name} (lines sampled every {step} m)")
     for name, spec in (nc.get("polygons") or {}).items():
         try:
@@ -252,7 +285,10 @@ def run_landcover(F: Features, cfg, data_dir, grid, bbox_pad):
             continue
         lengths = grid.line_length(geoms)
         res = disc_sums(lengths, grid, sp.x, sp.y, radii)
+        blank = _outside(sp, spec.get("countries"))
         for r, v in res.items():
+            if blank is not None:
+                v = np.where(blank, np.nan, v)
             area_km2 = disc_cells(r, grid.res) * grid.res ** 2 / 1e6
             F.add(f"{name}_km_per_km2_{_r(r)}", np.round(v / 1000 / area_km2, 3), "landcover",
                   f"km of {name} per km² within {r} m")
@@ -269,6 +305,7 @@ def run_network(F: Features, cfg, data_dir, full, bbox_pad):
     sp = F.spine
     g = network.load_roads(path, bbox_pad)
     walk = nw.get("walk") or {}
+    max_hop = float(nw.get("max_hop_m", 10000))     # postcodes further than this from any road junction: blank
     if walk:
         speed = walk.get("speed_kmh", 4.8) / 3.6
         mask = ~np.isin(g.cls, walk.get("exclude_classes", ["Motorway"]))
@@ -280,7 +317,7 @@ def run_network(F: Features, cfg, data_dir, full, bbox_pad):
                 continue
             with io.Timer(f"walk to {name}"):
                 d = network.nearest_via_network(g, g.length, mask, P.x, P.y, sp.x, sp.y,
-                                                limit=walk.get("max_m", 20000))
+                                                limit=walk.get("max_m", 20000), max_hop_m=max_hop)
             F.add(f"walk_{name}_m", np.round(d, 0), "network", f"walking distance (m) to nearest {name}")
             F.add(f"walk_{name}_min", np.round(d / speed / 60, 1), "network",
                   f"walking time (min at {walk.get('speed_kmh', 4.8)} km/h) to nearest {name}")
@@ -296,6 +333,9 @@ def run_network(F: Features, cfg, data_dir, full, bbox_pad):
             with io.Timer(f"count {name} within {minutes} min walk"):
                 c = network.count_within_network(g, g.length, mask, P.x, P.y, sp.x, sp.y,
                                                  limit=minutes * 60 * speed)
+            blank = _outside(sp, cfg["points"][name].get("countries"))
+            if blank is not None:
+                c = np.where(blank, np.nan, c)
             F.add(f"{name}_within_{minutes}min_walk", c, "network", f"{name} reachable within {minutes} min walk")
     drive = nw.get("drive") or {}
     if drive:
@@ -311,7 +351,7 @@ def run_network(F: Features, cfg, data_dir, full, bbox_pad):
                 continue
             with io.Timer(f"drive to {name}"):
                 s = network.nearest_via_network(g, secs, None, P.x, P.y, sp.x, sp.y, hop_speed=hop,
-                                                limit=drive.get("max_min", 180) * 60)
+                                                limit=drive.get("max_min", 180) * 60, max_hop_m=max_hop)
             F.add(f"drive_{name}_min", np.round(s / 60, 1), "network",
                   f"free-flow drive time (min) to nearest {name}")
     return g
@@ -336,7 +376,7 @@ def people_estimate(full: Spine, kind: str = "residents") -> np.ndarray:
     return np.where(known, v, np.where(live, est, 0.0))
 
 
-def run_reach(F: Features, cfg, data_dir, full, g, bbox):
+def run_reach(F: Features, cfg, data_dir, full, g, bbox, cover=None):
     """Points reachable over the road network within N minutes' drive or walk of every postcode - a count,
     or the sum of a weight column - for each measure under `network.reach.measures` (see
     3_features/reach.py). Measures with the same mode and time limit share one set of searches. The
@@ -381,6 +421,9 @@ def run_reach(F: Features, cfg, data_dir, full, g, bbox):
             if m.get("population"):      # people: every postcode, weighted by its residents / households
                 px, py = np.asarray(full.x, dtype="f8"), np.asarray(full.y, dtype="f8")
                 w = people_estimate(full, m["population"])
+                if m.get("covered_by") and cover is not None:    # only where these crimes are counted
+                    kind = police_cover.crime_type(cfg["points"][m["covered_by"]])
+                    w = np.where(cover.mask(full.table["lad26cd"], kind=kind), w, 0.0)
                 good = np.isfinite(px) & np.isfinite(py) & (w > 0)
                 P = type("P", (), {"x": px[good], "y": py[good]})
                 w = w[good]
@@ -389,8 +432,8 @@ def run_reach(F: Features, cfg, data_dir, full, g, bbox):
             else:
                 try:
                     wcol = m.get("weight")
-                    P = load_points(data_dir, cfg["points"][m["points"]], full, columns=[wcol] if wcol else (),
-                                    bbox=bbox)
+                    P = _load_counted(data_dir, cfg["points"][m["points"]], full, cover,
+                                      columns=[wcol] if wcol else (), bbox=bbox)
                 except (FileNotFoundError, KeyError) as e:
                     log.warning("reach %s skipped: %s", name, e)
                     continue
@@ -413,10 +456,11 @@ def run_reach(F: Features, cfg, data_dir, full, g, bbox):
         for k, (name, note) in enumerate(zip(names, notes)):
             col = np.full(len(x), np.nan)
             col[ok] = vals[:, k]
-            ctry = measures[name].get("countries")    # blank where the points' source has no coverage
-            if ctry and "ctry26cd" in sp.table.column_names:
-                first = pc.utf8_slice_codeunits(pc.cast(sp.table["ctry26cd"], pa.string()), 0, 1)
-                col[~pc.fill_null(pc.is_in(first, pa.array(ctry)), False).to_numpy(zero_copy_only=False)] = np.nan
+            # blank where the points' source has no coverage
+            spec = (cfg.get("points") or {}).get(measures[name].get("points"), {})
+            blank = _blank(sp, {**spec, "countries": measures[name].get("countries")}, cover)
+            if blank is not None:
+                col[blank] = np.nan
             F.add(name, col, "network", note)
             cells[name] = cell_vals[:, k]
         pq.write_table(pa.table(cells), out_dir / f"reach_cells_{mode}_{minutes}min.parquet")
@@ -445,6 +489,9 @@ def run_reach(F: Features, cfg, data_dir, full, g, bbox):
             var = np.where(n >= float(sd.get("min_n", 3)), s2 / n - (s1 / n) ** 2, np.nan)
         F.add(name, np.round(np.sqrt(np.clip(var, 0, None)), 2), "network",
               sd.get("note") or f"standard deviation of {sd.get('what', 'the value')} over the points within the same reach")
+    for name, m in measures.items():        # only needed for a per head rate: not a feature of its own
+        if m.get("hidden") and F.cols.pop(name, None) is not None:
+            F.dict_rows = [r for r in F.dict_rows if r[0] != name]
 
 
 def run_water(F: Features, cfg, data_dir, full, bbox_pad, tif):
@@ -466,10 +513,15 @@ def run_water(F: Features, cfg, data_dir, full, bbox_pad, tif):
     elev = elev.to_numpy(zero_copy_only=False) if isinstance(elev, pa.Array) else elev
     if elev is None:
         elev = terrain.heights_at(tif, sp.x, sp.y)
-    F.add("height_above_nearest_river_m", np.round(elev - river_h, 1), "water",
-          "elevation minus elevation of the nearest watercourse point (low values near rivers = flood-prone)")
+    above = np.asarray(elev, dtype="f8") - river_h
     low = w.get("low_lying", {"height_m": 3, "within_m": 500})
-    F.add("low_lying_near_river", pa.array((elev - river_h < low["height_m"]) & (d < low["within_m"])),
+    is_low = (above < low["height_m"]) & (d < low["within_m"])
+    blank = _outside(sp, rivers.get("countries"))
+    if blank is None:
+        blank = np.zeros(sp.n, bool)
+    F.add("height_above_nearest_river_m", np.round(np.where(blank, np.nan, above), 1), "water",
+          "elevation minus elevation of the nearest watercourse point (low values near rivers = flood-prone)")
+    F.add("low_lying_near_river", pa.array(is_low, mask=blank),
           "water", f"within {low['within_m']} m of a watercourse and under {low['height_m']} m above it")
 
 
@@ -741,7 +793,35 @@ def _lookup_by_area(F: Features, area_tab: pa.Table, key: str, group: str, notes
         F.add(c, area_tab[c].take(idx), group, (notes or {}).get(c, ""))
 
 
-def run_crime(F: Features, cfg, data_dir, full, pop):
+def _covered_lsoa_months(data_dir, full, cover) -> pa.Table:
+    """crimes_lsoa_month without the forces left out."""
+    if cover is None or not cover.leave_out:
+        return pq.read_table(data_dir / "1_extract" / "police" / "crimes_lsoa_month.parquet")
+    t = pq.read_table(data_dir / "1_extract" / police_cover.FILE, columns=["lsoa21cd", "month", "crime_type", "falls_within"])
+    t = pa.table({c: pc.cast(t[c], pa.string()) for c in t.column_names})
+    t = t.filter(pc.and_(pc.is_valid(t["lsoa21cd"]), pc.invert(pc.is_in(t["falls_within"], pa.array(cover.leave_out)))))
+    return (t.group_by(["lsoa21cd", "month", "crime_type"]).aggregate([([], "count_all")])
+            .rename_columns(["lsoa21cd", "month", "crime_type", "crimes"]))
+
+
+def _blank_lsoas(tab: pa.Table, full, cover, last: int) -> pa.Table:
+    """Blank each column of an LSOA table (all crime, or the crime type its name ends in) where the force's data
+    over the last ``last`` months is not complete enough, or there is none."""
+    if cover is None:
+        return tab
+    t = full.table
+    kinds = {trends._snake(k): k for f in cover.usual.values() for k in f if k != police_cover.ALL}
+    for i, c in enumerate(tab.column_names):
+        if c != "lsoa21cd":
+            kind = kinds.get(re.sub(r"^crime_(change_12m|rate_lsoa)_", "", c))
+            lk = pa.table({"lsoa21cd": t["lsoa21cd"], "ok": pa.array(cover.mask(t["lad26cd"], last, kind))})
+            good = lk.filter(pc.and_(lk["ok"], pc.is_valid(lk["lsoa21cd"])))["lsoa21cd"].unique()
+            keep = pc.is_in(tab["lsoa21cd"], value_set=good)
+            tab = tab.set_column(i, c, pc.if_else(keep, tab[c], pa.nulls(tab.num_rows, tab[c].type)))
+    return tab
+
+
+def run_crime(F: Features, cfg, data_dir, full, pop, cover=None):
     cc = cfg.get("crime") or {}
     if not cc:
         return None
@@ -749,11 +829,16 @@ def run_crime(F: Features, cfg, data_dir, full, pop):
     if not path.exists():
         log.warning("crime features skipped: run the police extract")
         return None
-    lm = pq.read_table(path)
+    lm = _covered_lsoa_months(data_dir, full, cover)
     lm = lm.set_column(lm.schema.get_field_index("crime_type"), "crime_type", pc.cast(lm["crime_type"], pa.string()))
     tab = None
     if cc.get("trends", True):
         tab = trends.crime_trends(lm)
+        peak = [c for c in tab.column_names if c == "crime_peak_3m_share"]      # latest 12 months only
+        rest = _blank_lsoas(tab.drop_columns(peak), full, cover, 24)
+        for c in peak:
+            rest = rest.append_column(c, _blank_lsoas(tab.select(["lsoa21cd", c]), full, cover, 12)[c])
+        tab = rest
     if cc.get("lsoa_rates", True) and "residents" in pop:
         months = sorted(set(lm["month"].to_pylist()))[-12:]
         last = lm.filter(pc.is_in(lm["month"], pa.array(months)))
@@ -767,7 +852,7 @@ def run_crime(F: Features, cfg, data_dir, full, pop):
         p = popser.reindex(wide.index).to_numpy()
         rates = wide.div(np.where(p >= 100, p, np.nan), axis=0) * 1000
         rates = rates.round(2).reset_index()
-        rt = pa.Table.from_pandas(rates, preserve_index=False)
+        rt = _blank_lsoas(pa.Table.from_pandas(rates, preserve_index=False), full, cover, 12)
         tab = rt if tab is None else tab.join(rt, keys="lsoa21cd", join_type="full outer", coalesce_keys=True)
     if tab is not None:
         _lookup_by_area(F, tab, "lsoa21cd", "crime",
@@ -897,9 +982,13 @@ def build(data_dir: Path, cfg: dict[str, Any]) -> tuple[pa.Table, pa.Table]:
     bbox_pad = (bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad)
     bbox_net = (bbox[0] - netpad, bbox[1] - netpad, bbox[2] + netpad, bbox[3] + netpad)
     pop = postcode_population(full)
+    with io.Timer("police cover"):
+        cover = police_cover.build(data_dir, full, people_estimate(full), cfg.get("crime"))
+        if cover is not None:
+            cover.save(data_dir / "3_features" / police_cover.TABLE)
 
     with io.Timer("densities"):
-        counts, radii = run_densities(F, cfg, data_dir, full, grid, bbox_pad, pop)
+        counts, radii = run_densities(F, cfg, data_dir, full, grid, bbox_pad, pop, cover)
     with io.Timer("rates"):
         run_rates(F, cfg, counts, radii)
     npad = float((cfg.get("nearest") or {}).get("pad_m", 50000))
@@ -922,12 +1011,12 @@ def build(data_dir: Path, cfg: dict[str, Any]) -> tuple[pa.Table, pa.Table]:
     with io.Timer("network"):
         g_net = run_network(F, cfg, data_dir, full, bbox_net)
     with io.Timer("reach"):
-        run_reach(F, cfg, data_dir, full, g_net, bbox_net)
+        run_reach(F, cfg, data_dir, full, g_net, bbox_net, cover)
     del g_net
     with io.Timer("house prices"):
         run_house_prices(F, cfg, data_dir, full, grid, bbox_pad, counts)
     with io.Timer("crime"):
-        crime_tab = run_crime(F, cfg, data_dir, full, pop)
+        crime_tab = run_crime(F, cfg, data_dir, full, pop, cover)
     with io.Timer("neighbours"):
         run_neighbours(F, cfg, data_dir, full, pop, crime_tab)
     return F.table(), F.dictionary()
