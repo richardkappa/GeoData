@@ -91,6 +91,10 @@
   #hrandom { background:var(--blue); border-color:var(--blue); color:#fff; }
   .htype { text-align:left; padding:10px 14px; }
   .htype span { display:block; font-size:13px; font-weight:400; color:var(--muted); margin-top:2px; }
+  .hgroup, #hother summary { font-size:14px; font-weight:600; text-align:left; margin:0; }
+  #hother summary { cursor:pointer; min-height:44px; padding:11px 14px; border:1px solid var(--line); border-radius:10px; }
+  #hother summary:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  #hother .homebtns { margin-bottom:0; }
   #hback { background:none; font-weight:400; font-size:14px; min-height:40px; color:var(--muted); }
   #hcodeform { margin-top:8px; }
   h1 { cursor:pointer; }
@@ -151,16 +155,22 @@
 <div id="tray">
   <div class="card" id="home">
     <div id="htypes">
-      <h2>England and Wales statistics map games</h2>
+      <h2>Map-based games for UK statistics</h2>
       <div class="small" style="margin-top:0">Seven map games, six on England and Wales and one round the world. Pick one.</div>
       <div class="homebtns">
+        <h3 class="hgroup">Featured games</h3>
         <button class="htype" id="tstat">Which statistic is this?<span>Guess which statistic raised the map, from four choices.</span></button>
         <button class="htype" id="thl">Higher or lower<span>Two counties and one statistic, or two towns and their petrol prices: pick the higher.</span></button>
-        <button class="htype" id="tclue">Name the counties<span>Every county lights up in turn: name it.</span></button>
-        <button class="htype" id="twarp">Warped map<span>The counties are stretched by one statistic: guess which.</span></button>
-        <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
         <button class="htype" id="triver">River, road or canal?<span>Five kilometres of line with no map: is it a river, a road or a canal?</span></button>
-        <button class="htype" id="tlatlon">Same latitude, same longitude<span>A UK town and its line round the world: which city sits on the same line?</span></button>
+        <details id="hother">
+          <summary>Other games (4)</summary>
+          <div class="homebtns">
+            <button class="htype" id="tclue">Name the counties<span>Every county lights up in turn: name it.</span></button>
+            <button class="htype" id="twarp">Warped map<span>The counties are stretched by one statistic: guess which.</span></button>
+            <button class="htype" id="tnear">Closer to which?<span>A spot on the map and two kinds of place, such as a pub and a church: which is nearer?</span></button>
+            <button class="htype" id="tlatlon">Same latitude, same longitude<span>A UK town and its line round the world: which city sits on the same line?</span></button>
+          </div>
+        </details>
       </div>
     </div>
     <div id="hopts" hidden>
