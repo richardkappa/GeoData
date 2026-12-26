@@ -1,4 +1,4 @@
-"""Towns for the "Where is petrol cheaper?" game: the average E10 price within a 15-minute drive (the newest
+"""Towns for the petrol pairs in "Higher or lower": the average E10 price within a 15-minute drive (the newest
 Fuel Finder CSV), resident-weighted over each town's postcodes (column fuel_e10_mean_price_15min_drive from
 03_features.py). Towns are OS Open Built Up Areas in England and Wales with MIN_RES residents or more.
 
