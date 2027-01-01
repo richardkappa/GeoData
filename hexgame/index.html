@@ -324,7 +324,8 @@ function makeGame(code) {
   if (isWarp(code)) return { code, rounds: [], i: 0, n: 0, warp: true, chal: code[0] === 'V' };   // filled in by prepWarp
   if (isCty(code)) return { code, rounds: [], i: 0, n: 0, cty: true, expert: code[0] === 'R' };   // counties filled in by prepCty
   if (isHL(code)) {
-    const all = shuffle(rng, stats.filter(s => s.role === 'answer' && s.id !== 'e10_price'));   // the towns ask about the petrol price
+    // the towns ask about the petrol price, and a category (road numbering zone) has no higher or lower
+    const all = shuffle(rng, stats.filter(s => s.role === 'answer' && s.id !== 'e10_price' && !s.category));
     return { code, rounds: all.map(s => ({ stat: s.id, answer: null, pick: null })), i: 0, n: 0, hl: true, chal: code[0] === 'L' };   // finished by prepHL
   }
   let pool = stats.filter(s => s.role === 'answer');
@@ -835,6 +836,7 @@ function rampColour(t) { const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 
 function fmt(v, unit) {
   if (v == null) return 'no data';
   const n = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-GB') : (+v).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+  if (unit === 'zone') return 'Zone ' + v;
   if (unit === '£') return '£' + n; if (unit === '%') return n + '%'; return unit ? n + ' ' + unit : n;
 }
 // a statistic whose values change with the date (petrol prices) has an 'asof' day, shown with its name and values
@@ -856,7 +858,9 @@ function ranks(values) {
 }
 let statRun = 0;   // a slow download must not replace a map asked for after it
 async function showStat(id) {
-  const run = ++statRun, s = await getJSON(id + '.json'), rank = ranks(s.values);
+  const run = ++statRun, s = await getJSON(id + '.json');
+  // a category's values are evenly spaced, so each gets its own colour however many hexagons share it
+  const rank = s.category ? s.values.map(v => v == null ? null : (v - s.min) / (s.max - s.min)) : ranks(s.values);
   if (run !== statRun) return;
   current = { ...s, rows: cells.map((h, i) => ({ h, i, v: s.values[i], t: rank[i] })) };
   render();
@@ -958,6 +962,8 @@ function drawDots() {
   $('round').textContent = game.i >= game.n ? 'Finished'
     : game.chal ? `Challenge: streak ${right()}` : game.cty ? (innerWidth <= 420 ? `${game.i + 1}/${game.n}, ${right()} right` : `County ${game.i + 1} of ${game.n}, ${right()} right`) : `${game.near ? 'Spot' : game.hl ? 'Pair' : 'Map'} ${game.i + 1} of ${game.n}`;
 }
+// the ends of the colour scale; a category's are named once the round is answered (before that they would give it away)
+function setEnds(lo = 'Lowest', hi = 'Highest') { const e = $('ends').children; e[0].textContent = lo; e[1].textContent = hi; }
 function sourceLine(s, what = 'hexagon') {
   const src = document.createElement('div'); src.textContent = s.source + '. ';
   const dl = document.createElement('a'); dl.textContent = 'Source data in the data dictionary';
@@ -972,7 +978,7 @@ function showMode(g) {
   document.querySelector('h1').textContent = nr ? 'Closer to which?' : wp ? 'Warped map' : ct ? 'Name the counties' : hl ? 'Higher or lower' : 'Which statistic is this?';
   $('hlq').hidden = !(hl || ct || wp || nr);
   if (!nr) { $('osm').hidden = true; if (nearView) { nearView = false; deckgl.setProps({ initialViewState: homeView() }); } }
-  warpAnim++; $('ramp').hidden = $('ends').hidden = false;
+  warpAnim++; $('ramp').hidden = $('ends').hidden = false; setEnds();
   $('ctyform').hidden = true; $('choices').hidden = false;
   if (!hl) { marks = null; hidden = false; }
 }
@@ -1027,7 +1033,7 @@ async function startRound() {
   if (game.warp) return startWarpRound();
   if (game.hl) return startHLRound();
   const r = game.rounds[game.i];
-  answered = false; $('tip').style.display = 'none';
+  answered = false; $('tip').style.display = 'none'; setEnds();
   $('reveal').style.display = 'none'; $('next').style.display = 'none';
   const box = $('choices'); box.innerHTML = '';
   for (const id of r.choices) {
@@ -1050,9 +1056,17 @@ function choose(id) {
   const rv = $('reveal');
   rv.innerHTML = '';
   const line = document.createElement('div');
-  line.innerHTML = (id === r.answer ? '<b>Right.</b> ' : '<b>Not quite.</b> ') + 'Lowest <b></b>, median <b></b>, highest <b></b>.';
-  const bs = line.querySelectorAll('b');
-  bs[1].textContent = fmt(s.min, s.unit); bs[2].textContent = fmt(s.median, s.unit); bs[3].textContent = fmt(s.max, s.unit);
+  const verdict = id === r.answer ? '<b>Right.</b> ' : '<b>Not quite.</b> ';
+  if (s.category) {
+    line.innerHTML = verdict + 'The map runs from <b></b> to <b></b>, and <b></b> covers the most hexagons. The numbers are labels: a higher one is not more of anything.';
+    const bs = line.querySelectorAll('b');
+    bs[1].textContent = fmt(s.min, s.unit); bs[2].textContent = fmt(s.max, s.unit); bs[3].textContent = fmt(s.mode, s.unit);
+    setEnds(fmt(s.min, s.unit), fmt(s.max, s.unit));
+  } else {
+    line.innerHTML = verdict + 'Lowest <b></b>, median <b></b>, highest <b></b>.';
+    const bs = line.querySelectorAll('b');
+    bs[1].textContent = fmt(s.min, s.unit); bs[2].textContent = fmt(s.median, s.unit); bs[3].textContent = fmt(s.max, s.unit);
+  }
   rv.append(line, sourceLine(s)); rv.style.display = 'block';
   $('next').textContent = over() ? 'See your score' : 'Next map';
   $('next').style.display = 'block';
@@ -1105,10 +1119,12 @@ function shareText() {
   return `${head}\n${$('grid').textContent}\nGame ${game.code}: ${url}`;
 }
 
-// remember an unfinished game on this device only (v 2: higher or lower's pairs changed when petrol joined it)
-function save() { try { localStorage.setItem('hexstats-game', JSON.stringify({ v: 2, code: game.code, picks: game.rounds.map(r => r.pick) })); } catch (e) {} }
+// remember an unfinished game on this device only (v 2: higher or lower's pairs changed when petrol joined it;
+// v 3: which statistic's maps and choices changed when the road numbering zone joined it)
+function save() { try { localStorage.setItem('hexstats-game', JSON.stringify({ v: 3, code: game.code, picks: game.rounds.map(r => r.pick) })); } catch (e) {} }
 function restore(code) {
-  try { const g = JSON.parse(localStorage.getItem('hexstats-game') || 'null'); if (g && g.code === code && (g.v === 2 || !(isHL(code) || isPetrol(code)))) return g; } catch (e) {}
+  try { const g = JSON.parse(localStorage.getItem('hexstats-game') || 'null'); const need = isHL(code) || isPetrol(code) ? 2 : isCty(code) || isWarp(code) || isNear(code) ? 0 : 3;
+    if (g && g.code === code && (g.v || 0) >= need) return g; } catch (e) {}
   return null;
 }
 
@@ -1250,7 +1266,7 @@ async function main() {
   deckgl = new deck.DeckGL({ container: 'map', initialViewState: homeView(),
     controller: { touchRotate: true, dragRotate: true },
     onHover: showTip, onClick: showTip, onViewStateChange: ({ viewState }) => { vs = viewState; } });
-  const meta = await getJSON('stats.json?v=2');   // v: raise it when a stat is removed, so no browser pairs an old list with this page
+  const meta = await getJSON('stats.json?v=3');   // v: raise it when a stat is added or removed, so no browser pairs an old list with this page
   cells = (await getJSON('cells.json')).cells;
   stats = meta.stats; stats.forEach(s => { byId[s.id] = s; if (s.asof) s.name += ` (${s.asof})`; });
   slots = stats.slice(); GONE.forEach(i => slots.splice(i, 0, null));

@@ -475,6 +475,18 @@ sources:
     coverage: 'Great Britain; Northern Ireland only in part'
     imputation: 'none. Rock types are grouped into simple classes from the BGS rock description (code: geodata/step1_extract/geology.py); slate is not a 625k category, so "slate and slaty mudstone" means Cambrian to Devonian mudstone and pelite'
     gaps: 'Superficial deposits are only mapped where they are thick or extensive; a blank superficial class means bedrock at or near the surface, or not mapped'
+  road_numbering_zones:
+    theme: 'Postcodes, addresses and boundaries'
+    description: 'Road numbering zones 1 to 9 of Great Britain (the zones that give A roads their first digit), worked out from OS Open Roads'
+    website: 'https://osdatahub.os.uk/'
+    dataset: 'https://osdatahub.os.uk/downloads/open/OpenRoads'
+    guide: 'https://docs.os.uk/'
+    licence: OGL
+    commercial: true
+    note: 'Contains OS data © Crown copyright and database right 2026'
+    coverage: 'Great Britain (Northern Ireland, the Isle of Man and the Channel Islands have their own schemes)'
+    imputation: 'The zones are our own working, not an official dataset: the edges are the A1, A3 to A9 and the Thames, traced along OS Open Roads and OS Open Rivers, following the old line where a road was renumbered or became a motorway, with sea crossings drawn by hand (code: geodata/step1_extract/road_zones.py). Coastal postcodes just outside a zone take the nearest'
+    gaps: 'A road keeps its number when it crosses into another zone, so the zone is not always the first digit of the local A-road (about 89% of A-road length matches)'
   bgs_earthquakes:
     theme: 'Environment, heritage, climate'
     description: 'British Geological Survey UK earthquake catalogue: time, place, depth and magnitude of every earthquake recorded in and around the UK (historical from 1382, instrumental from 1970)'

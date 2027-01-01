@@ -199,6 +199,8 @@ def join_polygon(spine, extract_dir, spec, dd: Dictionary, pts: PointIndex):
     ``how``: ``first`` (attributes of one containing polygon), ``flag`` (bool:
     inside any), ``count`` (how many overlapping polygons), ``max``/``min``
     (of a numeric column, e.g. radon class across overlapping tiles).
+    ``nearest: [E, W, S]`` (with ``first``): postcodes of those countries outside every
+    polygon (piers, harbours, a simplified coast) take the nearest one.
     """
     import geopandas as gpd
 
@@ -237,6 +239,15 @@ def join_polygon(spine, extract_dir, spec, dd: Dictionary, pts: PointIndex):
         uniq_p, first = np.unique(p_s, return_index=True)
         chosen = np.full(len(pts.points), -1)
         chosen[uniq_p] = g_s[first]
+        if spec.get("nearest"):
+            ctry = pc.utf8_slice_codeunits(spine["ctry26cd"], 0, 1).to_numpy(zero_copy_only=False)[pts.rows]
+            out = np.flatnonzero((chosen < 0) & np.isin(ctry, spec["nearest"]))
+            if len(out):
+                import shapely
+                near = np.column_stack([shapely.distance(pts.points[out], g) for g in geoms])
+                chosen[out] = near.argmin(axis=1)
+                log.info("polygon %-28s %s postcodes outside take the nearest, up to %.0f m away", name,
+                         f"{len(out):,}", near.min(axis=1).max())
         full = np.full(pts.n, -1)
         full[pts.rows] = chosen
         hit = full >= 0

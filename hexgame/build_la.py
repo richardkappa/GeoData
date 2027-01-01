@@ -72,7 +72,7 @@ def agg(vals, weight):
 
 values, stats_out = {}, []
 for m in meta:
-    if m["role"] != "answer":
+    if m["role"] != "answer" or m.get("category"):   # a category has no county average
         continue
     sid = m["id"]
     vals = json.loads((r6 / f"{sid}.json").read_text(encoding="utf-8"))["values"]

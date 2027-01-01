@@ -52,6 +52,7 @@ LOOKUP_THEMES = [
     ("Designations, heritage and land", r"^natural_england|^historic_england|^os_open/builtup"),
     ("Ground, radon and geology (BGS / UKHSA)", r"^os_open/(radon|gb_hex)|^bgs_geology"),
     ("Farming (June farm surveys, council)", r"^june_survey"),
+    ("Road numbering zone (OS Open Roads)", r"^road_numbering_zones"),
     ("Climate 1991-2020 (Met Office)", r"^metoffice"),
     ("Water quality: tap water (Stream) and river status (EA)", r"^tap_water|^wfd_status"),
 ]
@@ -337,6 +338,7 @@ FILE_DESC = {
     "ons_boundaries/lsoa21.parquet": "LSOA boundaries (2021, generalised)",
     "ons_boundaries/lsoa21_detail.parquet": "LSOA boundaries (2021, full resolution)",
     "ons_boundaries/msoa21.parquet": "MSOA boundaries (2021)", "ons_boundaries/westminster_2024.parquet": "Westminster constituencies (2024)",
+    "road_numbering_zones/zones.parquet": "Road numbering zones 1-9 (Great Britain), worked out from OS Open Roads",
     "os_open/codepoint_open.parquet": "OS Code-Point Open: postcode centres",
 }
 

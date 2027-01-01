@@ -21,7 +21,8 @@ r6, cty = Path(sys.argv[1]), Path(sys.argv[2])
 LAND = {"limestone", "slate", "clay", "coal", "wheat", "sugar_beet", "cereals", "cattle", "sheep"}   # as build_la.py
 meta = json.loads((r6 / "stats.json").read_text(encoding="utf-8"))["stats"]
 vj = json.loads((cty / "values.json").read_text(encoding="utf-8"))
-ids = sys.argv[3:] or [m["id"] for m in meta if m["role"] == "answer" and m["id"] not in vj["values"]]
+ids = sys.argv[3:] or [m["id"] for m in meta if m["role"] == "answer" and not m.get("category")
+                       and m["id"] not in vj["values"]]
 if not ids:
     sys.exit("nothing to add")
 

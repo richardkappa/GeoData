@@ -259,6 +259,9 @@ columns:
   clim_max_temp_c: Mean daily maximum temperature (°C), 1991-2020 average (12 km grid)
   clim_min_temp_c: Mean daily minimum temperature (°C), 1991-2020 average (12 km grid)
 
+  # --- road numbering zone (geodata/step1_extract/road_zones.py) -----
+  road_numbering_zone: "Road numbering zone: which of the nine zones (1 to 9) of the Great Britain road numbering scheme the postcode is in. An A road normally takes its first digit from the zone it starts in and keeps its number when it crosses into another zone, so the zone is not always the first digit of the local A-road. Zones 1-6 meet in London and 7-9 in Edinburgh, divided by the A1, A3 to A9 and the Thames (OS Open Roads; old lines followed where a road was renumbered). A category, not a quantity. Coastal postcodes just outside a zone take the nearest; blank in Northern Ireland, the Isle of Man and the Channel Islands"
+
   # --- geology (BGS Geology 625k; types grouped in geodata/step1_extract/geology.py) -----
   geol_bedrock_class: "Simple rock type of the bedrock under the postcode (BGS Geology 625k, grouped into 13 types plus Other; a regional-scale map, so boundaries can be a kilometre or more out)"
   geol_bedrock_unit: Named rock unit of the bedrock under the postcode, e.g. White Chalk Subgroup (BGS Geology 625k)

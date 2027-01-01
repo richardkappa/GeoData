@@ -8,5 +8,5 @@
  "road_noise", "dwelling_fires", "limestone", "slate", "clay", "wheat", "sugar_beet", "cereals",
  "cattle", "coal", "sheep", "booths_waitrose", "quakes", "quake_max", "quake_m4_dist", "heat_pumps",
  "solar_panels", "open_fires", "play_dist", "allotment_dist", "golf_dist", "monuments", "leasehold", "new_builds",
- "dark_crashes", "e10_price", "e10_spread"
+ "dark_crashes", "e10_price", "e10_spread", "road_numbering_zone"
 ]

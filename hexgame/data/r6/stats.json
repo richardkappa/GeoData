@@ -1581,6 +1581,29 @@
     "wind",
     "ev"
    ]
+  },
+  {
+   "id": "road_numbering_zone",
+   "name": "Road numbering zone",
+   "unit": "zone",
+   "category": true,
+   "source": "OS Open Roads: the numbering zone most of the hexagon's postcodes are in. An A road usually takes its first digit from the zone it starts in",
+   "role": "answer",
+   "dict": "road_numbering_zone",
+   "cells": 4100,
+   "filled": 0,
+   "min": 1,
+   "max": 7,
+   "mode": 1,
+   "regional": 0.65,
+   "similar": [
+    "rainfall",
+    "car_age",
+    "cattle",
+    "quakes",
+    "cereals",
+    "booths_waitrose"
+   ]
   }
  ]
 }

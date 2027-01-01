@@ -313,6 +313,9 @@ sources:
   bgs_geology:            # BGS Geology 625k (UK): bedrock and superficial deposits, 16 MB. OGL
     enabled: true
 
+  road_numbering_zones:   # zones 1-9 that give A roads their first digit, worked out from os_open and ons_boundaries above
+    enabled: true
+
   bgs_earthquakes:        # BGS UK earthquake catalogue (1382 to date), ~14,000 events from the BGS database search
     enabled: true                 # free with acknowledgement: "Contains British Geological Survey materials © UKRI"
 

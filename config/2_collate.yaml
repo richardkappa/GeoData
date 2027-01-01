@@ -195,6 +195,9 @@ joins:
   - {name: geology_superficial, type: polygon, file: bgs_geology/superficial.parquet, columns: [superficial_class, deposit],
      rename: {superficial_class: geol_superficial_class, deposit: geol_superficial_deposit}, flag: false,
      note: "blank = no mapped superficial deposit (bedrock at or near the surface)"}
+  # road numbering zone (1-9): a category, so never average it; blank outside Great Britain
+  - {name: road_numbering_zone, type: polygon, file: road_numbering_zones/zones.parquet, columns: [zone],
+     rename: {zone: road_numbering_zone}, flag: false, nearest: [E, W, S]}
   # --- climate 1991-2020 (value of the grid cell containing the postcode) ----
   - {name: airfrost, type: polygon, file: metoffice_cdp/airfrost_days.parquet, columns: [airfrostdays],
      rename: {airfrostdays: clim_airfrost_days}, flag: false}
