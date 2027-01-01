@@ -587,9 +587,23 @@ choropleths:
                         key: msoa21cd, name_col: msoa21nm, code: msoa21cd, simplify_m: 40}
     counties:          {label: Ceremonial counties, file: ons_boundaries/ceremonial_counties.parquet,
                         key: cty_code, name_col: cty_name, code: cty_code, simplify_m: 300}   # built by counties.py
+    road_zones:        {label: Road numbering zones, file: road_numbering_zones/zones.parquet, key: zone,
+                        code: road_numbering_zone, name_prefix: 'Zone ', simplify_m: 300, shared_borders: true,
+                        at_end: true}   # listed last, so older links that number the geographies still work
   grid_km: [2.5, 5, 10, 25, 50]   # OS national grid squares built from postcode coordinates
   h3_res: [4, 5, 6, 7]            # Uber H3 hexagons (h3geo.org): ~1,770 / 250 / 36 / 5 km² each
   variables: *area_variables
+  # variables with named values, listed after all the others: each area shows the most common value among its postcodes
+  categories:
+    road_numbering_zone:
+      label: Road numbering zone
+      values: {1: Zone 1, 2: Zone 2, 3: Zone 3, 4: Zone 4, 5: Zone 5, 6: Zone 6, 7: Zone 7, 8: Zone 8, 9: Zone 9}
+      colours: ['#c9b037', '#4a90d9', '#e583ae', '#3f9e6e', '#8a7fd0', '#d9603f', '#3fb0c4', '#a0764a', '#b04a8f']
+      none: not in the scheme
+      legend_note: >-
+        Each zone takes its number from the A road on its anticlockwise edge. Roads keep their number when they cross into
+        another zone. Areas show the most common zone among their postcodes. Northern Ireland is not in the scheme.
+        <a href="variables.html#road_numbering_zone">About this data</a>
   # "similar places": k-means clusters of areas on these (standardised) averages,
   # each cluster labelled by its two most distinctive variables (`short` names)
   clusters:

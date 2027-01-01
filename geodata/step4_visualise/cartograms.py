@@ -203,7 +203,8 @@ def _aggregate(t: pa.Table, code_col: str, area_codes: list[str], variables: dic
     """Mean of each variable per area weighted by the people living in each postcode (`_residents`, from
     the census total ts001_total; see _postcode_people). 'sum' variables are summed; rate variables are
     the area's points per head (`per` residents / households / addresses, times `scale`), blank below
-    `min_population` people."""
+    `min_population` people. 'mode' variables (categories) take the most common value among the area's
+    postcodes, the lower one in a tie."""
     pos = {c: i for i, c in enumerate(area_codes)}
     codes = t[code_col].to_pylist()
     g = np.array([pos.get(c, -1) for c in codes])
@@ -229,7 +230,13 @@ def _aggregate(t: pa.Table, code_col: str, area_codes: list[str], variables: dic
             continue
         v = col.to_numpy(zero_copy_only=False).astype("f8")[ok]
         has = np.isfinite(v)
-        if spec.get("rate"):
+        if spec.get("agg") == "mode":
+            best, top = np.full(n, np.nan), np.zeros(n)
+            for x in np.unique(v[has]):
+                k = np.bincount(g[v == x], minlength=n)
+                best, top = np.where(k > top, x, best), np.maximum(k, top)
+            out[c] = best
+        elif spec.get("rate"):
             per = spec.get("per", "residents")
             den = np.bincount(g[has], weights=people.get(per, w)[has], minlength=n)   # people where there is data
             num = np.bincount(g[has], weights=v[has], minlength=n)

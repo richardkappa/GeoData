@@ -49,12 +49,21 @@ def _boundary_geography(data_dir, spec, t, variables, to_ll):
     if not f.exists():
         log.warning("choropleths: %s skipped - %s missing (run 01_extract.py)", spec["label"], spec["file"])
         return None
-    gdf = gpd.read_parquet(f, columns=[spec["key"], spec.get("name_col", spec["key"]), "geometry"])
+    gdf = gpd.read_parquet(f, columns=list(dict.fromkeys([spec["key"], spec.get("name_col", spec["key"]), "geometry"])))
     codes = gdf[spec["key"]].astype(str).tolist()
-    agg = _aggregate(t, spec["code"], codes, variables)
+    code = spec["code"]
+    if not pa.types.is_string(t[code].type):   # numbered areas, e.g. road numbering zones
+        code = "_" + code
+        t = t.append_column(code, pc.cast(t[spec["code"]], pa.string()))
+    agg = _aggregate(t, code, codes, variables)
     tol = float(spec.get("simplify_m", 0))
-    return {"names": gdf[spec.get("name_col", spec["key"])].astype(str).tolist(),
-            "rings": [_to_ll_rings(g, to_ll, tol) for g in gdf.geometry.values], "agg": agg}
+    shapes = gdf.geometry.values
+    if spec.get("shared_borders"):   # simplify neighbours together, so no slivers open between them
+        import shapely
+        shapes, tol = shapely.coverage_simplify(shapes, tol), 0
+    pre = spec.get("name_prefix", "")
+    return {"names": [pre + x for x in gdf[spec.get("name_col", spec["key"])].astype(str)],
+            "rings": [_to_ll_rings(g, to_ll, tol) for g in shapes], "agg": agg}
 
 
 def _grid_geography(t, size_m, variables, to_ll):
@@ -128,6 +137,7 @@ html,body{height:100%} body{display:flex;flex-direction:column}
 <header><h1>Choropleth maps</h1><p>Postcode features averaged to real geographies (weighted by the people living in each postcode), and rates per head: ONS boundaries,
 Ordnance Survey national grid squares and <a href="https://h3geo.org">H3</a> hexagons (Uber's hierarchical hexagonal grid,
 Apache 2.0). Boundaries: ONS Open Geography; ceremonial counties from OS Boundary-Line and OSNI (all OGL v3), simplified for the web.
+Road numbering zones worked out from OS Open Roads (OGL).
 <a href="index.html">All visualisations</a></p></header>
 <div id="bar"><label>Geography <select id="geo"></select></label><label>Colour by <select id="var"></select></label>
 <label>Compare with <select id="cmp"><option value="-1">(nothing: one variable)</option></select></label>
@@ -145,8 +155,15 @@ const cmp = document.getElementById('cmp');
 D.geos.forEach((g, i) => geo.add(new Option(g.label + ' (' + g.names.length.toLocaleString('en-GB') + ')', i)));
 D.vars.forEach((v, i) => { sel.add(new Option(v.label, i)); if (!v.categorical) cmp.add(new Option(v.label, i)); });
 let layer = null, fitOnBuild = false;
-const metaFor = (k, G) => D.vars[k].categorical ? {cats: G.cats || []} : D.vars[k];
-const show = (k, G, i) => { const v = G.values[k][i]; return D.vars[k].categorical && typeof v === 'number' ? (G.cats || [])[v] : fmt(v); };
+// categories: the variable's own list (`cats`, with `colours`), or the geography's (clusters)
+const catsOf = (k, G) => D.vars[k].cats || G.cats || [];
+const metaFor = (k, G) => D.vars[k].categorical ? {cats: catsOf(k, G)} : D.vars[k];
+const show = (k, G, i) => { const v = G.values[k][i]; return D.vars[k].categorical && typeof v === 'number' ? catsOf(k, G)[v] : v === null && D.vars[k].none || fmt(v); };
+function scaleFor(k, G) {
+  const S = makeScale(G.values[k], metaFor(k, G)), C = D.vars[k].colours;
+  if (!C) return S;
+  return {...S, col: v => typeof v === 'number' ? C[v] : null, rows: S.rows.map((r, i) => [C[i], r[1]]), note: '<div style="max-width:260px">' + D.vars[k].note + '</div>'};
+}
 const legend = L.control({position: 'bottomright'});
 legend.onAdd = () => { const d = L.DomUtil.create('div', 'legend'); d.id = 'legend'; return d; };
 legend.addTo(map);
@@ -179,9 +196,9 @@ function recolour() {
     const B = bivScale(V, G.values[k2]);
     colourAt = i => B.col(i); legendH = bivLegendHtml(label, D.vars[k2].label);
   } else {
-    const S = makeScale(V, metaFor(k, G));
+    const S = scaleFor(k, G);
     colourAt = i => S.col(V[i]);
-    legendH = legendHtml(label, S, D.vars[k].categorical && !(G.cats || []).length ? '<br>not computed for this geography' : '');
+    legendH = legendHtml(label, S, D.vars[k].categorical && !catsOf(k, G).length ? '<br>not computed for this geography' : '');
   }
   const w = document.getElementById('lines').checked ? 0.4 : 0;   // boundary lines on/off
   layer.eachLayer(p => { const c = colourAt(p.options._i);
@@ -249,16 +266,17 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
     grids = cfg.get("grid_km", [])
     ccfg = cfg.get("clusters") or {}
     cvars = {c: (v if isinstance(v, dict) else {"label": v}) for c, v in (ccfg.get("variables") or {}).items()}
-    agg_vars = {**cvars, **variables}   # cluster inputs are averaged too, even if not shown
+    ccats = cfg.get("categories") or {}   # variables with named values: an area shows its most common one
+    agg_vars = {**cvars, **variables, **{c: {**v, "agg": "mode"} for c, v in ccats.items()}}   # cluster inputs are averaged too, even if not shown
     h3_res = cfg.get("h3_res") or []
     t = _postcode_table(data_dir, [*(b["code"] for b in bounds.values()), "easting", "northing",
                                    *(["lat", "long"] if h3_res else [])], agg_vars)
     missing = [c for c in agg_vars if c not in t.column_names]
-    variables, agg_vars = ({c: v for c, v in d.items() if c in t.column_names} for d in (variables, agg_vars))
+    variables, agg_vars, ccats = ({c: v for c, v in d.items() if c in t.column_names} for d in (variables, agg_vars, ccats))
     found = list(variables)
     if missing:
         log.warning("choropleths: columns not found, skipped: %s", missing)
-    geos = []
+    geos, last = [], []          # `at_end` boundaries go after the squares and hexagons, so numbered links still work
     for name, spec in bounds.items():
         if spec["code"] not in t.column_names:
             log.warning("choropleths: %s skipped - %s not in the postcode lookup", name, spec["code"])
@@ -266,7 +284,7 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
         g = _boundary_geography(data_dir, spec, t, agg_vars, to_ll)
         if g:
             g["label"], g["id"] = spec["label"], name
-            geos.append(g)
+            (last if spec.get("at_end") else geos).append(g)
     for km in grids:
         g = _grid_geography(t, float(km) * 1000, agg_vars, to_ll)
         g["label"], g["id"] = f"OS national grid, {km} km squares", f"grid_{km:g}km"
@@ -276,6 +294,7 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
             geos.extend(_h3_geographies(t, h3_res, agg_vars))
         except ImportError:
             log.warning("choropleths: H3 hexagons skipped - install h3 (conda install -c conda-forge h3-py)")
+    geos.extend(last)
     if not geos:
         log.warning("choropleths: no geographies - nothing written")
         return None
@@ -284,6 +303,9 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
     if cvars:
         data["vars"].append({"key": "cluster", "label": ccfg.get("label", "Area type: clusters of similar areas"),
                              "categorical": True})
+    for c, v in ccats.items():
+        data["vars"].append({"key": c, "label": v["label"], "categorical": True, "cats": list(v["values"].values()),
+                             "colours": v["colours"], "note": v.get("legend_note", ""), "none": v.get("none", "")})
     for g in geos:
         agg = g["agg"]
         values = [_num(pa.chunked_array([pa.array(agg[c], from_pandas=True)])) for c in found]
@@ -294,6 +316,9 @@ def build_choropleths(data_dir: Path, out_dir: Path, cfg: dict) -> Path | None:
                 values.append(codes)
             else:
                 values.append([None] * len(g["names"]))
+        for c, v in ccats.items():
+            at = {float(x): i for i, x in enumerate(v["values"])}
+            values.append([at.get(float(x)) for x in agg[c]])
         data["geos"].append({
             "id": g["id"], "label": g["label"], "names": g["names"], "rings": g["rings"], "cats": cats,
             "postcodes": [int(v) for v in agg["postcodes"]], "addresses": [int(round(v)) for v in agg["addresses"]],
